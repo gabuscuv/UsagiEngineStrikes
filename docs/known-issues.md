@@ -1,0 +1,651 @@
+# Known Issues and Investigation Log
+
+**Audit revision:** `5b08a95` (`0.1.0-alpha`)  
+**Audit date:** 2026-12-21
+
+## How to read this log
+
+- **Confirmed:** directly established from source/configuration, a command result, or successful map inspection. It does not imply that a runtime crash was observed.
+- **Partially confirmed:** the defective construct is present, but its trigger, user impact, or original-toolchain behavior still needs runtime confirmation.
+- **Hypothesis:** a plausible risk that requires an environment test or a design decision.
+- **Severity:** impact if the affected path is in scope. “High” does not mean every player reaches the issue in the current prototype.
+- No source fixes or dependency upgrades were performed during this audit.
+
+## Summary
+
+| ID | Issue | Severity | Status |
+|---|---|---:|---|
+| KI-01 | Full build is not reproducible on the audit host | High | Confirmed host failure; legacy success unverified |
+| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Configuration gaps confirmed; build impact unverified |
+| KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Confirmed API risk; untrusted-map exposure conditional |
+| KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Confirmed constructs; OS runtime matrix unverified |
+| KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Confirmed |
+| KI-06 | Battle updates mutate lists while continuing to index them | High | Confirmed |
+| KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Confirmed unsafe paths; current-map runtime unverified |
+| KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Confirmed |
+| KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Confirmed statically |
+| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed |
+| KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
+| KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Confirmed |
+| KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Partially confirmed |
+| KI-14 | Several exposed feature flags/options have no implementation | Low | Confirmed prototype gaps |
+| KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
+| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
+| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Confirmed inventory gap, not a legal conclusion |
+| KI-18 | Multi-color UI gradients use inconsistent axes | Low | Confirmed dormant defect |
+
+---
+
+## KI-01 — Full build is not reproducible on the audit host
+
+**Affected files/modules**
+
+- `4thof4th.sln`
+- `4thof4th/4thof4th.csproj`
+- `ClassLibrary1/Structures.csproj`
+- `4thof4th/Content/Content.mgcb`
+
+**Evidence**
+
+- Both projects target .NET Framework 4.5.
+- The main project requires machine-installed MonoGame 3.0 content targets (`4thof4th.csproj:178`) and a DesktopGL assembly (`:94-96`).
+- No package/lock/tool-bootstrap files exist.
+- `dotnet build 4thof4th.sln --no-restore --nologo` failed with `MSB4019` (MonoGame targets absent) and `MSB3644` (.NET Framework 4.5 reference assemblies absent).
+- `xbuild 4thof4th.sln /nologo /verbosity:minimal` compiled `Structures` but failed on the same missing MonoGame targets.
+
+**Severity:** High for maintenance and onboarding.
+
+**Status:** Confirmed on the audited Linux host. This is not evidence that a correctly provisioned historical Windows environment cannot build the project.
+
+**Suggested investigation or fix**
+
+1. Provision a disposable legacy build environment matching Visual Studio 2017, .NET Framework 4.5 targeting tools, and MonoGame 3.0 DesktopGL.
+2. Record exact installer versions, installation paths, environment variables, fonts, and native prerequisites.
+3. Capture a known-good build before changing target frameworks or MonoGame versions. Later, migrate in a separately validated roadmap phase rather than mixing an upgrade with bug fixes.
+
+**How to validate**
+
+- From a clean checkout in the documented environment, build Debug and Release without manually copying files from another developer’s machine.
+- Verify managed assemblies, built content, both map files intended for distribution, and native SDL2/OpenAL dependencies in the output.
+- Repeat from a second clean environment or CI agent using only documented steps.
+
+---
+
+## KI-02 — Signing input is absent and release version identity is inconsistent
+
+**Affected files/modules**
+
+- `4thof4th/4thof4th.csproj:28-29,58-70,151`
+- `4thof4th/Properties/AssemblyInfo.cs:35-36`
+- `ClassLibrary1/Properties/AssemblyInfo.cs:35-36`
+- `.gitignore:193`
+- ClickOnce/publish configuration and Git tags
+
+**Evidence**
+
+- `ManifestKeyFile` names `4thof4th_TemporaryKey.pfx`; the file is also a project item.
+- Manifest generation and signing are enabled, and a certificate thumbprint is configured.
+- No `.pfx` exists in the checkout. `.gitignore` excludes all `.pfx` files.
+- The Git tag is `0.1.0-alpha`, both assembly versions are `1.0.0.0`, and ClickOnce `ApplicationVersion` is `1.0.0.*`; there is no documented mapping among these identities.
+
+**Severity:** Medium for build/release reproducibility; potentially High if the legacy build requires the key.
+
+**Status:** The configuration gaps are confirmed. Whether normal Build, only Publish, or a particular MSBuild version fails because of the key remains unverified because the main build stopped earlier at MonoGame imports. No claim is made that differing version schemes are inherently wrong; the missing release policy is the issue.
+
+**Suggested investigation or fix**
+
+Determine whether this was disposable ClickOnce test signing or a required release identity. For local development, explicitly choose and document either an unsigned configuration or a new development certificate. For releases, use a deliberately managed certificate process; do not commit private release keys or assume the original certificate can be reconstructed. Define how Git tags, assembly/file versions, and deployment versions are assigned and displayed.
+
+**How to validate**
+
+- Build and publish from a clean checkout using the documented signing choice.
+- Confirm local builds do not request an unavailable key.
+- If signing is retained, verify the resulting manifest signature and certificate chain using the intended release process.
+- Inspect a release artifact and verify its assembly, file, installer/manifest, and displayed versions follow the documented policy and map to the source tag.
+
+---
+
+## KI-03 — Maps use unsafe and migration-sensitive `BinaryFormatter`
+
+**Affected files/modules**
+
+- `4thof4th/1_Class/4_sceneLoader.cs:38-52`
+- `ClassLibrary1/scene.cs`
+- `4thof4th/maps/*.wiml`
+- Future map-loading UI or external map support
+
+**Evidence**
+
+- `sceneLoader.load` passes file bytes directly to `new BinaryFormatter().Deserialize(...)` with no trust or schema validation.
+- Both `.wiml` files contain serialized `Structures.scene` object graphs; they are not XML.
+- Payloads identify `Structures, Version=1.0.0.0` and the global type `scene`.
+- Current menu paths are fixed to a repository map, so there is no demonstrated remote input path or general file picker today.
+
+**Severity:** High if maps can be replaced or obtained from untrusted sources; High as a modern-runtime migration blocker even for trusted maps.
+
+**Status:** Confirmed dangerous/obsolete API use. Exploitability through a user-supplied map is conditional on how maps are distributed and selected.
+
+**Suggested investigation or fix**
+
+Immediately document that only trusted local maps are supported and avoid exposing arbitrary map loading. Then design a versioned, data-only format with explicit DTO validation and no runtime type activation. Preserve the two existing maps as compatibility fixtures and write a deliberate one-way migration/export process. Do not treat a new serializer as sufficient without validating paths, text lengths, collection sizes, and required fields.
+
+**How to validate**
+
+- Existing trusted maps are migrated and produce equivalent scene data.
+- Empty, truncated, malformed, oversized, wrong-version, and unexpected-type inputs are rejected without code execution or partial scene activation.
+- A round-trip test covers every supported scene property.
+- Tests prove renamed implementation classes do not silently invalidate the new data format.
+
+---
+
+## KI-04 — DesktopGL/LINUX configuration conflicts with Windows-only implementation
+
+**Affected files/modules**
+
+- `4thof4th/4thof4th.csproj:15,37,46,94-149`
+- `4thof4th/1_Class/2_Menu.cs:149-150`
+- `4thof4th/1_Class/3_Intro.cs:106,148-156`
+- `4thof4th/5_OtherEngines/NEIO.cs`
+- `4thof4th/5_OtherEngines/NeoRetroAudioEngine.cs`
+
+**Evidence**
+
+- DesktopGL, `LINUX`, Linux SDL2/OpenAL libraries, and macOS libraries imply a cross-platform intent.
+- New Game requires `System.Management` WMI queries against `root\CIMV2`.
+- Dialogue can P/Invoke `user32.dll!keybd_event`.
+- Both scene entry paths use `@"maps\scenetest.wiml"`; on Unix-like .NET runtimes a backslash is not a portable directory separator.
+- Beep behavior depends on `Console.Beep` platform support.
+
+**Severity:** High if Linux/DesktopGL portability is a requirement; lower if the project is explicitly Windows-only.
+
+**Status:** Confirmed platform-specific constructs and nonportable paths. Exact exception types on each Mono/.NET/OS combination were not runtime-tested.
+
+**Suggested investigation or fix**
+
+First decide and document the supported OS matrix. For portability, use `Path.Combine`, isolate OS features behind interfaces, provide safe non-Windows implementations, and handle unavailable audio/device services. If the prototype is intentionally Windows-only, state that clearly and avoid treating copied Unix native libraries as evidence of support. Preserve intentional game effects while making them consented and platform-appropriate.
+
+**How to validate**
+
+- Run menu -> New Game -> intro -> dialogue -> battle on every claimed OS.
+- Direct-load a map from a path containing spaces and platform-native separators.
+- Exercise every enabled `_us_..._` command; unsupported capabilities should produce a controlled fallback, not terminate the game.
+- Verify the correct native x64/x86 libraries load for each published architecture.
+
+---
+
+## KI-05 — Scene loading can enter null/invalid states and leak failed-load streams
+
+**Affected files/modules**
+
+- `4thof4th/1_Class/4_sceneLoader.cs:38-84,86-126,129-170`
+- `ClassLibrary1/scene.cs`
+
+**Evidence**
+
+- When `load(map)` returns false, only `s` is created; `player`, `font`, and `fontDOS` remain null (`:61-77`).
+- Every `Update` ends with `if (player.life < 0)` without a null check (`:125`), so a failed map load or a valid map with `Player=false` has a direct null dereference path on the first update.
+- `Talking` mode calls `s.Update` even when a successfully deserialized scene has `Text=null` (`:122`).
+- The error dialogue says `Z` returns, but dialogue completion switches to `Battle`; no return-to-menu transition exists (`:73,122`).
+- `FileStream.Close()` is only reached after successful deserialization. Exceptions return without `finally`/`using`, potentially retaining the file handle (`:40-51`).
+- Broad catches collapse all loading failures to `false`, removing actionable diagnostics.
+
+**Severity:** High: common error paths can crash instead of showing the intended error UI.
+
+**Status:** Confirmed by control-flow inspection; not runtime-observed in this audit.
+
+**Suggested investigation or fix**
+
+Introduce explicit Loading/Ready/Error states and prevent gameplay updates until required dependencies are valid. Define whether player and text are optional and provide safe behavior for each. Dispose streams with `using`, retain/log a useful error, and implement the promised return action. Avoid a blanket catch for programming errors.
+
+**How to validate**
+
+Test all of the following without a null-reference exception or locked file:
+
+- Missing file, absent directory, empty/truncated file, wrong payload type, and unreadable file.
+- Valid scenes with `Player=false`, `Text=null`, empty background, and missing background content.
+- Pressing `Z` on the error dialogue returns to the menu.
+- A failed file can immediately be reopened/deleted on Windows, demonstrating handle release.
+
+---
+
+## KI-06 — Battle updates mutate lists while continuing to index them
+
+**Affected files/modules**
+
+- `4thof4th/1_Class/4_sceneLoader.cs:95-119`
+- `4thof4th/3_BulletStructure/BulletEmisor.cs`
+- `4thof4th/2_CharacterStructure/Player.cs`
+
+**Evidence**
+
+- After a player collision removes `bulletsonDisplay[j]`, the same index is immediately read for the off-screen check (`:103-107`). Removing the last element makes that access invalid; otherwise it examines a different bullet and skips one.
+- The off-screen branch removes `bulletList[j].bulletsonDisplay[j]` instead of using emitter index `i` (`:106-108`). With multiple emitters this can remove the wrong bullet or throw.
+- If an emitter itself is removed at `:100`, execution continues using `bulletList[i]`.
+- Player bullets and emitters are also removed inside forward loops (`:111-118`), causing skipped elements and index/lifetime hazards.
+
+**Severity:** High: ordinary collision/off-screen events can crash or corrupt battle behavior.
+
+**Status:** Confirmed unsafe list operations. Exact first crash timing depends on gameplay and list ordering.
+
+**Suggested investigation or fix**
+
+Separate update, collision detection, and removal. Collect entities to remove and apply removals after iteration, or iterate backward with clear ownership. Never index an element after removing it. Give collision events explicit results such as `hit` and `expired` rather than embedding list changes throughout nested loops.
+
+**How to validate**
+
+- Hit the only/last bullet in an emitter.
+- Expire bullets from two emitters where outer and inner indices differ.
+- Destroy an emitter while player bullets remain.
+- Remove adjacent bullets in the same update and verify every remaining bullet updates exactly once.
+- Run a deterministic battle stress test for several thousand updates with invariant checks on counts and indices.
+
+---
+
+## KI-07 — Dialogue indexing and script parsing have out-of-range paths
+
+**Affected files/modules**
+
+- `4thof4th/1_Class/5_Dialog.cs:22-89`
+- Map dialogue strings in `4thof4th/maps/*.wiml`
+
+**Evidence**
+
+- After appending a character, `dialog_cont[1]` is incremented; auto-wrap then reads `text[dialog_cont[0]][dialog_cont[1]]` (`:40-46`). When the appended character is the final character at that wrap threshold, the index equals the string length.
+- Character and segment positions are bytes (`:19`), so long text can wrap the character index rather than safely addressing it.
+- Script parsing uses the segment’s `LastIndexOf('_')`, not a validated next delimiter (`:49-51`). Malformed commands or later underscores can produce incorrect substrings/replacements.
+- Script commands can increment the segment index inside parsing (`:78-79`), making bounds and state transitions difficult to reason about.
+- The primary map contains real `_us_kbr_en_` and `_us_beep2_` commands, so this is active parser code rather than an unused experiment.
+
+**Severity:** High for map-driven dialogue robustness.
+
+**Status:** Confirmed unsafe paths in source. No full graphical dialogue run was performed, so no claim is made that a particular shipping map crashes at a particular frame.
+
+**Suggested investigation or fix**
+
+Replace index arithmetic with a small, explicit lexer/state machine: TextSegment, Command, SegmentComplete, DialogueComplete. Use `int`, validate delimiters and lengths before indexing, and keep command side effects separate from parsing. Specify whether Enter skips a segment/dialogue and whether commands are standalone tokens or inline text.
+
+**How to validate**
+
+Create table-driven tests for:
+
+- The current primary and secondary map scripts.
+- Empty text/segments, final-character wrapping, lines longer than 255 characters, and multibyte Unicode.
+- Unknown, unterminated, adjacent, and inline commands; strings containing additional underscores.
+- Last-segment completion and repeated `Z`/Enter input.
+- Assertions that no input can produce a negative or out-of-range index.
+
+---
+
+## KI-08 — Screen/resource cleanup is not connected to transitions
+
+**Affected files/modules**
+
+- `4thof4th/4_GameStates/GameStateManager.cs:33-85,104-109`
+- `4thof4th/1_Class/1_Startup.cs:48-51`
+- `4thof4th/1_Class/2_Menu.cs:102-120`
+- `4thof4th/1_Class/5_Dialog.cs:22-31`
+
+**Evidence**
+
+- `RemoveScreen`, `ClearScreens`, and `ChangeScreen` pop states without invoking `UnloadContent`.
+- `Startup.UnloadContent` does not call `GameStateManager.UnloadContent`.
+- Menu and dialogue create `Texture2D` objects directly, outside `ContentManager`, but their `UnloadContent`/owning code does not dispose them.
+- `AddScreen` pushes a state before initialization/loading; if either throws, a partial state remains on the stack.
+
+**Severity:** Medium: repeated transitions can retain resources and failed transitions can leave inconsistent state.
+
+**Status:** Confirmed lifecycle gap. Actual GPU-memory growth requires profiling with a working build.
+
+**Suggested investigation or fix**
+
+Define ownership and a symmetrical lifecycle. Unload/dispose an outgoing state exactly once, call manager cleanup from `Startup`, and initialize a new state successfully before committing it as current (or roll back on failure). Clarify which resources belong to `ContentManager` and which require explicit `Dispose`.
+
+**How to validate**
+
+- Instrument a test state to record Initialize/Load/Unload/Dispose counts across add, remove, change, failure, and game exit.
+- Repeat menu/intro/scene transitions many times while measuring GPU resources/memory.
+- Force content loading to fail and verify no half-loaded screen becomes active and prior resources are released.
+
+---
+
+## KI-09 — Intro state machine makes credits unreachable and has fragile transitions
+
+**Affected files/modules**
+
+- `4thof4th/1_Class/3_Intro.cs:45-111,142-160`
+
+**Evidence**
+
+- `refresh_loading` cycles `cont` only from 0 through 3 because `loading` has four entries (`:11,111`).
+- Phase 5 changes scene unless `cont == credits.Length` (`:103-106`), but `credits.Length` is 5. That value is unreachable, so the scene change occurs on the first phase-5 update.
+- There is no phase-5 credits drawing path; phase 5 draws the previous boot string and loading spinner (`:134-136`).
+- The phase-3 completion branch transitions when `timeout < timeoutw`, rather than after exceeding the delay (`:83`), and timeout is not advanced during the preceding memory increment branch.
+- Phase 4 checks `SysInfo.Length` while indexing `tmp` (`:88-93`). They currently both have eight entries, but this is coincidental coupling.
+- Initialization starts at `phase1`, not `phase0` (`:147`); whether phase 0 is intentionally disabled needs design confirmation.
+
+**Severity:** Medium: the credits data is unreachable and intro timing is fragile.
+
+**Status:** Confirmed statically except whether skipped phase 0 is intentional.
+
+**Suggested investigation or fix**
+
+Write the intended phase timeline first. Give each phase its own elapsed timer and data count, use the array actually being consumed, and make credits an explicit state or remove the dead code if intentionally out of scope. Keep all transitions deterministic and skippable if desired.
+
+**How to validate**
+
+- Drive `Update` with controlled `GameTime` values and assert the complete ordered phase sequence.
+- Verify every text/boot entry is consumed exactly once and credits remain visible for the specified duration or until skipped.
+- Test very small/large frame deltas and zero-length credit/text arrays.
+- Confirm the final transition constructs exactly one scene.
+
+---
+
+## KI-10 — Rendering, collision, and viewport geometry can disagree
+
+**Affected files/modules**
+
+- `4thof4th/3_BulletStructure/BulletEmisor.cs:14-19,32-36`
+- `4thof4th/6_Utils/utils.cs:10-39`
+- `4thof4th/2_CharacterStructure/character.cs:57-70`
+- `4thof4th/2_CharacterStructure/Player.cs:53-57`
+- `4thof4th/4_GameStates/GameStates.cs:14-19`
+
+**Evidence**
+
+- The emitter loads a 256x256 sprite and draws it at scale `0.15`, but `character.getBoxZone` returns the original sprite and `utils.charactervsbullets` uses full `Width`/`Height`. Its collision area is therefore based on 256x256 rather than the displayed 38.4x38.4.
+- Collision pixel data ignores `SpriteEffects.FlipHorizontally`, even though the player flips its rendering.
+- `Player.Draw` and `BulletEmisor.Draw` hide the non-virtual `character.Draw` rather than overriding it. Current derived-typed call sites work, but drawing these entities through a `character` reference would omit player bullets and use base emitter rendering without its `0.15` scale (`Player.cs:53-58`; `BulletEmisor.cs:32-36`; `character.cs:68-71`).
+- `mainFrame` is captured only in the `GameState` constructor. Fullscreen/resolution changes do not update that rectangle, while drawing/off-screen logic continues to use it.
+
+**Severity:** Medium: visible and logical hitboxes/bounds can differ substantially.
+
+**Status:** Confirmed geometric mismatch; gameplay tolerance and intended hitbox size need design input.
+
+**Suggested investigation or fix**
+
+Define a single world/render transform per entity and derive collision geometry from it, including scale and flip. Make rendering polymorphic with a deliberate virtual/override contract (or composition) so static reference type cannot change behavior. Decide whether collision should be per-pixel, shape-based, or use intentionally smaller hitboxes. Update viewport/world bounds through a single resize event/policy.
+
+**How to validate**
+
+- Compare drawn bounds and collision bounds at scales `0.15`, `1`, and non-unit scales.
+- Draw player and emitter through both derived and base-typed references and verify identical output.
+- Test collisions on transparent edges and on both player orientations.
+- Toggle fullscreen and test every supported resolution/aspect ratio; verify movement, spawning, drawing, and off-screen removal use the same bounds.
+
+---
+
+## KI-11 — Player constructors/input/update logic contain correctness traps
+
+**Affected files/modules**
+
+- `4thof4th/2_CharacterStructure/Player.cs:19-30,31-88`
+- `4thof4th/1_Class/4_sceneLoader.cs:86-126`
+- `4thof4th/1_Class/1_Startup.cs:53-64`
+- `4thof4th/1_Class/2_Menu.cs:122-187`
+
+**Evidence**
+
+- The custom-position `Player` constructor does not initialize `bullets`; the primary constructor does (`Player.cs:19-30`). Any future use of the former can fail during bullet update/fire.
+- `locks` is never set to `true`; it is only checked and set to `false` (`:73-87`). The adjacent comment says jumping should require a new press, so held-key edge locking is not implemented.
+- Firing adds a bullet every update while `X` is held and count is below four (`:83-84`).
+- Movement, jump, gravity, and firing use per-update increments, not elapsed time. Menu star rotation and global/menu fullscreen toggles also depend on repeated key-down updates; Alt+Enter/Z can toggle repeatedly while held.
+- Life starts at 4 but Game Over requires `life < 0` (`sceneLoader.cs:125`), allowing a state with zero life. Whether five hits are intended is a design question, not asserted as a definite off-by-one bug.
+
+**Severity:** Medium.
+
+**Status:** Constructor and input/update behavior confirmed by source. Desired firing cadence and life threshold require design confirmation.
+
+**Suggested investigation or fix**
+
+Initialize common state in one constructor path. Introduce previous/current input snapshots and explicit pressed/released actions. Define firing cooldown, jump rules, and life semantics, then use elapsed seconds for movement/timers where frame-rate independence is intended.
+
+**How to validate**
+
+- Construct players through both constructors and run update/fire tests.
+- Hold and release each action across multiple updates; verify exactly the specified number of jumps, shots, and fullscreen toggles.
+- Simulate equivalent real time at different update rates and compare positions/cooldowns within tolerance.
+- Test life at 1, 0, and -1 against documented Game Over rules.
+
+---
+
+## KI-12 — Generic projectile initialization and angular movement are inconsistent
+
+**Affected files/modules**
+
+- `4thof4th/3_BulletStructure/BulletGeneric.cs:17-50`
+- `4thof4th/3_BulletStructure/BulletEmisor.cs:22-27`
+- `4thof4th/3_BulletStructure/PlayerBullet.cs`
+
+**Evidence**
+
+- `BulletGeneric(Texture2D e, Vector2 f)` never assigns `f` to `pos`; a generic bullet starts at `(0,0)` until its orbit update runs. `PlayerBullet` has to assign the position itself.
+- `angle` advances by 2 and resets at 360, suggesting degrees (`BulletGeneric.cs:48-49`), but `Math.Cos(angle)`/`Math.Sin(angle)` expect radians (`:44-45`).
+- Angle changes every update while position only changes when `timeoutmov > 0.067f`, further coupling trajectory to update rate.
+- Movement after firing uses per-update distance/speed steps rather than elapsed time (`:23-41`).
+
+**Severity:** Medium: enemy projectile spawn and trajectories do not match the apparent orbit design.
+
+**Status:** Confirmed source-level mismatch. Visual severity needs a runtime capture after the build baseline exists.
+
+**Suggested investigation or fix**
+
+Initialize generic position from the constructor argument. Specify the trajectory mathematically, convert degrees with `MathHelper.ToRadians` (or store radians consistently), and advance angle/position using elapsed seconds. Keep player and enemy motion policies separate if they no longer share behavior.
+
+**How to validate**
+
+- Assert the initial generic bullet position equals the supplied emitter position.
+- Sample one complete orbit and verify radius, direction, continuity at the wrap point, and expected angular speed.
+- Compare trajectories under different update-step sequences totaling the same elapsed time.
+- Add regression tests for the transition from orbiting to fired movement.
+
+---
+
+## KI-13 — OS-information, file, keyboard, and beep integrations lack compatibility boundaries
+
+**Affected files/modules**
+
+- `4thof4th/5_OtherEngines/NEIO.cs:17-84`
+- `4thof4th/5_OtherEngines/NeoRetroAudioEngine.cs:11-33`
+- `4thof4th/1_Class/3_Intro.cs:148-156`
+- `4thof4th/1_Class/5_Dialog.cs:61-85`
+
+**Evidence**
+
+- WMI properties are dereferenced with `queryObj[...].ToString()` without null/missing-value handling; formatted values are then truncated/parsed with assumptions about length and format (`NEIO.cs:30-65`). Searchers/objects are not disposed.
+- `getRandomNameFiles` handles only OS major versions 5 and 6. On other versions its fallback is one empty string, followed by substring operations. The `LastIndexOf("\\") + 2` calculation also skips the first filename character when a separator exists (`:70-84`).
+- `_us_get_files` therefore has fragile behavior even on current Windows, although the primary map does not invoke it.
+- `_us_beep` requests frequency 32 Hz (`Dialog.cs:84`); Windows `Console.Beep` documents a minimum of 37 Hz. Audio runs on an unobserved thread with no exception handling (`NeoRetroAudioEngine.cs:29-32`).
+- Keyboard lock changes have no platform guard and no explicit restoration policy. This appears intentional to the game concept, so it should be made safe/explicit rather than deleted merely for being unusual.
+
+**Severity:** Medium; potentially High for New Game on systems where required WMI data is unavailable.
+
+**Status:** Partially confirmed: fragile operations are present, but provider values and exact OS exceptions are environment-dependent.
+
+**Suggested investigation or fix**
+
+Return a validated system-info DTO with defaults instead of positional formatted strings. Contain and dispose the legacy WMI resources until the provider can be migrated, then replace direct `System.Management` queries with `Hardware.Info` as specified in roadmap 4.3. Use OS-appropriate known-folder/path APIs or disable file introspection. Replace `Console.Beep` and per-request threads with the software PC Speaker/shared mixer in roadmap 4.4, validate note parameters, and surface playback failures. Require an explicit policy for host keyboard side effects and their restoration.
+
+**How to validate**
+
+- Mock missing, null, short, nonnumeric, and multi-device provider values for both the contained legacy provider and its `Hardware.Info` replacement.
+- Test Windows 10/11 and unsupported-OS fallbacks for every script command.
+- Test empty desktops, Unicode filenames, paths without separators, and fewer files than requested.
+- Test the software beeper's minimum/maximum/invalid values and deterministic PCM, and ensure device/playback failures cannot terminate the process silently.
+- Verify keyboard lock state behavior on entry, exit, Alt+Tab, and scene transition according to the chosen policy.
+
+---
+
+## KI-14 — Several exposed feature flags/options have no implementation
+
+**Affected files/modules**
+
+- `4thof4th/1_Class/2_Menu.cs:21-22,144-170`
+- `4thof4th/1_Class/4_sceneLoader.cs:66-71,120-125,165-170`
+- `4thof4th/2_CharacterStructure/Enemy.cs`
+- `ClassLibrary1/scene.cs`
+- `4thof4th/5_OtherEngines/NeoRetroAudioEngine.cs`
+
+**Evidence**
+
+- Resolution selection has no action (`Menu.cs:161`); “Load Map” loads a fixed map rather than offering selection.
+- `Scene.Enemy` has an empty branch, `Enemy.Update` is empty, and scene enemy-list data is unused.
+- Scene FX, beep/synth/PCM settings, and several audio methods/fields are placeholders.
+- `inputmodes.Menu` is not handled; Game Over draws an empty string on a black screen.
+- The secondary map declares `Enemy=true`, but the loader would not create an enemy from that flag.
+
+**Severity:** Low as prototype scope; Medium if these options are presented as supported in a release.
+
+**Status:** Confirmed unfinished functionality, not automatically a defect in an alpha.
+
+**Suggested investigation or fix**
+
+Create a feature-support inventory. For each option/field, choose implement, explicitly disable with a clear label, or remove from the public data contract during a versioned migration. Avoid silently accepting flags that have no effect. Implement the retained beeper and synth flags through roadmap 3.3, 4.4, and 4.5: a defined clip contract, software PC Speaker playback, and `NukedOPL3Sharp`-backed OPL3-like FM synthesis for PC-9801-inspired audio. Add safe typed editing of retained scene fields through the development-only ImGui Structures editor in roadmap 3.4 and 4.6, with an in-game host and an optional standalone host sharing the same document layer.
+
+**How to validate**
+
+- Every enabled menu option has a testable behavior.
+- Every supported scene property has a deserialization plus runtime behavior test.
+- Unsupported map flags produce a clear diagnostic instead of a misleading scene.
+- Game Over has a specified, tested restart/return flow.
+
+---
+
+## KI-15 — Content and map packaging have drifted from the source inventory
+
+**Affected files/modules**
+
+- `4thof4th/4thof4th.csproj:102-163`
+- `4thof4th/Content/Content.mgcb`
+- `4thof4th/maps/scenetest2.wiml`
+- `4thof4th/Content/FX/VHS.fx`
+- `4thof4th/Content/Sprites/misc/scircle_orig.png`
+
+**Evidence**
+
+- `scenetest.wiml` has `CopyToOutputDirectory=PreserveNewest`; `scenetest2.wiml` has no project item.
+- `VHS.fx` is a project `Content` item but is absent from `Content.mgcb`, and no C# code loads it.
+- `scircle_orig.png` is tracked but not built or referenced.
+- These may be intentional source-only assets, but there is no manifest distinguishing source-only from runtime-required files.
+
+**Severity:** Low for the current fixed-map flow; Medium for future map/shader distribution.
+
+**Status:** Confirmed configuration drift; runtime impact is conditional on intended use.
+
+**Suggested investigation or fix**
+
+Define the intended runtime asset manifest and distinguish source material, experimental assets, and required output. Add dormant assets to the content/output pipeline only when their feature is implemented; otherwise document their source-only status rather than copying everything indiscriminately.
+
+**How to validate**
+
+- Compare the release output against an explicit allowlist of required content.
+- Load every runtime asset by its logical name in a content smoke test.
+- Verify both maps if both are meant to ship, and verify the shader compiles/loads before advertising the VHS effect.
+- Perform a case-sensitive-filesystem content build/run to catch path casing differences.
+
+---
+
+## KI-16 — There is no automated regression or CI safety net
+
+**Affected files/modules**
+
+- Entire solution, especially scene loading, dialogue, state transitions, collisions, and projectile logic
+- Build/release configuration
+
+**Evidence**
+
+- No test project, test framework configuration, CI workflow, or test documentation exists.
+- Game logic is coupled to graphics, static input, global state, WMI, and threads, making isolated tests difficult.
+- `GameStateManager` contains repeated `catch (Exception) { throw; }` blocks that add no diagnostics; `sceneLoader` converts all map errors to a Boolean.
+- The audit could compile only `Structures`; the main source was not compiler/analyzer-validated on the original framework.
+
+**Severity:** High for safe maintenance and any attempted upgrade.
+
+**Status:** Confirmed process gap.
+
+**Suggested investigation or fix**
+
+First add characterization tests around current map DTOs and deterministic logic, using the legacy toolchain where necessary. Introduce narrow seams for time, input, content, OS services, and audio rather than rewriting everything at once. Add CI only after the build prerequisites can be provisioned legally and reproducibly. Preserve useful exception context when touching error handling.
+
+**How to validate**
+
+- A single documented command builds and runs tests from a clean environment.
+- Tests reproduce KI-05 through KI-12 before fixes and pass afterward.
+- CI builds both configurations, builds content, runs tests, and archives logs/artifacts.
+- A deliberate failing test causes the workflow to fail, proving the tests actually execute.
+
+---
+
+## KI-17 — Third-party licensing/provenance is not release-ready
+
+**Affected files/modules**
+
+- `4thof4th/Content/FX/VHS.fx`
+- `4thof4th/Content/Fonts/*`
+- `4thof4th/doc (obsoleto e inutil)/LICENSE.txt`
+- `4thof4th/doc (obsoleto e inutil)/fonts/dos437.txt`
+- Repository root/distribution package
+
+**Evidence**
+
+- The shader contains GPL notices and multiple attributions.
+- Historical notes list font authors/URLs, but there is no consolidated third-party notice tied to the actual shipped files.
+- No root project license was found.
+- Some similarly named font files appear in both content and historical document directories; exact provenance/version matching needs review.
+
+**Severity:** Medium and a potential release blocker; no runtime impact.
+
+**Status:** Confirmed documentation/inventory gap. This audit does not conclude that any license has been violated.
+
+**Suggested investigation or fix**
+
+Inventory each redistributed asset, original source, author, license version, modifications, and redistribution obligations. Decide and add the project’s own license with the owner’s approval, generate third-party notices for the actual package, and obtain legal advice for GPL/asset compatibility if distributing the shader or derivatives.
+
+**How to validate**
+
+- Every file in a release archive maps to either project ownership or a documented third-party license.
+- Required license/notice texts and source offers, where applicable, accompany the package.
+- Font and shader files can be traced to their exact upstream versions.
+- A release checklist includes this review.
+
+---
+
+## KI-18 — Multi-color UI gradients use inconsistent axes
+
+**Affected files/modules**
+
+- `4thof4th/6_Utils/utils.cs:46-87`
+- Current callers in `2_Menu.cs` and `5_Dialog.cs`
+
+**Evidence**
+
+- In the four-color case, `leftColor0` interpolates using `y / (width - 1)` while `rightColor0` uses `y / (height - 1)` (`utils.cs:64-67`).
+- The three-color case repeats the same width/height inconsistency (`:69-72`).
+- Current menu/dialog calls provide one background color, so they do not exercise these branches.
+
+**Severity:** Low; latent visual defect for future non-square, multi-color textures.
+
+**Status:** Confirmed dormant implementation inconsistency.
+
+**Suggested investigation or fix**
+
+Document the intended corner-to-corner gradient mapping, then use consistent normalized axes. Add dimension/argument validation and golden-image or pixel-value tests before using the dormant branches.
+
+**How to validate**
+
+- Generate a non-square texture with three/four distinct colors.
+- Assert exact corner colors and monotonic interpolation along horizontal and vertical center lines.
+- Verify existing one-color menu/dialog textures remain unchanged.
+
+---
+
+## Investigation limits
+
+The following were **not** established by this audit:
+
+- That the original Visual Studio/MonoGame environment fails to compile the main source.
+- The exact first runtime crash or visual behavior on any OS.
+- Actual memory growth, frame-rate behavior, audio behavior, or native-library loading.
+- A demonstrated security exploit or malicious map.
+- A licensing violation.
+
+Those require the baseline environment and validation steps described above and in [roadmap.md](roadmap.md).

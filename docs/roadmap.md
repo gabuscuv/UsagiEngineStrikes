@@ -1,0 +1,434 @@
+# Prioritized Investigation and Implementation Roadmap
+
+**Audit revision:** `5b08a95` (`0.1.0-alpha`)  
+**Audit date:** 2026-12-21
+
+This is a proposed sequence, not work performed. The central constraint is to avoid combining an unverified framework upgrade with gameplay fixes. First establish a reproducible legacy baseline and regression tests; then fix safety/correctness; then modernize behind those tests.
+
+## Priorities
+
+- **P0 — Baseline and containment:** required before substantive changes or distribution.
+- **P1 — Correctness and support contract:** remove crash/security blockers and decide supported platforms.
+- **P2 — Gameplay consistency:** fix behavior after regression coverage exists.
+- **P3 — Feature/content completion:** implement or explicitly withdraw prototype options.
+- **P4 — Modernization:** upgrade only with pinned versions, tests, and a rollback point.
+
+Detailed evidence and issue-specific validation are in [known-issues.md](known-issues.md).
+
+---
+
+## P0 — Establish a trustworthy baseline
+
+### 0.1 Reproduce and document the legacy build and release identity
+
+**Issues:** KI-01, KI-02  
+**Depends on:** Nothing.
+
+**Work**
+
+1. Preserve the audited tag/commit as the rollback reference.
+2. Create a disposable Windows build environment with a C# 6-capable Visual Studio/MSBuild toolchain, .NET Framework 4.5 targeting tools, and MonoGame 3.0 DesktopGL/content pipeline.
+3. Record exact versions, paths, environment variables, fonts, native dependencies, and signing behavior.
+4. Resolve the missing temporary PFX through an explicit development/release signing decision; do not commit private release keys.
+5. Define how Git tags, assembly/file versions, ClickOnce/deployment versions, and displayed versions relate.
+6. Build Debug and Release from a clean checkout and archive the result plus logs.
+
+**Exit criteria**
+
+- Two independent clean environments can build using only written instructions.
+- Main-source compiler warnings/errors are captured; this audit did not reach that stage.
+- Output contains the expected executable, `Structures.dll`, built content, maps, configuration, and architecture-correct native libraries.
+- Artifact versions and signatures follow the documented release policy and map to the source tag.
+- The historical baseline is either confirmed working or its first genuine toolchain defect is isolated without an upgrade.
+
+### 0.2 Add characterization tests and a repeatable smoke suite
+
+**Issues:** KI-16; prepares KI-03, KI-05 through KI-13.  
+**Depends on:** 0.1 for full game tests; pure DTO tests can start earlier.
+
+**Work**
+
+1. Add a test project without changing production behavior.
+2. Cover the two current `.wiml` fixtures and every `scene` property.
+3. Add deterministic tests for dialogue indexing/scripts, scene state transitions, projectile updates, collision geometry, and list removal. Introduce minimal seams for input/time/graphics only where a test cannot otherwise be written.
+4. Create an interactive smoke checklist: menu, New Game, direct map load, intro, dialogue commands, battle, game over/restart, settings, fullscreen, and exit.
+5. Capture logs with enough context to diagnose map/content/OS failures.
+
+**Exit criteria**
+
+- A single documented command runs the automated tests and reports failures correctly.
+- Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
+- The smoke checklist has recorded pass/fail results on the baseline environment.
+
+### 0.3 Contain map and distribution risk
+
+**Issues:** KI-03, KI-17.  
+**Depends on:** Can begin immediately; migration depends on 0.2.
+
+**Work**
+
+1. Until deserialization is replaced, document that `.wiml` files must come from a trusted source and do not add an arbitrary map picker.
+2. Decide whether prototype binaries may be distributed before the safe-format work is complete.
+3. Inventory code/assets and third-party obligations, including the GPL shader and fonts. Add required notices and an owner-approved project license before release.
+
+**Exit criteria**
+
+- No release process presents untrusted binary maps as safe input.
+- Maintainers have an explicit decision on prototype distribution.
+- Every packaged third-party file has documented provenance and required notices.
+
+---
+
+## P1 — Remove crash/security blockers and define the support contract
+
+### 1.1 Make scene loading fail safely
+
+**Issues:** KI-05.  
+**Depends on:** 0.2 regression tests.
+
+**Work**
+
+- Introduce explicit loading/ready/error states and validate required scene data before activation.
+- Define behavior for absent player/text/background and missing/corrupt files.
+- Dispose streams deterministically and preserve diagnostic errors.
+- Implement the error dialogue’s promised return-to-menu behavior.
+
+**Validation gate**
+
+All cases listed under KI-05 pass; repeated failed loads neither crash nor lock files, and no invalid scene reaches Battle.
+
+### 1.2 Make battle entity removal deterministic
+
+**Issues:** KI-06.  
+**Depends on:** 0.2; independent of 1.1 except for integrated smoke tests.
+
+**Work**
+
+- Separate update/collision/removal phases.
+- Remove the post-removal index access and correct emitter ownership.
+- Ensure each surviving entity updates exactly once per tick.
+
+**Validation gate**
+
+All KI-06 edge cases and a long deterministic battle stress test pass without index exceptions, skipped updates, or wrong-entity removal.
+
+### 1.3 Replace dialogue index arithmetic with a tested parser
+
+**Issues:** KI-07.  
+**Depends on:** 0.2; should precede adding more script commands.
+
+**Work**
+
+- Define the dialogue/script grammar and completion/skip behavior.
+- Use bounds-safe `int` positions and explicit parser states.
+- Separate command recognition from command side effects.
+- Keep current map text as a compatibility fixture.
+
+**Validation gate**
+
+The complete KI-07 test matrix passes, including malformed input, final-character wrapping, Unicode, long segments, and both existing maps.
+
+### 1.4 Repair screen/resource lifecycle
+
+**Issues:** KI-08.  
+**Depends on:** 0.2; can be parallel with 1.1–1.3 if changes are isolated.
+
+**Work**
+
+- Make screen transitions transactional and invoke cleanup exactly once.
+- Connect game shutdown to state cleanup.
+- Assign disposal ownership for manually created graphics resources.
+- Roll back or safely isolate failed screen initialization.
+
+**Validation gate**
+
+Lifecycle call counts and resource measurements remain correct across repeated transitions, forced content failures, and game exit.
+
+### 1.5 Decide and implement the supported-platform policy
+
+**Issues:** KI-04, KI-13.  
+**Depends on:** Build baseline; product decision required before implementation.
+
+**Decision required**
+
+Choose one of:
+
+- **Windows legacy maintenance:** explicitly support a named Windows/runtime combination and provide controlled fallbacks for unavailable hardware information, audio, and devices.
+- **Cross-platform DesktopGL:** abstract OS services, use portable paths, and implement/test non-Windows fallbacks.
+
+**Work after the decision**
+
+- Replace hard-coded map separators with portable path construction if portability is retained.
+- Introduce an `ISystemInfoProvider` boundary and a validated system-info DTO instead of passing positional formatted strings to the intro. Keep the legacy provider contained until roadmap 4.3 replaces its direct `System.Management`/WMI implementation with `Hardware.Info`.
+- Define deterministic selection/defaults for missing, empty, multi-device, slow, and permission-denied hardware values. Move presentation truncation/parsing out of the provider.
+- Isolate keyboard/file introspection behind an explicit capability and consent/restoration policy.
+- Introduce one owned audio-service boundary, validate note/clip parameters, and contain playback failures. Keep `Console.Beep` only as a temporary legacy adapter until roadmap 4.4 removes it.
+
+**Validation gate**
+
+The complete smoke suite and every enabled script command pass on every claimed OS/architecture. Provider failures and timeouts produce safe intro values without blocking startup indefinitely. Unsupported capabilities fail gracefully and are accurately documented.
+
+### 1.6 Replace binary map serialization without losing existing scenes
+
+**Issues:** KI-03.  
+**Depends on:** 0.2 fixture tests; ideally 1.1 validation states and 1.5 path policy.
+
+**Work**
+
+1. Define a versioned, data-only schema with required-field, size, path, text, audio-reference, and collection validation. Preserve the existing beep/synth/PCM flags and add an explicit synth-clip reference rather than overloading `beep_path`.
+2. Implement a reader with no arbitrary runtime type activation.
+3. Convert the two known maps through a deliberate migration path and retain originals as test inputs.
+4. Document map versioning and compatibility policy before adding an external map picker.
+
+**Validation gate**
+
+Migrated maps preserve scene behavior; malformed/wrong-version/oversized inputs are rejected safely; full content smoke tests pass. Once this gate is green, `BinaryFormatter` is no longer on any supported map-loading path.
+
+---
+
+## P2 — Correct gameplay and presentation consistency
+
+### 2.1 Make the intro phase machine deterministic
+
+**Issues:** KI-09.  
+**Depends on:** 0.2 timing tests; 1.5 if OS information/audio abstractions change.
+
+Implement explicit phase-local timing/counting, restore or intentionally remove credits and phase 0, and decouple boot text lengths. Validate ordered transitions, variable frame deltas, skip behavior, and exactly one final scene transition.
+
+### 2.2 Unify render, collision, and viewport geometry
+
+**Issues:** KI-10.  
+**Depends on:** 0.2 collision tests; product decision on hitbox style.
+
+Derive logical bounds from the same scale/flip transforms used for rendering, update bounds on display changes, and document intentional hitbox sizes. Validate transparent-edge collisions, emitter scale, both player orientations, fullscreen, and supported aspect ratios.
+
+### 2.3 Correct player and projectile behavior
+
+**Issues:** KI-11, KI-12.  
+**Depends on:** 0.2; coordinate with 2.2 for shared movement/geometry code.
+
+- Initialize all player state through one constructor path.
+- Specify and test jump/fire input edges, cooldowns, life rules, and fullscreen key handling.
+- Initialize generic bullet positions and make angular units/trajectory consistent.
+- Convert movement and timers to elapsed-time-based calculations where frame-rate independence is required.
+
+**Validation gate**
+
+Equivalent simulated time produces equivalent movement within tolerance at different update rates; input holds/repeats behave exactly once as specified; projectile spawn/orbit/fire tests pass.
+
+### 2.4 Fix low-risk dormant utility defects
+
+**Issues:** KI-18.  
+**Depends on:** Utility golden tests; low urgency.
+
+Correct multi-color gradient axes only after expected output is defined. Verify existing one-color UI textures are pixel-identical.
+
+---
+
+## P3 — Complete or explicitly withdraw prototype features
+
+### 3.1 Create a feature-support inventory
+
+**Issues:** KI-14.
+
+For each menu option, scene flag, and engine placeholder, choose:
+
+1. Implement and test.
+2. Disable visibly with a clear “not available” behavior.
+3. Remove through a versioned data/UI change.
+
+Prioritize user-facing honesty over retaining nonfunctional controls. The enemy flag in `scenetest2.wiml`, resolution control, map selection, Game Over presentation, and audio fields need explicit decisions. Keep `beep_bgm`, `synth_bgm`, and `pcm_bgm` visible as planned features only when their implementation tracks below are scheduled; otherwise disable them until roadmap 4.4/4.5 is complete.
+
+### 3.2 Make the content/output manifest authoritative
+
+**Issues:** KI-15; recheck KI-17.
+
+Classify source-only, experimental, and runtime-required assets. Package both maps only if both are supported; compile/load VHS only if the effect is implemented and licensing is cleared. Add an output allowlist and content-load smoke test.
+
+### 3.3 Define the retro-audio content and behavior contract
+
+**Issues:** KI-14; prepares the audio implementation in 4.4 and 4.5.  
+**Depends on:** 1.3 for script parsing and 1.6 for new persistent audio references; can otherwise be designed in parallel.
+
+**Work**
+
+- Specify the existing note-sheet semantics, including rests, frequency/duration ranges, stop/retrigger behavior, and whether the legacy 32 Hz dialogue beep is preserved now that `Console.Beep` limits no longer apply.
+- Define a small, deterministic FM clip/event format for the first synth release: tempo, sample-timed register/event scheduling, note on/off, instrument patches, looping, and end-of-clip behavior. Do not require General MIDI or PMD/FMP compatibility for the MVP.
+- Version instrument/clip assets, validate sizes and event ordering, and record asset provenance/licenses.
+- Define scene/script commands for play, stop, loop, volume, and transitions among beeper, synth, and future PCM channels without allowing unbounded queued playback.
+- Capture reference note sequences and short original FM clips for regression/listening tests.
+
+**Validation gate**
+
+The data/behavior contract covers every enabled scene audio flag and existing `_us_beep*` command. Invalid clips are rejected safely, and all included audio/instrument assets have redistribution clearance.
+
+### 3.4 Define the Structures editor scope and document workflow
+
+**Issues:** KI-03, KI-14, KI-16; prepares the ImGui editor in 4.6.  
+**Depends on:** 1.6 safe versioned scene schema; coordinate with 3.3 for audio asset references.
+
+**Work**
+
+- Scope the first editor to the `Structures` document model: current `scene` values (player/background/FX/enemy flags, enemy collection, beep/synth/PCM settings, asset references, and dialogue text) and their safe-schema successors. Do not serialize arbitrary live `Player`, `Enemy`, or projectile objects.
+- Replace the untyped `ArrayList` enemy collection with validated typed entries before enabling enemy editing. Keep `notesbeeper` out of the initial editor because it is unused and has no public document contract; expose note/FM clip editors only after 3.3 defines real data types.
+- Specify a host-independent editor document/session API with new/open/save/save-as, validation, dirty-state tracking, undo/redo, atomic save plus backup, and explicit handling of read-only/write-failed files. Never save through `BinaryFormatter` or silently overwrite the original fixture maps.
+- Define in-game preview/reload behavior, content-root-relative asset picking, background preview, dialogue preview, and validation/error panels. Live gameplay inspection, if later desired, is a separate read-only debug feature rather than part of scene persistence.
+- Choose an in-game development overlay as the first host. Evaluate a standalone desktop host only after the shared document and ImGui panels work in-game; standalone delivery is optional, not a second independently implemented editor.
+
+**Validation gate**
+
+Editor workflows and typed fields cover every supported safe-schema property. Round-trip fixtures prove that load -> edit -> save -> reload preserves data without arbitrary type activation, invalid assets are reported before save, and the same document/session API can be driven without MonoGame or ImGui.
+
+### 3.5 Run a prototype release candidate
+
+**Depends on:** All intended P0–P3 scope.
+
+- Execute clean builds, automated tests, content tests, and the full OS smoke matrix.
+- Review output files, third-party notices, signing, and version identity.
+- Record known limitations; do not silently label unfinished features as supported.
+
+---
+
+## P4 — Modernize and integrate hardware, audio, and tooling only after the baseline is green
+
+### 4.1 Select target versions and libraries through small spikes
+
+**Prerequisites:** Safe map format (1.6), regression tests (0.2), and a known-good legacy reference build.
+
+Evaluate a currently supported .NET target and a deliberately selected MonoGame release. Confirm content-pipeline support for existing sprite fonts/textures/shaders, DesktopGL native dependencies, input/audio behavior, and the chosen OS matrix. Pin all selected versions and record licenses. Do not default to “latest” without compatibility evidence.
+
+Include isolated spikes for the candidate libraries listed in [dependencies.md](dependencies.md#7-planned-integration-direction-not-yet-installed):
+
+- `Hardware.Info` for the system-info provider.
+- Spice86 PC Speaker/PIT components plus `Spice86.Audio`, or an equivalent managed PC Speaker renderer and the selected MonoGame audio output.
+- `NukedOPL3Sharp` as the preferred C# Nuked-OPL3 core, with Spice86's OPL implementation as the fallback candidate.
+- `ImGui.NET` plus a maintained, version-matched MonoGame renderer/input adapter for the Structures editor. Compare a maintained integration package with adapting the official XNA/MonoGame sample renderer; do not select an abandoned wrapper solely for convenience.
+
+Verify that every selected component works on each claimed OS/architecture and has acceptable package/transitive licenses. For audio components, verify embedding without a complete DOS VM, deterministic PCM, and real-time CPU/allocation budgets. For ImGui, additionally verify native `cimgui` loading per runtime identifier, renderer/MonoGame API compatibility, font/UTF-8 support, DPI scaling, and keyboard/mouse capture. Select one mutually compatible .NET/MonoGame/library version set; do not add packages to the legacy .NET Framework 4.5 projects merely because a NuGet restore appears possible.
+
+### 4.2 Migrate in small, reversible steps
+
+Suggested order:
+
+1. Move `Structures`/the new map DTOs to an SDK-style supported target while retaining compatibility tests.
+2. Migrate game project format and explicit dependencies without changing gameplay.
+3. Replace the machine-wide MonoGame installation assumptions with pinned package/tool restore.
+4. Replace direct `System.Management`/WMI use with `Hardware.Info` (4.3), retain `user32` only behind its platform capability, and port threading and manifest/publishing behavior according to the P1 platform policy.
+5. Replace `Console.Beep` with the shared software-audio pipeline (4.4), then implement the OPL3-like synth (4.5) in a separate feature commit.
+6. Add the editor document/UI layers and in-game ImGui host (4.6) without coupling the runtime `Structures` schema to editor or rendering packages. Evaluate the standalone host from the same code afterward.
+7. Update content build and CI; compare generated assets and runtime behavior against the baseline.
+
+Each step should build and pass tests independently. Avoid mixing broad naming/style cleanup into migration commits.
+
+### 4.3 Replace direct WMI queries with `Hardware.Info`
+
+**Issues:** KI-04, KI-13, KI-16.  
+**Depends on:** 1.5 provider/DTO boundary and 4.1–4.2 compatible target/package restore.
+
+**Work**
+
+- Add the pinned `Hardware.Info` package behind `ISystemInfoProvider`; remove the game project's direct `System.Management` reference, `ManagementObjectSearcher` code, and manual WMI object lifetime handling.
+- Refresh only BIOS, CPU, computer-system, and memory data required by the intro—never `RefreshAll()`—and map the results into the validated DTO. Keep formatting, unit conversion, truncation, and fallback text in the presentation layer.
+- Define deterministic multi-CPU/BIOS selection and safe handling for null, empty, malformed, nonnumeric, unavailable, and permission-denied values. Preserve the BIOS-date, CPU-name/core/clock, memory, manufacturer, and model information needed by the current intro without fixed-position string assumptions.
+- Run potentially slow discovery outside the render/update path with an explicit timeout/fallback policy. Do not create unbounded foreground threads or allow provider exceptions to prevent New Game.
+- Record that **`Hardware.Info` still uses WMI internally on Windows**; this replaces application-owned WMI queries and adds Linux/macOS providers, but does not make Windows independent of WMI. Select `Hardware.Info.Aot` only if AOT/trimming becomes a requirement and its separate trade-offs are validated.
+
+**Validation gate**
+
+Provider fixtures cover missing/null/short/nonnumeric and multi-device data, slow/failing discovery, and exact intro formatting. No direct `System.Management` usage remains in game source. The intro reaches gameplay with safe fallback values on every supported OS, and clean-package restore plus third-party notices pass in CI.
+
+### 4.4 Replace `Console.Beep` with software PC Speaker emulation
+
+**Issues:** KI-13, KI-14, KI-16.  
+**Depends on:** 3.3 audio contract, 4.1 audio spike, and one owned audio lifecycle from 1.5.
+
+**Work**
+
+- Prefer Spice86's PC Speaker/PIT implementation when its components can be reused independently; otherwise implement the equivalent managed 8253/PIT square-wave renderer. Use `Spice86.Audio` or MonoGame streaming audio for output based on the spike. Do not run a complete Spice86 DOS machine just to play a beep.
+- Convert each note/rest to sample-accurate speaker gate/counter events and render PCM at a fixed sample rate. Preserve the defined legacy note sequences without `Thread.Sleep`, `Console.Beep` frequency restrictions, or one foreground thread per request.
+- Replace `BeepThreading` and static thread ownership with a queued beep voice in `NeoRetroAudioEngine`. Define play/stop/retrigger semantics, bounded queues, cancellation on screen changes/exit, volume/mute controls, and clean device disposal.
+- Mix beeper, FM, and future PCM voices through one shared mixer with headroom/limiting and explicit channel ownership. Device-open or playback failure must degrade to silence and log diagnostics without crashing gameplay.
+- Keep synthesis deterministic and independently renderable to memory/WAV for tests; audio-device callbacks must not run game logic or perform unbounded allocation/blocking.
+
+**Validation gate**
+
+Automated PCM tests cover existing 32/80/98/130/146/155 Hz material, rests, invalid/overflow values, note duration, stop/retrigger, queue bounds, and shutdown. Output has no NaN/clipping or unexpected background threads. Listening tests confirm PC Speaker character and acceptable latency on all supported OSes, while CI passes with a silent/dummy audio device. No `Console.Beep` calls remain.
+
+### 4.5 Implement OPL3-like FM synthesis for PC-9801-inspired audio
+
+**Issues:** KI-14, KI-15, KI-16.  
+**Depends on:** 3.3 clip/instrument contract and 4.4 shared mixer/output.
+
+**Work**
+
+- Implement the empty `SynthEngine` path with the pinned `NukedOPL3Sharp` core (or the validated equivalent C# OPL3 core). Drive its register interface directly; the chip core alone is not a music player.
+- Add a deterministic sample-based event scheduler and synth driver for tempo, 2-op/4-op voice allocation, note on/off, instrument/carrier volume, pitch/frequency changes, channel panning, percussion when enabled by the clip contract, loop points, and all-notes-off reset.
+- Supply an original or redistribution-cleared instrument bank and clips that evoke the requested PC-9801-style FM sound. Connect `synth_bgm` and the new synth-clip reference to actual loading/playback; missing or disabled assets must fail visibly in diagnostics and safely at runtime.
+- Resample the chip's stereo PCM into the shared mixer, apply headroom before summing with beeper/PCM, and expose independent FM/master volume, mute, stop, pause, and transition behavior. Reuse buffers and keep register generation, sequencing, mixing, and device output separately testable.
+- Label the feature **OPL3-like / PC-9801-inspired**, not cycle-accurate PC-9801 audio. OPL3 (YMF262) is not the YM2608/OPNA used by common PC-9801 sound hardware and does not provide OPNA's SSG/ADPCM identity. If authentic PC-9801 playback later becomes a requirement, evaluate a maintained C# YM2608 core or a controlled binding to a core such as `ymfm` as a separate OPNA/SSG/ADPCM track.
+
+**Validation gate**
+
+Golden PCM/register-log tests prove deterministic note timing, patch changes, pitch, looping, voice stealing, reset, and stereo output against pinned references. Tests include malformed clips, missing banks, rapid scene transitions, simultaneous beeper/FM playback, and long-run underrun/allocation checks. Manual listening confirms the intended retro-FM character on every supported OS, all assets/notices are packaged, and no silent placeholder remains behind an enabled `synth_bgm` flag.
+
+### 4.6 Implement an ImGui Structures editor (in-game first, standalone optional)
+
+**Issues:** KI-03, KI-14, KI-15, KI-16.  
+**Depends on:** 1.4 lifecycle cleanup, 1.6 safe scene persistence, 3.4 editor contract, and 4.1–4.2 compatible runtime/renderer spike. Audio-specific editors additionally depend on 3.3.
+
+**Work**
+
+- Keep `Structures` limited to data/schema code. Add a host-independent editor document/session layer for validation, commands, undo/redo, dirty state, and safe file I/O; put reusable ImGui panels/view models in a separate tools layer so neither the game simulation nor standalone host owns persistence rules.
+- Integrate the pinned `ImGui.NET`/MonoGame adapter as an explicitly owned tools overlay. Draw it after the scene, restore any changed graphics/rasterizer/blend/depth/sampler/viewport state, rebuild fonts/textures when required, and dispose renderer resources during screen/game shutdown.
+- Provide explicit editors for every supported scene property: Boolean flags, validated background/audio asset references, multiline dialogue, and typed enemy entries/collections. Use schema metadata or handwritten property panels rather than reflection over private `BinaryFormatter` fields. Display unsupported/legacy values read-only instead of discarding them during save.
+- Implement new/open/save/save-as, a validation-error panel, undo/redo, dirty-close confirmation, atomic save with backup, and schema-version migration through the same safe reader/writer used by the game. Restrict asset selection to approved content roots and never execute map content.
+- Add an in-game debug/tools toggle with clear edit/preview mode. While ImGui wants keyboard/mouse input, prevent gameplay and global shortcuts from receiving it; define pause/simulation behavior so editing cannot mutate a collection during gameplay iteration. Preview from a cloned validated document and make live reload transactional with rollback on failure.
+- Ship the overlay only in a development/tools configuration or behind an explicit opt-in tools build; normal player builds must not expose file-writing/editor controls. Package native `cimgui`, fonts, renderer notices, and platform runtime assets only for configurations that include the editor.
+- After the in-game MVP, optionally add a thin standalone MonoGame tools host reusing the same document layer and ImGui panels. Supply portable file-dialog/path services and verify feature parity; do not create a second editor implementation or delay the in-game editor for this optional host.
+
+**Validation gate**
+
+Round-trip tests cover migrated versions of both existing maps, every supported field, Unicode/multiline text, empty/null collections, typed enemies, invalid asset paths, schema versions, undo/redo, dirty state, failed writes, and atomic backup recovery. Interactive tests cover input capture, gameplay pause/preview/reload, resize/fullscreen/DPI changes, repeated overlay/scene transitions, and resource cleanup. A normal release remains unchanged with the editor disabled; a tools build works on every claimed desktop OS, and standalone output—if shipped—produces byte-equivalent documents to the in-game host for the same edit sequence.
+
+### 4.7 Reduce architectural coupling after behavioral parity
+
+Once tests are green, consider:
+
+- Constructor injection for game-state/content/OS/audio services.
+- Pure simulation components separated from MonoGame rendering and static input.
+- Immutable scene DTOs and validated runtime entities.
+- Explicit resource ownership and centralized display/viewport state.
+- Removal of unused template references and dead placeholders only after feature decisions.
+
+These are maintainability improvements, not prerequisites for the correctness fixes.
+
+---
+
+## Final ordered backlog
+
+| Rank | Deliverable | Priority | Issues | Release/merge gate |
+|---:|---|:---:|---|---|
+| 1 | Reproducible legacy builds plus documented signing/versioning | P0 | KI-01, KI-02 | Two clean environments build with no undocumented manual inputs |
+| 2 | Characterization tests plus recorded gameplay smoke baseline | P0 | KI-16 | Tests execute and reproduce the critical defects |
+| 3 | Trusted-map containment and asset/license inventory | P0 | KI-03, KI-17 | No unsafe external-map claim; distribution obligations known |
+| 4 | Safe scene loading/error states and stream disposal | P1 | KI-05 | Missing/corrupt/optional-data scenes cannot crash or leak handles |
+| 5 | Deterministic battle removal | P1 | KI-06 | Collision/removal edge and stress tests pass |
+| 6 | Bounds-safe dialogue parser | P1 | KI-07 | Existing and adversarial scripts pass without invalid indexing |
+| 7 | Symmetrical state/resource lifecycle | P1 | KI-08 | Repeated/failed transitions and exit clean up exactly once |
+| 8 | Documented OS support and safe OS/audio integrations | P1 | KI-04, KI-13 | Full smoke suite passes on every claimed platform |
+| 9 | Versioned safe map format and migration of existing maps | P1 | KI-03 | No supported path uses `BinaryFormatter`; malformed maps are rejected |
+| 10 | Deterministic intro/credits flow | P2 | KI-09 | Timing/phase tests and visual smoke test pass |
+| 11 | Consistent collision/render/viewport geometry | P2 | KI-10 | Scale, flip, fullscreen, and aspect-ratio tests pass |
+| 12 | Correct player input and projectile simulation | P2 | KI-11, KI-12 | Input, life, trajectory, and frame-rate tests pass |
+| 13 | Dormant utility cleanup | P2 | KI-18 | Gradient golden tests pass; existing UI unchanged |
+| 14 | Explicit feature and runtime-content inventory | P3 | KI-14, KI-15 | Every exposed option/asset is implemented, scheduled, or clearly excluded |
+| 15 | Versioned beeper/FM clip, instrument, and playback behavior contract | P3 | KI-14 | Existing beeps and every enabled audio flag have validated, deterministic semantics |
+| 16 | Structures editor scope and host-independent document workflow | P3 | KI-03, KI-14 | Every supported scene field has typed editing/validation and safe round-trip semantics |
+| 17 | Prototype release candidate with notices/signing/versioning | P3 | KI-14 through KI-17 | Clean release checklist and full support-matrix validation |
+| 18 | Pinned .NET/MonoGame modernization and library spikes in reversible stages | P4 | Cross-cutting | Behavioral parity and green tests after every migration step |
+| 19 | `Hardware.Info` system-info provider replacing direct WMI | P4 | KI-04, KI-13 | No direct WMI code remains; fallback/multi-device/OS tests and intro smoke pass |
+| 20 | Spice86 or equivalent software PC Speaker plus shared audio mixer | P4 | KI-13, KI-14 | No `Console.Beep`/per-beep threads remain; deterministic PCM and lifecycle tests pass |
+| 21 | `NukedOPL3Sharp`-backed FM synth and PC-9801-inspired audio content | P4 | KI-14, KI-15 | `synth_bgm` plays validated clips through the mixer; golden/listening/license gates pass |
+| 22 | ImGui Structures editor with in-game host and optional standalone host | P4 | KI-03, KI-14, KI-15 | Safe round trips, input/resource isolation, and tools/release packaging tests pass |
+
+**Recommended immediate next action:** execute roadmap item 1 in a clean legacy Windows environment, then item 2 before changing production logic. Do not begin with a framework upgrade or broad rewrite.

@@ -1,0 +1,171 @@
+# Architecture and Current-State Audit
+
+**Audit date:** 2026-12-21  
+**Audited revision:** `5b08a95010d2987a887b70c9cd0ba0854ba19525` (`main`, tag `0.1.0-alpha`)  
+**Latest repository commit:** 2017-06-09  
+**Scope:** Static source/configuration review, asset and map inspection, and build attempts. No game runtime test was possible because the legacy MonoGame build prerequisites are absent on the audit host.
+
+## 1. Purpose and current state
+
+`4thof4th` is a small, single-player 2D game prototype written in C# with MonoGame/XNA APIs. The implemented experience consists of:
+
+1. A main menu and partial settings/about screens.
+2. A stylised boot/BIOS intro driven by system information and retro sound effects.
+3. Binary map loading.
+4. Typewriter dialogue with embedded `_us_..._` commands.
+5. A minimal battle scene with a controllable player, two bullet emitters, projectiles, and per-pixel collision checks.
+
+The menu credits and source refer to an in-house “Usagi Engine”; there is no separate engine package in this repository. The engine-like code is the game-state, utility, NEIO, and audio code inside the main project.
+
+This is an **early prototype/pre-alpha codebase**, not a feature-complete game. The tag is `0.1.0-alpha`; empty implementations and placeholders are consistent with that stage and are not automatically defects. Confirmed defects and unfinished features are tracked separately in [known-issues.md](known-issues.md).
+
+There are two projects and approximately 1,591 lines of C# including assembly metadata. There is no README, automated test project, CI configuration, package lock file, or documented support matrix.
+
+## 2. Solution layout
+
+| Path | Role | Current state |
+|---|---|---|
+| `4thof4th.sln` | Visual Studio solution with Debug/Release, Any CPU configurations | Visual Studio 2017-era solution; two projects |
+| `4thof4th/4thof4th.csproj` | Windows executable (`WinExe`) and MonoGame content build | Legacy, non-SDK project; .NET Framework 4.5; DesktopGL |
+| `ClassLibrary1/Structures.csproj` | `Structures.dll` class library | Legacy .NET Framework 4.5 library |
+| `ClassLibrary1/scene.cs` | Serializable map data contract | Global-namespace `scene` class; private fields serialized by `BinaryFormatter` |
+| `ClassLibrary1/notesbeeper.cs` | Placeholder note data | Unused; one unused field |
+| `4thof4th/Program.cs` | Process entry point | Constructs and runs `Startup` |
+| `4thof4th/1_Class/` | Menu, intro, scene loading, dialogue | Main gameplay flow |
+| `4thof4th/2_CharacterStructure/` | Character base, player, enemy | Player is partly implemented; enemy update is empty |
+| `4thof4th/3_BulletStructure/` | Player/enemy projectiles and emitters | Minimal prototype logic |
+| `4thof4th/4_GameStates/` | Screen abstraction and singleton stack manager | Only the top screen updates/draws |
+| `4thof4th/5_OtherEngines/` | OS integration and retro audio | Windows-specific WMI/user32 and `Console.Beep` |
+| `4thof4th/6_Utils/` | Pixel collisions and procedural UI textures | Synchronous CPU implementations |
+| `4thof4th/Content/` | Fonts, sprites, backgrounds, MonoGame content project | Ten assets are listed in `Content.mgcb` |
+| `4thof4th/maps/` | Two `.wiml` maps | Binary serialized objects, not XML |
+| `4thof4th/doc (obsoleto e inutil)/` | Historical design notes, diagrams, font notes | Explicitly marked obsolete/useless; not authoritative for current code |
+
+## 3. Runtime architecture
+
+```text
+Program.Main
+    |
+    v
+Startup : Microsoft.Xna.Framework.Game
+    |-- GraphicsDeviceManager (1280 x 720 initially)
+    |-- SpriteBatch
+    |-- ContentManager (RootDirectory = "Content")
+    |
+    v
+GameStateManager (singleton, Stack<IGameState>)
+    |
+    +-- Menu
+    |     |-- New Game -> Intro -> sceneLoader("maps\\scenetest.wiml")
+    |     |-- Load Map -> sceneLoader("maps\\scenetest.wiml")
+    |     |-- Settings / About / Exit
+    |
+    +-- sceneLoader
+          |-- BinaryFormatter -> Structures.scene
+          |-- ContentManager -> fonts/background/sprites
+          |-- Dialog -> NEIO + NeoRetroAudioEngine
+          |-- Player -> PlayerBullet
+          |-- BulletEmisor -> BulletGeneric
+          |-- utils -> collision/off-screen/texture helpers
+```
+
+### Game loop
+
+`Startup.Update` delegates to the current state, then handles global exit and fullscreen input. `Startup.Draw` clears the device and delegates drawing to the current state. Each state receives the same `GraphicsDevice`, `GraphicsDeviceManager`, and game `ContentManager`.
+
+`GameStateManager.ChangeScreen` clears the complete stack and pushes the new state. There is no scene composition or overlay stack in practice. Screen initialization is synchronous:
+
+```text
+Push -> Initialize -> LoadContent
+```
+
+The menu’s “Loading” display is therefore not an asynchronous loading system; construction and state transitions occur on the game thread.
+
+### State-specific flow
+
+- **Menu:** keyboard-driven (`Z` accept, `X` back, arrows navigate). New Game and Load Map both ultimately load the same map; New Game first runs the intro.
+- **Intro:** a phase enum drives a simulated firmware/boot sequence. It synchronously obtains Windows WMI data during initialization, starts beep threads, then transitions to the scene.
+- **Scene loader:** starts in `Talking` mode. Dialogue completion changes to `Battle`. `GameOver` displays a blank black screen and resets player life when `Z` is pressed.
+- **Dialogue:** semicolon-delimited segments are appended one character at a time. Embedded commands can toggle keyboard LEDs, obtain user/file information, and beep.
+- **Battle:** all entity updates and collision handling are synchronous. Bullets and emitters are stored in mutable lists; drawing uses one `SpriteBatch` per state.
+
+## 4. Module responsibilities and coupling
+
+### Game-state infrastructure
+
+- `4thof4th/4_GameStates/IGameState.cs` defines the screen lifecycle.
+- `GameStates.cs` supplies shared graphics references and captures `mainFrame` once from the viewport.
+- `GameStateManager.cs` owns states and content initialization.
+
+The singleton and direct `GameStateManager.Instance` calls make transitions easy to locate but tightly couple states to global process state. Cleanup is not integrated into transitions; see **KI-08**.
+
+### Characters and projectiles
+
+`character` owns sprite data, position, scale, effects, and cached pixel data. `Player`, `Enemy`, and `BulletEmisor` inherit from it. `BulletGeneric` separately duplicates sprite/pixel-data ownership, while `PlayerBullet` derives from it.
+
+Drawing methods in `Player` and `BulletEmisor` hide, rather than override, the non-virtual base `Draw`. Current call sites use derived static types, so this works today, but polymorphic drawing through `character` would bypass derived behavior.
+
+Input, movement, firing, collision response, and rendering are directly coupled. There are no separate input, physics, or gameplay services. Movement uses per-update constants rather than elapsed time.
+
+### Scene model and persistence
+
+`ClassLibrary1/scene.cs` is a serializable DTO containing flags and fields for player, background, enemies, sound, and text. The game project references `Structures.csproj` directly.
+
+Important compatibility properties:
+
+- `.wiml` files use .NET `BinaryFormatter` serialization despite their extension.
+- The payload names `Structures, Version=1.0.0.0` and the global type `scene`.
+- Renaming the assembly/type or changing serialized private fields can affect existing maps.
+- `scenetest.wiml` deserializes successfully with the audited `Structures.dll` under Mono and has `Player=true`, `Enemy=false`, and nine dialogue segments.
+- `scenetest2.wiml` also deserializes, has `Player=true`, `Enemy=true`, a null enemy list, and one dialogue segment.
+
+Only player, background, and text are materially consumed. `Scene.Enemy` has an empty branch, and the audio/FX/enemy-list values do not drive current gameplay.
+
+### OS and audio integration
+
+`NEIO` is intentionally unusual (“No-Ethical Input and Output”) and implements game effects through the host OS:
+
+- WMI queries under `root\CIMV2` for BIOS, CPU, and computer-system data.
+- `user32.dll!keybd_event` for Num Lock/Caps Lock/Scroll Lock changes.
+- Environment variables and desktop-directory enumeration for user/file text.
+- `Console.Beep` on new threads for retro audio.
+
+There are no HTTP clients, cloud services, databases, telemetry SDKs, or other network integrations in the repository.
+
+### Content and rendering
+
+`Content.mgcb` builds four sprite fonts, four sprites, and two backgrounds for DesktopGL/Reach. `sceneLoader` loads content by asset names without extensions.
+
+`Content/FX/VHS.fx` contains a GPL-licensed CRT shader and is included as a project content item, but it is not listed in `Content.mgcb` and no current C# code loads the effect. It should be treated as dormant content, not an active rendering stage.
+
+Procedural menu/dialog textures are created directly on the graphics device. They are not tracked by a separate resource owner.
+
+## 5. Threading, lifetime, and state ownership
+
+- Game update, drawing, map deserialization, WMI queries, and content loading execute synchronously on the game thread.
+- Each beep request creates a new foreground `Thread`; there is no cancellation, join, or centralized audio lifetime.
+- `GameStateManager` and `Startup.exit` are static mutable state.
+- The state manager holds screen instances until replacement; replacement pops them without calling `UnloadContent`.
+- `sceneLoader` owns a file stream during deserialization but does not use `using`/`finally`; exceptional paths can leave it open.
+- No explicit asynchronous, networking, or parallel game simulation exists.
+
+## 6. Build and execution summary
+
+The intended build is a legacy Visual Studio/MSBuild + MonoGame 3.0 DesktopGL workflow targeting .NET Framework 4.5. Detailed prerequisites, commands attempted, and results are in [dependencies.md](dependencies.md).
+
+On this host:
+
+- `dotnet build 4thof4th.sln --no-restore --nologo` **failed** because MonoGame 3.0 content targets and .NET Framework 4.5 reference assemblies are absent.
+- `xbuild 4thof4th.sln /nologo /verbosity:minimal` **compiled `Structures`** with an unused-field warning, then **failed** on the missing MonoGame content targets.
+- No executable was produced for the main game, so gameplay/runtime findings are static unless explicitly described as map-deserialization checks.
+
+## 7. Architectural risks and investigation priorities
+
+1. Establish a reproducible legacy baseline before changing frameworks (**KI-01**, **KI-02**, **KI-15**).
+2. Protect or replace binary map deserialization before accepting external maps (**KI-03**).
+3. Fix scene error handling, collection mutation, and dialogue bounds before extending gameplay (**KI-05** through **KI-07**).
+4. Decide whether Windows-only behavior or DesktopGL portability is the actual support goal (**KI-04**, **KI-13**).
+5. Add characterization tests around the existing behavior, then separate pure game logic from MonoGame/OS services (**KI-16**).
+6. Make lifecycle, viewport, input, and simulation-time ownership explicit before adding more states or content (**KI-08** through **KI-11**).
+
+The prioritized sequence and validation gates are in [roadmap.md](roadmap.md).
