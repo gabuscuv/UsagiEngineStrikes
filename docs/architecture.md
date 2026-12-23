@@ -151,13 +151,20 @@ Procedural menu/dialog textures are created directly on the graphics device. The
 
 ## 6. Build and execution summary
 
-The intended build is a legacy Visual Studio/MSBuild + MonoGame 3.0 DesktopGL workflow targeting .NET Framework 4.5. Detailed prerequisites, commands attempted, and results are in [dependencies.md](dependencies.md).
+The intended build is a legacy Visual Studio/MSBuild + MonoGame 3.x DesktopGL workflow targeting .NET Framework 4.5 (exact original MonoGame version not recorded; the Stage 1 Windows VM uses 3.6.0.1625 — see [dependencies.md](dependencies.md)). Detailed prerequisites, commands attempted, and results are in [dependencies.md](dependencies.md).
 
-On this host:
+On the Linux audit host:
 
-- `dotnet build 4thof4th.sln --no-restore --nologo` **failed** because MonoGame 3.0 content targets and .NET Framework 4.5 reference assemblies are absent.
+- `dotnet build 4thof4th.sln --no-restore --nologo` **failed** because MonoGame content targets and .NET Framework 4.5 reference assemblies are absent.
 - `xbuild 4thof4th.sln /nologo /verbosity:minimal` **compiled `Structures`** with an unused-field warning, then **failed** on the missing MonoGame content targets.
 - No executable was produced for the main game, so gameplay/runtime findings are static unless explicitly described as map-deserialization checks.
+
+On the Stage 1 Windows VM (2026-12-22):
+
+- With VS Build Tools 2017, MonoGame SDK 3.6.0.1625, and the VC++ 2013/2012/2010 runtimes imported by the installed MonoGame 3.6 content-tool DLLs, all 10 content assets build into `4thof4th\Content\bin\DesktopGL\` (4 fonts, 4 sprites, 2 backgrounds).
+- With manifest signing disabled (`SignManifests=false`, human-approved for the Stage 1 baseline; KI-02), both `Debug|Any CPU` and `Release|Any CPU` solution builds succeed with 0 errors and only `CS0169` warnings.
+- Outputs under `4thof4th\bin\DesktopGL\AnyCPU\<Configuration>\` include `4thof4th.exe`, `Structures.dll`, `MonoGame.Framework.dll`, all 10 `Content\*.xnb` assets, `maps\scenetest.wiml`, and x86/x64 native libraries (plus unsigned legacy ClickOnce artifacts because `GenerateManifests` remains true). See [dependencies.md](dependencies.md) and KI-01/KI-02.
+- The game has not yet been launched or played; the human gameplay smoke test remains pending.
 
 ## 7. Architectural risks and investigation priorities
 

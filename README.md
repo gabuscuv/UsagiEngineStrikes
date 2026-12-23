@@ -104,7 +104,7 @@ The current implementation contains:
 - Windows-specific system-information and hardware interactions.
 - Retro audio functionality.
 
-The original codebase targets .NET Framework 4.5 and uses an old MonoGame 3.0-era toolchain.
+The original codebase targets .NET Framework 4.5 and uses a legacy MonoGame 3.x toolchain. The repository does not record the exact original MonoGame version; the Stage 1 Windows baseline uses MonoGame SDK 3.6.0.1625 (see [docs/dependencies.md](docs/dependencies.md)).
 
 **Important:** The initial assessment is based on static source inspection and build attempts. The original game has not yet been successfully built and executed in the current audit environment. Its runtime behaviour therefore still needs to be validated.
 
@@ -186,7 +186,7 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 
 - **Language:** C#
 - **Framework:** .NET Framework 4.5
-- **Game framework:** MonoGame 3.0 / XNA-style APIs
+- **Game framework:** MonoGame 3.x / XNA-style APIs (exact original version not recorded; Stage 1 baseline toolchain is 3.6.0.1625 — see [docs/dependencies.md](docs/dependencies.md))
 - **IDE/toolchain:** Visual Studio 2017-era solution and MSBuild
 - **Content pipeline:** MonoGame Content Builder
 - **Platform integrations:** WMI, Win32, filesystem, and Console.Beep

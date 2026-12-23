@@ -1,0 +1,12 @@
+{
+  "player": true,
+  "bgpath": "Background/background_battle",
+  "FX": false,
+  "enemy": true,
+  "enemylist": null,
+  "beep_bgm": false,
+  "beep_path": "",
+  "synth_bgm": false,
+  "pcm_bgm": false,
+  "text": "¿No te habian dicho nunca tus seres queridos que no abrieras ficheros extraños?\nPues debido a eso nuestro plan de hoy va a ser que yo domine tu ordenador\n¿A que te parece un plan fantastico?"
+}

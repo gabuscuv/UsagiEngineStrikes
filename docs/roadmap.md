@@ -27,8 +27,8 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 **Work**
 
 1. Preserve the audited tag/commit as the rollback reference.
-2. Create a disposable Windows build environment with a C# 6-capable Visual Studio/MSBuild toolchain, .NET Framework 4.5 targeting tools, and MonoGame 3.0 DesktopGL/content pipeline.
-3. Record exact versions, paths, environment variables, fonts, native dependencies, and signing behavior.
+2. Create a disposable Windows build environment with a C# 6-capable Visual Studio/MSBuild toolchain, .NET Framework 4.5 targeting tools, and the confirmed MonoGame 3.x DesktopGL/content pipeline (Stage 1 VM: 3.6.0.1625; exact original version unconfirmed — see `dependencies.md`).
+3. Record exact versions, paths, environment variables, fonts, native dependencies (including any VC++ runtimes imported by MonoGame's native tool DLLs), and signing behavior.
 4. Resolve the missing temporary PFX through an explicit development/release signing decision; do not commit private release keys.
 5. Define how Git tags, assembly/file versions, ClickOnce/deployment versions, and displayed versions relate.
 6. Build Debug and Release from a clean checkout and archive the result plus logs.
@@ -173,9 +173,11 @@ The complete smoke suite and every enabled script command pass on every claimed 
 **Issues:** KI-03.  
 **Depends on:** 0.2 fixture tests; ideally 1.1 validation states and 1.5 path policy.
 
+**Owner decision (2026-12-22):** the definitive runtime map format should be **binary** (e.g. protobuf or a custom versioned binary layout), not JSON and never `BinaryFormatter`. The Stage 1 JSON export is migration/fixture data only.
+
 **Work**
 
-1. Define a versioned, data-only schema with required-field, size, path, text, audio-reference, and collection validation. Preserve the existing beep/synth/PCM flags and add an explicit synth-clip reference rather than overloading `beep_path`.
+1. Define a versioned, data-only binary schema with required-field, size, path, text, audio-reference, and collection validation. Preserve the existing beep/synth/PCM flags and add an explicit synth-clip reference rather than overloading `beep_path`.
 2. Implement a reader with no arbitrary runtime type activation.
 3. Convert the two known maps through a deliberate migration path and retain originals as test inputs.
 4. Document map versioning and compatibility policy before adding an external map picker.

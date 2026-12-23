@@ -15,8 +15,8 @@
 
 | ID | Issue | Severity | Status |
 |---|---|---:|---|
-| KI-01 | Full build is not reproducible on the audit host | High | Confirmed host failure; legacy success unverified |
-| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Configuration gaps confirmed; build impact unverified |
+| KI-01 | Full build is not reproducible on the audit host | High | Resolved on Stage 1 Windows VM: Debug and Release build after VC++ runtimes and disabling manifest signing; gameplay unverified |
+| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Build impact confirmed; signing disabled for Stage 1 local builds; release signing/version policy open |
 | KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Confirmed API risk; untrusted-map exposure conditional |
 | KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Confirmed constructs; OS runtime matrix unverified |
 | KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Confirmed |
@@ -48,18 +48,18 @@
 **Evidence**
 
 - Both projects target .NET Framework 4.5.
-- The main project requires machine-installed MonoGame 3.0 content targets (`4thof4th.csproj:178`) and a DesktopGL assembly (`:94-96`).
+- The main project requires machine-installed MonoGame 3.x content targets (`4thof4th.csproj:178`) and a DesktopGL assembly (`:94-96`). The `v3.0` path is the installer layout, not proof of MonoGame 3.0: the Stage 1 VM has MonoGame SDK 3.6.0.1625 installed there. The exact original MonoGame version is not recorded; see `dependencies.md`.
 - No package/lock/tool-bootstrap files exist.
 - `dotnet build 4thof4th.sln --no-restore --nologo` failed with `MSB4019` (MonoGame targets absent) and `MSB3644` (.NET Framework 4.5 reference assemblies absent).
 - `xbuild 4thof4th.sln /nologo /verbosity:minimal` compiled `Structures` but failed on the same missing MonoGame targets.
 
 **Severity:** High for maintenance and onboarding.
 
-**Status:** Confirmed on the audited Linux host. This is not evidence that a correctly provisioned historical Windows environment cannot build the project.
+**Status:** Confirmed on the audited Linux host. On the Stage 1 Windows VM (VS Build Tools 2017, MonoGame SDK 3.6.0.1625), after installing the VC++ 2013, 2012, and 2010 runtimes imported by the installed MonoGame 3.6 content-tool DLLs and disabling manifest signing (`SignManifests=false`, KI-02), both `Debug|Any CPU` and `Release|Any CPU` solution builds succeed (0 errors; `CS0169` warnings only). `Structures`, `4thof4th.exe`, all 10 content `.xnb` assets, `maps\scenetest.wiml`, managed assemblies, and x86/x64 native libraries are produced under `4thof4th\bin\DesktopGL\AnyCPU\<Configuration>\`. The game has not yet been played; reproducibility on a second clean environment and the full baseline remain open.
 
 **Suggested investigation or fix**
 
-1. Provision a disposable legacy build environment matching Visual Studio 2017, .NET Framework 4.5 targeting tools, and MonoGame 3.0 DesktopGL.
+1. Provision a disposable legacy build environment matching Visual Studio 2017, .NET Framework 4.5 targeting tools, and the confirmed MonoGame 3.x DesktopGL/content pipeline (Stage 1 VM: 3.6.0.1625; exact original version unconfirmed). Include the VC++ runtimes imported by the installed MonoGame content-tool DLLs (on 3.6.0.1625: VC++ 2013 x64 for `FreeImage.dll`; VC++ 2012 x64 for `freetype6.dll`; VC++ 2010 x64 is imported by `nvtt.dll`/`Assimp64.dll` but its necessity for this content set is unconfirmed; see `dependencies.md`).
 2. Record exact installer versions, installation paths, environment variables, fonts, and native prerequisites.
 3. Capture a known-good build before changing target frameworks or MonoGame versions. Later, migrate in a separately validated roadmap phase rather than mixing an upgrade with bug fixes.
 
@@ -87,10 +87,12 @@
 - Manifest generation and signing are enabled, and a certificate thumbprint is configured.
 - No `.pfx` exists in the checkout. `.gitignore` excludes all `.pfx` files.
 - The Git tag is `0.1.0-alpha`, both assembly versions are `1.0.0.0`, and ClickOnce `ApplicationVersion` is `1.0.0.*`; there is no documented mapping among these identities.
+- Stage 1 Windows VM confirmation: the normal `Debug|Any CPU` solution build reached `ResolveKeySource` and failed with warning `MSB3327` and error `MSB3323` ("Unable to find manifest signing certificate in the certificate store"). No certificate matching the configured thumbprint was in `CurrentUser\My` or `LocalMachine\My`.
+- Stage 1 mitigation (human-approved): `<SignManifests>false</SignManifests>` was set in `4thof4th.csproj`; Debug and Release solution builds then succeeded. `GenerateManifests` remains `true`, so ClickOnce artifacts (`4thof4th.application`, `4thof4th.exe.manifest`, `app.publish\`) are still generated but unsigned, and the legacy `ManifestCertificateThumbprint`/`ManifestKeyFile` properties remain.
 
-**Severity:** Medium for build/release reproducibility; potentially High if the legacy build requires the key.
+**Severity:** Medium for build/release reproducibility; resolved for local Stage 1 builds, still relevant to publishing and release identity.
 
-**Status:** The configuration gaps are confirmed. Whether normal Build, only Publish, or a particular MSBuild version fails because of the key remains unverified because the main build stopped earlier at MonoGame imports. No claim is made that differing version schemes are inherently wrong; the missing release policy is the issue.
+**Status:** Build impact confirmed on the Stage 1 Windows VM and mitigated by disabling manifest signing. Signing remains absent for any publish/release scenario, and the version-identity policy (tags vs assembly vs ClickOnce versions) remains undecided.
 
 **Suggested investigation or fix**
 
@@ -127,7 +129,7 @@ Determine whether this was disposable ClickOnce test signing or a required relea
 
 **Suggested investigation or fix**
 
-Immediately document that only trusted local maps are supported and avoid exposing arbitrary map loading. Then design a versioned, data-only format with explicit DTO validation and no runtime type activation. Preserve the two existing maps as compatibility fixtures and write a deliberate one-way migration/export process. Do not treat a new serializer as sufficient without validating paths, text lengths, collection sizes, and required fields.
+Immediately document that only trusted local maps are supported and avoid exposing arbitrary map loading. Then design a versioned, data-only **binary** format (owner preference, 2026-12-22: protobuf or a custom versioned binary layout; not JSON and never `BinaryFormatter`) with explicit DTO validation and no runtime type activation. Preserve the two existing maps as compatibility fixtures and write a deliberate one-way migration/export process; the Stage 1 JSON export is migration/fixture data only. Do not treat a new serializer as sufficient without validating paths, text lengths, collection sizes, and required fields.
 
 **How to validate**
 

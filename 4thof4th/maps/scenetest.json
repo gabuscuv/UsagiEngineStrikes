@@ -1,0 +1,12 @@
+{
+  "player": true,
+  "bgpath": "Background/background_battle",
+  "FX": false,
+  "enemy": false,
+  "enemylist": null,
+  "beep_bgm": false,
+  "beep_path": "",
+  "synth_bgm": false,
+  "pcm_bgm": false,
+  "text": "Mira seamos sinceros, este juego le falta muchas cosas por implementar a nivel de motor; asi que vamos a hacer una cosa; Os voy a desmotrar lo que puede hacer varias cosas dinamicamente, las operaciones que se puede hacer ahora; con el script;_us_kbr_en_;Ahora mismo estoy controlando el teclado; ahora voy a dar 2 pitidos;_us_beep2_; y Venga ahora viene el combate"
+}

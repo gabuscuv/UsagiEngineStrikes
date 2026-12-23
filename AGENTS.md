@@ -2,7 +2,7 @@
 
 ## Project
 
-`4thof4th`: 2D prototype ("Usagi Engine"), C#, .NET Framework 4.5, MonoGame 3.0 DesktopGL.
+`4thof4th`: 2D prototype ("Usagi Engine"), C#, .NET Framework 4.5, MonoGame 3.x DesktopGL (exact original version unconfirmed; Stage 1 baseline uses 3.6.0.1625, see `docs/dependencies.md`).
 Two projects: `4thof4th/` (game) and `ClassLibrary1/` (`Structures.dll`).
 Goal: baseline on Windows, then a platform-independent build. Preserve behaviour and the retro/meta feel.
 
@@ -38,7 +38,7 @@ Sync through Git only.
 
 No upgrades or refactors.
 
-- Restore MonoGame 3.0 content targets and .NET 4.5 reference assemblies (see `dependencies.md`).
+- Restore MonoGame 3.x DesktopGL content targets (Stage 1 baseline: 3.6.0.1625) and .NET 4.5 reference assemblies (see `dependencies.md`).
 - Build `4thof4th.sln` with MSBuild. Try VS2015 (v14); if the solution or C# syntax needs v15, use VS2017 and say so.
 - Ask the human to play: menu, intro, dialogue, battle, game over, fullscreen. Record results in `docs/baseline.md`.
 - Export both `.wiml` maps to JSON with a small .NET 4.5 converter referencing `Structures.dll`. Include private fields. Commit originals and JSON.

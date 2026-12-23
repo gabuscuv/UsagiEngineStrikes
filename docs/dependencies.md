@@ -10,14 +10,32 @@ This document records what the repository declares and what was actually verifie
 | Dependency | Declared version/configuration | Evidence | Purpose and compatibility notes |
 |---|---|---|---|
 | .NET Framework | **4.5** | `4thof4th/4thof4th.csproj:16`; `ClassLibrary1/Structures.csproj:12` | Both projects use .NET Framework 4.5 reference assemblies. This is an out-of-support target on modern systems and cannot be built by the installed .NET 8 SDK without separate reference assemblies. |
-| MonoGame | **3.0**, **DesktopGL** | `4thof4th.csproj:3,15,94-96,178`; `Content/Content.mgcb:6` | Framework assembly, common props, and content-builder targets are loaded from a machine-wide MonoGame installation, not NuGet. The content targets import is mandatory. |
-| Visual Studio/MSBuild | Solution saved by **Visual Studio 15** (2017); main project `ToolsVersion=4.0`, library `15.0` | `4thof4th.sln:2-5`; both `.csproj` files | The safest historical baseline is Visual Studio 2017 with the required targeting pack and MonoGame 3.0 integration. The solution’s minimum VS version is not sufficient evidence that VS2010 can compile this source; the library uses C# 6 expression-bodied properties. |
+| MonoGame | **3.x**, **DesktopGL**; exact original version not recorded (Stage 1 baseline uses **3.6.0.1625**) | `4thof4th.csproj:3,15,94-96,178`; `Content/Content.mgcb:6` | Framework assembly, common props, and content-builder targets are loaded from a machine-wide MonoGame installation, not NuGet. The `v3.0` path is installer layout, not version evidence. The content targets import is mandatory. |
+| Visual Studio/MSBuild | Solution saved by **Visual Studio 15** (2017); main project `ToolsVersion=4.0`, library `15.0` | `4thof4th.sln:2-5`; both `.csproj` files | The safest historical baseline is Visual Studio 2017 with the required targeting pack and MonoGame 3.x integration (Stage 1 VM: MonoGame SDK 3.6.0.1625). The solution's minimum VS version is not sufficient evidence that VS2010 can compile this source; the library uses C# 6 expression-bodied properties. |
 | C# compiler | C# 6-compatible compiler required | `ClassLibrary1/scene.cs:29-38` | Expression-bodied property accessors require a newer compiler than the original .NET 4.5 era might suggest. |
 | `Structures` project | Assembly version `1.0.0.0` | `4thof4th.csproj:164-168`; `ClassLibrary1/Properties/AssemblyInfo.cs:35-36` | Project reference for map DTOs. Existing binary maps name this assembly and version. |
 | MonoGame Content Pipeline | DesktopGL, Reach, uncompressed | `4thof4th/Content/Content.mgcb:4-9` | Builds source images/fonts into runtime content. Its output/intermediate paths use `$(Platform)`. |
-| Native SDL2 and OpenAL | Copied from MonoGame 3.0 installation; x86/x64 Windows and Linux plus macOS dylibs | `4thof4th.csproj:107-149` | Runtime native dependencies. AnyCPU managed output still needs the correct native library architecture and loader configuration. |
-| ClickOnce/signing tools | Manifest generation and signing enabled | `4thof4th.csproj:18-32,58-70` | Legacy deployment/signing configuration. The named temporary PFX is absent; see KI-02. |
+| Native SDL2 and OpenAL | Copied from the machine-wide MonoGame 3.x installation; x86/x64 Windows and Linux plus macOS dylibs | `4thof4th.csproj:107-149` | Runtime native dependencies. AnyCPU managed output still needs the correct native library architecture and loader configuration. |
+| ClickOnce/signing tools | Manifest generation enabled; manifest signing disabled (`SignManifests=false`) in Stage 1 | `4thof4th.csproj:18-32,58-70` | Legacy deployment/signing configuration. Signing was disabled for local baseline builds because the named temporary PFX and certificate are absent; the legacy thumbprint/key properties remain. Release signing and version policy are still unresolved; see KI-02. |
 | System font | Arial | `4thof4th/Content/Fonts/debug.spritefont:14` | The content builder must be able to resolve Arial. This can vary by OS/font installation. |
+
+### MonoGame version evidence
+
+- **What the repository proves:** the project uses the machine-wide MonoGame 3.x install layout `...\MonoGame\v3.0\...` (`4thof4th.csproj:3,95,107-149,178`). It contains no MonoGame binaries, packages, or version records. The `v3.0` folder segment is installer layout, not proof of the MonoGame 3.0 release: the installed MonoGame SDK 3.6.0.1625 uses these same `v3.0` paths (`C:\Program Files (x86)\MonoGame\v3.0\` and `C:\Program Files (x86)\MSBuild\MonoGame\v3.0\`).
+- **What the dates suggest:** the source is from 2017 (`AssemblyInfo.cs` copyright 2017; [architecture.md](architecture.md) records the original repository's last commit as 2017-06-09). The installed 3.6.0.1625 binaries are dated 2017-03-01. MonoGame's published history lists 3.5.1 (2016-03-16) and 3.6 (2017-03-16) as releases (https://monogame.net/about/). This makes MonoGame 3.6.0.1625 a plausible 2017-era install, but the exact version originally installed on the developer machine is **not confirmed**.
+- **Not supported by evidence:** no repository file mentions MonoGame 3.5.1 or a 3.5.1 development build. Treat that as an unverified possibility, not a recorded dependency.
+- **Verified compatibility fact:** the main C# source compiles with 0 errors (6 `CS0169` warnings) against the installed MonoGame 3.6.0.1625 `MonoGame.Framework.dll`; full content/runtime compatibility remains unverified.
+- **Working conclusion:** describe the project as **MonoGame 3.x DesktopGL** and baseline on the installed 3.6.0.1625 unless historical evidence for another version is found. Earlier statements that called the project "MonoGame 3.0" were an inference from the `v3.0` install path.
+
+### Visual C++ Redistributable requirements
+
+- **Game runtime: not required by the project's managed code or shipped DesktopGL native libraries (static evidence).** PE import inspection of the shipped `x86`/`x64` `SDL2.dll` and `soft_oal.dll` under `C:\Program Files (x86)\MonoGame\v3.0\Assemblies\DesktopGL\` shows imports only from system libraries (`msvcrt.dll`, `KERNEL32.dll`, `USER32.dll`, etc.); none import versioned VC++ redistributable DLLs (`MSVCR100/110/120`, `VCOMP120`, etc.). The runtime prerequisite for the game is .NET Framework 4.5 plus those native libraries. Actual runtime execution has not yet been tested.
+- **Build tooling: the installed MonoGame 3.6.0.1625 content tools require older VC++ runtimes.** This is a dependency of the machine-wide MonoGame tool binaries, not of the `4thof4th` project itself:
+  - `MSBuild\MonoGame\v3.0\Tools\freetype6.dll` (x64) imports `MSVCR110.dll` (VC++ 2012 x64 runtime). It is used by `FontDescriptionProcessor`. Before VC++ 2012 was installed, font items failed with `DllNotFoundException` for `freetype6.dll`; after installing VC++ 2010 and 2012 (with VC++ 2013 already present), all four font assets built.
+  - `MSBuild\MonoGame\v3.0\Tools\FreeImage.dll` (x64) imports `VCOMP120.DLL` (VC++ 2013 OpenMP x64 runtime). Installing the VC++ 2013 Redistributable (x64/x86 `12.0.30501`) provided `vcomp120.dll` and removed the texture-import failures; this was confirmed independently before VC++ 2012/2010 were installed.
+  - `Tools\nvtt.dll` imports `MSVCP100.dll` and `MSVCR100.dll` (VC++ 2010 x64). VC++ 2010 x64 is now installed and the content build succeeds, but because VC++ 2010 and 2012 were installed together, whether this project's build specifically invokes `nvtt.dll` was not isolated; it is not claimed as a confirmed project requirement.
+  - `Tools\Assimp64.dll` imports `MSVCP110.dll` and `MSVCR110.dll` (VC++ 2012 x64). It is present in the toolset; current `Content.mgcb` builds no models, so it is not known to be exercised.
+- **Conclusion:** VC++ 2013 (confirmed via `FreeImage.dll`) and VC++ 2012 x64 (confirmed via `freetype6.dll`) satisfy real build-time dependencies of the installed MonoGame 3.6 content tools; neither is a dependency of the game project or its runtime. VC++ 2010 x64 is imported by other tool DLLs (`nvtt.dll`, `Assimp64.dll`) and is installed on the VM, but its necessity for this project's content set is not separately confirmed. These findings apply to the installed MonoGame 3.6.0.1625 SDK; a different MonoGame 3.x installation was not tested.
 
 There is **no** `packages.config`, SDK-style `PackageReference`, `global.json`, lock file, `Directory.Build.*`, or documented tool bootstrap. Consequently, a clean checkout alone does not describe or acquire the full toolchain.
 
@@ -75,9 +93,9 @@ No remote service integration was found. “External” here primarily means the
 
 1. Install a C# 6-capable Visual Studio/MSBuild environment, historically Visual Studio 2017.
 2. Install .NET Framework 4.5 targeting/reference assemblies.
-3. Install MonoGame 3.0 with DesktopGL assemblies and content-builder targets in the location expected by `MonoGameInstallDirectory`/`MSBuildExtensionsPath`.
+3. Install MonoGame 3.x with DesktopGL assemblies and content-builder targets in the location expected by `MonoGameInstallDirectory`/`MSBuildExtensionsPath` (Stage 1 VM: MonoGame SDK 3.6.0.1625; see "MonoGame version evidence"). Ensure any VC++ runtimes imported by the installed MonoGame content-tool native DLLs are present (see "Visual C++ Redistributable requirements").
 4. Ensure required fonts and native content-build dependencies are available.
-5. Resolve the missing ClickOnce temporary key or explicitly choose a development signing configuration; do not assume the original signing identity can be reproduced.
+5. Signing: the Stage 1 baseline sets `SignManifests=false` in `4thof4th.csproj` because the temporary PFX/certificate is absent; do not assume the original signing identity can be reproduced. Release signing and version policy remain to be decided (KI-02).
 6. Open `4thof4th.sln`, select `Debug` or `Release`, `Any CPU`, and build both projects.
 7. Run the generated `4thof4th` executable from its output directory so relative `Content` and `maps` paths resolve. The configured output pattern is `4thof4th/bin/DesktopGL/AnyCPU/<Configuration>/` for the executable project.
 
@@ -114,11 +132,39 @@ xbuild 4thof4th.sln /nologo /verbosity:minimal
 - `Structures` compiled, with `CS0169` for unused `notesbeeper.notes`.
 - Main project failed to import `$(MSBuildExtensionsPath)\MonoGame\v3.0\MonoGame.Content.Builder.targets`.
 
-These failures confirm missing prerequisites on this host. They do **not** establish that the original Visual Studio 2017 + MonoGame 3.0 environment fails.
+These failures confirm missing prerequisites on this host. They do **not** establish that the original Visual Studio 2017 + MonoGame 3.x environment fails.
+
+#### Windows Stage 1 VM attempt (2026-12-22)
+
+Host toolchain:
+
+- Windows 10 Enterprise LTSC 19044, x64.
+- Visual Studio Build Tools 2017 15.9.87; MSBuild 15.9.30.58560; Roslyn `csc.exe` 2.10.0.0.
+- .NET Framework 4.8.09037 runtime; .NET Framework 4.5 reference assemblies present.
+- Installed MonoGame SDK **3.6.0.1625** (not 3.0), using the `v3.0` install paths.
+- No `dotnet` SDK; Git 2.56.1.
+
+Command:
+
+```powershell
+& "C:\Program Files (x86)\Microsoft Visual Studio\2017\BuildTools\MSBuild\15.0\Bin\MSBuild.exe" `
+  "4thof4th.sln" /nologo /t:Build /p:Configuration=Debug /p:Platform="Any CPU" /verbosity:normal /m:1
+```
+
+**Result: failed in the MonoGame content build, then at manifest signing; after fixing both prerequisites, Debug and Release builds succeed.**
+
+- `Structures` built (`ClassLibrary1\bin\Debug\Structures.dll`) with warning `CS0169` for `notesbeeper.notes`.
+- `4thof4th` failed in `RunContentBuilder`: MGCB could not load `freetype6.dll` or `FreeImage.dll` (`DllNotFoundException`), ending in `MSB3073` (exit code `-532462766`). PE imports showed missing VC++ 2010/2012/2013 runtime DLLs; see "Visual C++ Redistributable requirements".
+- After installing the Visual C++ 2013 Redistributable, texture imports no longer failed, but font items still failed because `freetype6.dll` could not load (`MSVCR110.dll`, VC++ 2012 x64, absent).
+- After installing VC++ 2012 and 2010 as well, **all content built successfully**: MGCB produced all 10 assets under `4thof4th\Content\bin\DesktopGL\` (4 fonts, 4 sprites, 2 backgrounds).
+- The build then reached `ResolveKeySource` and failed with warning `MSB3327` and error `MSB3323` ("Unable to find manifest signing certificate in the certificate store"). `4thof4th\4thof4th_TemporaryKey.pfx` is absent and no certificate matching the configured thumbprint is in `CurrentUser\My` or `LocalMachine\My`; this confirmed KI-02 blocked a normal build.
+- With human approval, `<SignManifests>false</SignManifests>` was set in `4thof4th.csproj` (the only project change). **Debug and Release `Any CPU` solution builds now succeed**: Debug with 6 `CS0169` warnings and Release with 7 `CS0169` warnings (6 main project fields plus `notesbeeper.notes`), 0 errors.
+- Outputs exist under `4thof4th\bin\DesktopGL\AnyCPU\Debug\` and `...\Release\`: `4thof4th.exe`, `4thof4th.pdb`, `Structures.dll/.pdb`, `MonoGame.Framework.dll(.config)`, all 10 `Content\**\*.xnb`, `maps\scenetest.wiml`, x86/x64 native libraries, and legacy ClickOnce artifacts (`4thof4th.application`, `4thof4th.exe.manifest`, `app.publish\`) because `GenerateManifests` remains true. `maps\scenetest2.wiml` is not copied (KI-15).
+- The game has not yet been launched or played; runtime and gameplay validation await the human smoke test.
 
 ### Run verification
 
-The game was not run: no main executable/content output could be built and no graphical runtime test environment was configured. Claims about crashes or behavior below are therefore classified as static defects or hypotheses in [known-issues.md](known-issues.md).
+The game was not run during the Linux audit because no main executable/content output could be built there, and no graphical runtime test environment was configured. On the Stage 1 Windows VM, Debug and Release executables now exist, but they have not yet been launched or played; gameplay and runtime claims remain unverified until the human smoke test.
 
 The two map files were independently deserialized with the just-built `Structures.dll` under Mono. This validates their basic compatibility with the current DTO on that runtime; it does not validate full game loading.
 
