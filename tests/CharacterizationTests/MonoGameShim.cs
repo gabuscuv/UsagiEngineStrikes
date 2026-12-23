@@ -1,0 +1,273 @@
+// Minimal test-only compatibility shim for the MonoGame value types and
+// no-op graphics/input types used by the pure production logic under test.
+// It deliberately implements only members referenced by the linked production
+// sources; it is not a replacement for MonoGame and is never loaded by the game.
+using System;
+
+namespace Microsoft.Xna.Framework
+{
+    public struct Vector2
+    {
+        public float X;
+        public float Y;
+
+        public Vector2(float x, float y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        public static Vector2 Zero
+        {
+            get { return new Vector2(0f, 0f); }
+        }
+
+        public static float Distance(Vector2 value1, Vector2 value2)
+        {
+            float dx = value1.X - value2.X;
+            float dy = value1.Y - value2.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+    }
+
+    public struct Rectangle
+    {
+        public int X;
+        public int Y;
+        public int Width;
+        public int Height;
+
+        public Rectangle(int x, int y, int width, int height)
+        {
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+
+        public int Left { get { return X; } }
+        public int Top { get { return Y; } }
+        public int Right { get { return X + Width; } }
+        public int Bottom { get { return Y + Height; } }
+
+        public bool Contains(int x, int y)
+        {
+            return x >= X && x < X + Width && y >= Y && y < Y + Height;
+        }
+    }
+
+    public struct Color
+    {
+        public byte R;
+        public byte G;
+        public byte B;
+        public byte A;
+
+        public Color(byte r, byte g, byte b)
+            : this(r, g, b, (byte)255)
+        {
+        }
+
+        public Color(byte r, byte g, byte b, byte a)
+        {
+            R = r;
+            G = g;
+            B = b;
+            A = a;
+        }
+
+        public static Color Transparent { get { return new Color(255, 255, 255, 0); } }
+        public static Color TransparentBlack { get { return new Color(0, 0, 0, 0); } }
+        public static Color Black { get { return new Color(0, 0, 0, 255); } }
+        public static Color White { get { return new Color(255, 255, 255, 255); } }
+        public static Color Green { get { return new Color(0, 128, 0, 255); } }
+        public static Color AliceBlue { get { return new Color(240, 248, 255, 255); } }
+
+        public static Color Lerp(Color value1, Color value2, float amount)
+        {
+            if (amount < 0f) amount = 0f;
+            else if (amount > 1f) amount = 1f;
+            return new Color(
+                (byte)(value1.R + (value2.R - value1.R) * amount),
+                (byte)(value1.G + (value2.G - value1.G) * amount),
+                (byte)(value1.B + (value2.B - value1.B) * amount),
+                (byte)(value1.A + (value2.A - value1.A) * amount));
+        }
+    }
+
+    public static class MathHelper
+    {
+        public static float Distance(float value1, float value2)
+        {
+            return Math.Abs(value1 - value2);
+        }
+    }
+
+    public class GameTime
+    {
+        public TimeSpan ElapsedGameTime { get; set; }
+        public TimeSpan TotalGameTime { get; set; }
+
+        public GameTime()
+        {
+        }
+
+        public GameTime(TimeSpan elapsedGameTime)
+        {
+            ElapsedGameTime = elapsedGameTime;
+            TotalGameTime = elapsedGameTime;
+        }
+    }
+}
+
+namespace Microsoft.Xna.Framework.Graphics
+{
+    using System;
+    using Microsoft.Xna.Framework;
+
+    public enum SurfaceFormat
+    {
+        Color
+    }
+
+    public enum SpriteEffects
+    {
+        None,
+        FlipHorizontally
+    }
+
+    public class Viewport
+    {
+        public int Width { get; set; }
+        public int Height { get; set; }
+
+        public Viewport()
+        {
+            Width = 1280;
+            Height = 720;
+        }
+    }
+
+    public class GraphicsDevice
+    {
+        public Viewport Viewport { get; set; }
+
+        public GraphicsDevice()
+        {
+            Viewport = new Viewport();
+        }
+    }
+
+    public class Texture2D
+    {
+        private readonly Color[] pixels;
+
+        public int Width { get; private set; }
+        public int Height { get; private set; }
+
+        public Rectangle Bounds
+        {
+            get { return new Rectangle(0, 0, Width, Height); }
+        }
+
+        public Texture2D(GraphicsDevice graphics, int width, int height, bool mipMap, SurfaceFormat format)
+        {
+            Width = width;
+            Height = height;
+            pixels = new Color[width * height];
+        }
+
+        public void GetData<T>(T[] data) where T : struct
+        {
+            if (data == null) throw new ArgumentNullException("data");
+            Array.Copy(pixels, data, Math.Min(pixels.Length, data.Length));
+        }
+
+        public void SetData<T>(T[] data) where T : struct
+        {
+            if (data == null) throw new ArgumentNullException("data");
+            Array.Copy(data, pixels, Math.Min(pixels.Length, data.Length));
+        }
+    }
+
+    public class SpriteBatch
+    {
+        public void Draw(Texture2D texture, Vector2 position, Color color)
+        {
+        }
+
+        public void Draw(Texture2D texture, Vector2 position, Rectangle? sourceRectangle, Color color,
+            float rotation, Vector2 origin, float scale, SpriteEffects effects, float layerDepth)
+        {
+        }
+
+        public void DrawString(SpriteFont spriteFont, string text, Vector2 position, Color color)
+        {
+        }
+    }
+
+    public class SpriteFont
+    {
+    }
+}
+
+namespace Microsoft.Xna.Framework.Content
+{
+    public class ContentManager
+    {
+        public T Load<T>(string assetName) where T : class
+        {
+            return null;
+        }
+    }
+}
+
+namespace Microsoft.Xna.Framework.Input
+{
+    public enum Keys
+    {
+        Z,
+        X,
+        Enter,
+        Left,
+        Right,
+        Up,
+        Down,
+        Escape
+    }
+
+    public struct KeyboardState
+    {
+        private readonly Keys[] keys;
+
+        public KeyboardState(params Keys[] keys)
+        {
+            this.keys = keys;
+        }
+
+        public bool IsKeyDown(Keys key)
+        {
+            if (keys == null) return false;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (keys[i] == key) return true;
+            }
+            return false;
+        }
+
+        public bool IsKeyUp(Keys key)
+        {
+            return !IsKeyDown(key);
+        }
+    }
+
+    public static class Keyboard
+    {
+        public static KeyboardState Current { get; set; }
+
+        public static KeyboardState GetState()
+        {
+            return Current;
+        }
+    }
+}

@@ -1,0 +1,63 @@
+using System.Collections.Generic;
+using Microsoft.Xna.Framework.Input;
+
+// Test doubles for the host OS / audio boundary used by Dialog. They replace
+// only the side-effecting production classes, which are not compiled into the
+// test assembly (no user32, WMI, Console.Beep or filesystem access).
+
+namespace _4thof4th
+{
+    public class NEIO
+    {
+        public static string UserName = "test-user";
+        public static string[] FilesToReturn = { "alpha", "beta", "gamma", "delta", "epsilon" };
+        public static int LastRequestedFileCount = -1;
+        public static List<int> KeyboardLedRequests = new List<int>();
+
+        public void KeyboardLedsController(int s)
+        {
+            KeyboardLedRequests.Add(s);
+        }
+
+        public string getUser()
+        {
+            return UserName;
+        }
+
+        public string[] getRandomNameFiles(int z)
+        {
+            LastRequestedFileCount = z;
+            return (string[])FilesToReturn.Clone();
+        }
+
+        public void VoiceGamePadInput()
+        {
+        }
+    }
+
+    internal static class NeoRetroAudioEngine
+    {
+        public static List<int[,]> BeepSheets = new List<int[,]>();
+
+        public static void beeperengine(int[,] sheet)
+        {
+            BeepSheets.Add(sheet);
+        }
+    }
+}
+
+namespace CharacterizationTests
+{
+    internal static class TestEnvironment
+    {
+        public static void Reset()
+        {
+            Keyboard.Current = new KeyboardState();
+            _4thof4th.NEIO.UserName = "test-user";
+            _4thof4th.NEIO.FilesToReturn = new[] { "alpha", "beta", "gamma", "delta", "epsilon" };
+            _4thof4th.NEIO.LastRequestedFileCount = -1;
+            _4thof4th.NEIO.KeyboardLedRequests.Clear();
+            _4thof4th.NeoRetroAudioEngine.BeepSheets.Clear();
+        }
+    }
+}

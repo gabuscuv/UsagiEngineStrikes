@@ -5,6 +5,10 @@
 
 This is a proposed sequence, not work performed. The central constraint is to avoid combining an unverified framework upgrade with gameplay fixes. First establish a reproducible legacy baseline and regression tests; then fix safety/correctness; then modernize behind those tests.
 
+## Stage 2 host-migration progress
+
+**Step 1 — characterization tests (2026-12-23, branch `stage2-characterization-tests`): initial scope complete.** A standalone dependency-free .NET Framework 4.5 test runner under `tests/CharacterizationTests/` now characterizes the two repository map fixtures (`BinaryFormatter`/private-field data), dialogue parsing/typewriter/wrap/script-command behavior, and collision helpers (`IntersectPixels`, `Isoutofscreen`, `charactervsbullets`, projectile position behavior). Tests pass under Linux Mono 6.8 against linked production logic with a test-only MonoGame compatibility shim and stubbed OS/audio boundaries; production code, maps and assets are unchanged. See [testing.md](testing.md) for coverage, commands and limitations. Remaining roadmap 0.2 coverage (scene state transitions, battle list removal, emitter spawning, real MonoGame integration and Windows execution) is still open. No later Stage 2 steps (JSON map loading, SDK-style/.NET/MonoGame upgrades, OS integration seams, path fixes, or KI-05–KI-07 fixes) have been implemented.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -57,7 +61,9 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 **Exit criteria**
 
 - A single documented command runs the automated tests and reports failures correctly.
+  - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
+  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-07/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-05, KI-06, KI-08, KI-09 and KI-11 paths are not yet covered.
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk

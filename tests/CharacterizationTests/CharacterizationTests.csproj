@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{8D3B3A5E-5C56-4F2B-9A46-2F8A5D6B7C11}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CharacterizationTests</RootNamespace>
+    <AssemblyName>CharacterizationTests</AssemblyName>
+    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <TargetFrameworkProfile />
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="TestFramework.cs" />
+    <Compile Include="RepositoryFixtures.cs" />
+    <Compile Include="MonoGameShim.cs" />
+    <Compile Include="TestDoubles.cs" />
+    <Compile Include="MapDataTests.cs" />
+    <Compile Include="DialogueTests.cs" />
+    <Compile Include="CollisionTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Compile the actual production logic without the MonoGame game project/toolchain.
+         The linked sources are compiled against the test-only MonoGameShim.cs. -->
+    <Compile Include="../../4thof4th/1_Class/5_Dialog.cs" />
+    <Compile Include="../../4thof4th/6_Utils/utils.cs" />
+    <Compile Include="../../4thof4th/2_CharacterStructure/character.cs" />
+    <Compile Include="../../4thof4th/3_BulletStructure/BulletGeneric.cs" />
+    <Compile Include="../../4thof4th/3_BulletStructure/PlayerBullet.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../ClassLibrary1/Structures.csproj">
+      <Project>{624254c2-38c1-4159-951f-538fa269f3ca}</Project>
+      <Name>Structures</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
