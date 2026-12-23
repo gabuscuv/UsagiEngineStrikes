@@ -10,6 +10,8 @@ namespace CharacterizationTests
             List<KeyValuePair<string, Action>> tests = new List<KeyValuePair<string, Action>>();
             MapDataTests.Register(tests);
             BinaryMapTests.Register(tests);
+            SceneMapLoadingTests.Register(tests);
+            SceneLoaderTests.Register(tests);
             DialogueTests.Register(tests);
             CollisionTests.Register(tests);
 

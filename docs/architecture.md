@@ -4,7 +4,7 @@
 **Audited revision:** `5b08a95010d2987a887b70c9cd0ba0854ba19525` (`main`, tag `0.1.0-alpha`)  
 **Latest repository commit:** 2017-06-09  
 **Scope:** Static source/configuration review, asset and map inspection, and build attempts. No game runtime test was possible because the legacy MonoGame build prerequisites are absent on the audit host.  
-**Stage 2 update (2026-12-23):** KI-03 runtime map loading now uses the versioned data-only `.ubm` binary format via `Structures.SceneMapReader`; no supported runtime path uses `BinaryFormatter`. See [map-format.md](map-format.md) and [testing.md](testing.md). Original `.wiml` files and Stage 1 JSON exports remain fixtures.
+**Stage 2 update (2026-12-23):** KI-03 runtime map loading now uses the versioned data-only `.ubm` binary format via `Structures.SceneMapReader`/`SceneMapLoader`; no supported runtime path uses `BinaryFormatter`. KI-05 replaced `sceneLoader.load`'s boolean contract with `SceneMapLoadResult`, added explicit `Loading`/`Talking`/`Battle`/`GameOver`/`Error` states, and implemented error-dialogue return-to-menu recovery. See [map-format.md](map-format.md), [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Original `.wiml` files and Stage 1 JSON exports remain fixtures.
 
 ## 1. Purpose and current state
 
@@ -30,7 +30,7 @@ There are two projects and approximately 1,591 lines of C# including assembly me
 | `4thof4th/4thof4th.csproj` | Windows executable (`WinExe`) and MonoGame content build | Legacy, non-SDK project; .NET Framework 4.5; DesktopGL |
 | `ClassLibrary1/Structures.csproj` | `Structures.dll` class library | Legacy .NET Framework 4.5 library |
 | `ClassLibrary1/scene.cs` | Legacy map data contract | Global-namespace `scene` class with ten private fields; unchanged for legacy fixture compatibility |
-| `ClassLibrary1/SceneMapFormat.cs`, `SceneMapReader.cs`, `SceneMapWriter.cs` | Versioned safe binary map format | `.ubm` (`USAGIMAP`) v1 schema, validation, safe reader and deterministic writer |
+| `ClassLibrary1/SceneMapFormat.cs`, `SceneMapReader.cs`, `SceneMapWriter.cs`, `SceneMapLoader.cs` | Versioned safe binary map format and loading result | `.ubm` (`USAGIMAP`) v1 schema, validation, safe reader/writer, and explicit `SceneMapLoadResult` status/diagnostic mapping |
 | `ClassLibrary1/notesbeeper.cs` | Placeholder note data | Unused; one unused field |
 | `4thof4th/Program.cs` | Process entry point | Constructs and runs `Startup` |
 | `4thof4th/1_Class/` | Menu, intro, scene loading, dialogue | Main gameplay flow |
@@ -63,7 +63,9 @@ GameStateManager (singleton, Stack<IGameState>)
     |     |-- Settings / About / Exit
     |
     +-- sceneLoader
-          |-- SceneMapReader -> SceneMapDocument -> scene (validated v1 .ubm)
+          |-- SceneMapLoader -> SceneMapLoadResult -> SceneMapDocument -> scene (validated v1 .ubm)
+          |-- Loading / Talking / Battle / GameOver / Error states
+          |-- Error dialogue -> return to Menu
           |-- ContentManager -> fonts/background/sprites
           |-- Dialog -> NEIO + NeoRetroAudioEngine
           |-- Player -> PlayerBullet
@@ -87,7 +89,7 @@ The menu’s “Loading” display is therefore not an asynchronous loading syst
 
 - **Menu:** keyboard-driven (`Z` accept, `X` back, arrows navigate). New Game and Load Map both ultimately load the same map; New Game first runs the intro.
 - **Intro:** a phase enum drives a simulated firmware/boot sequence. It synchronously obtains Windows WMI data during initialization, starts beep threads, then transitions to the scene.
-- **Scene loader:** starts in `Talking` mode. Dialogue completion changes to `Battle`. `GameOver` displays a blank black screen and resets player life when `Z` is pressed.
+- **Scene loader:** initializes in `Loading`, then on successful map/content initialization enters `Talking` (when a dialogue exists) or `Battle`; dialogue completion changes to `Battle`. Missing/unreadable/invalid maps, content-load failures, or `Player=false` enter `Error`; the error dialogue updates independently and its completion returns to a fresh `Menu`. `GameOver` displays a blank black screen and resets player life when `Z` is pressed. Loading/error states do not advance gameplay; `Update` guards null player/dialogue cases. See [scene-loading.md](scene-loading.md).
 - **Dialogue:** semicolon-delimited segments are appended one character at a time. Embedded commands can toggle keyboard LEDs, obtain user/file information, and beep.
 - **Battle:** all entity updates and collision handling are synchronous. Bullets and emitters are stored in mutable lists; drawing uses one `SpriteBatch` per state.
 
@@ -111,7 +113,7 @@ Input, movement, firing, collision response, and rendering are directly coupled.
 
 ### Scene model and persistence
 
-`ClassLibrary1/scene.cs` is the legacy map DTO containing flags and fields for player, background, enemies, sound, and text. The game project references `Structures.csproj` directly. Stage 2 KI-03 added `SceneMapFormat`, `SceneMapReader`, `SceneMapWriter` and `SceneMapDocument`; the runtime now loads validated v1 `.ubm` files through `SceneMapReader`, with the explicit `SynthClipPath` reference held on `SceneMapDocument` rather than overloading `beep_path`.
+`ClassLibrary1/scene.cs` is the legacy map DTO containing flags and fields for player, background, enemies, sound, and text. The game project references `Structures.csproj` directly. Stage 2 KI-03 added `SceneMapFormat`, `SceneMapReader`, `SceneMapWriter` and `SceneMapDocument`; the runtime now loads validated v1 `.ubm` files through `SceneMapLoader`/`SceneMapReader`, with the explicit `SynthClipPath` reference held on `SceneMapDocument` rather than overloading `beep_path`. KI-05 added `SceneMapLoadResult` (status, document only on success, diagnostic message, optional format code) and `sceneLoader` initialization/error/recovery states. `Player=false` is accepted by the data reader as valid `.ubm` data but rejected at playable scene activation with an error state; empty background/audio paths, null/empty enemy lists, and empty text are accepted.
 
 Important compatibility properties:
 
@@ -147,7 +149,7 @@ Procedural menu/dialog textures are created directly on the graphics device. The
 - Each beep request creates a new foreground `Thread`; there is no cancellation, join, or centralized audio lifetime.
 - `GameStateManager` and `Startup.exit` are static mutable state.
 - The state manager holds screen instances until replacement; replacement pops them without calling `UnloadContent`.
-- `SceneMapReader.ReadFile` owns its file stream with `using` and caps input size; failed map parses do not retain the stream or construct partial scene objects. The surrounding `sceneLoader` loading state/error handling remains legacy (KI-05).
+- `SceneMapReader.ReadFile` owns its file stream with `using` and caps input size; failed map parses do not retain the stream or construct partial scene objects. `SceneMapLoader` maps expected filesystem/format exceptions to `SceneMapLoadResult` without swallowing unexpected exceptions. `sceneLoader` clears active scene references on failure/error and returns to `Menu` from the error dialogue (KI-05); screen lifecycle cleanup outside this recovery remains KI-08.
 - No explicit asynchronous, networking, or parallel game simulation exists.
 
 ## 6. Build and execution summary
@@ -165,14 +167,14 @@ On the Stage 1 Windows VM (2026-12-22):
 - With VS Build Tools 2017, MonoGame SDK 3.6.0.1625, and the VC++ 2013/2012/2010 runtimes imported by the installed MonoGame 3.6 content-tool DLLs, all 10 content assets build into `4thof4th\Content\bin\DesktopGL\` (4 fonts, 4 sprites, 2 backgrounds).
 - With manifest signing disabled (`SignManifests=false`, human-approved for the Stage 1 baseline; KI-02), both `Debug|Any CPU` and `Release|Any CPU` solution builds succeed with 0 errors and only `CS0169` warnings.
 - Stage 1 outputs under `4thof4th\bin\DesktopGL\AnyCPU\<Configuration>\` included `4thof4th.exe`, `Structures.dll`, `MonoGame.Framework.dll`, all 10 `Content\*.xnb` assets, `maps\scenetest.wiml`, and x86/x64 native libraries (plus unsigned legacy ClickOnce artifacts because `GenerateManifests` remains true). See [dependencies.md](dependencies.md) and KI-01/KI-02.
-- Stage 2 KI-03 (Linux/Mono `xbuild`, 2026-12-23): both Debug and Release build with 0 errors; runtime map output is `maps\scenetest.ubm` (the legacy `.wiml` is fixture-only and no longer copied from a clean build), content remains 10/10 assets. The game executable has still not been launched.
+- Stage 2 KI-03/KI-05 (Linux/Mono `xbuild`, 2026-12-23): both Debug and Release build with 0 errors; runtime map output is `maps\scenetest.ubm` (the legacy `.wiml` is fixture-only and no longer copied from a clean build), content remains 10/10 assets; 58 automated tests pass. The game executable has still not been launched; actual error-dialogue/Menu rendering and Windows runtime remain unverified.
 - The game has not yet been launched or played; the human gameplay smoke test remains pending.
 
 ## 7. Architectural risks and investigation priorities
 
 1. Establish a reproducible legacy baseline before changing frameworks (**KI-01**, **KI-02**, **KI-15**).
 2. ~~Protect or replace binary map deserialization before accepting external maps~~ — **KI-03** replaced runtime deserialization with the validated v1 `.ubm` reader (2026-12-23); do not expose an external map picker until 1.1/1.5 are addressed.
-3. Fix scene error handling, collection mutation, and dialogue bounds before extending gameplay (**KI-05** through **KI-07**).
+3. Scene loading now fails safely with explicit results/error recovery (**KI-05** implemented); collection mutation and dialogue bounds (**KI-06**, **KI-07**) remain before extending gameplay.
 4. Decide whether Windows-only behavior or DesktopGL portability is the actual support goal (**KI-04**, **KI-13**).
 5. Add characterization tests around the existing behavior, then separate pure game logic from MonoGame/OS services (**KI-16**).
 6. Make lifecycle, viewport, input, and simulation-time ownership explicit before adding more states or content (**KI-08** through **KI-11**).

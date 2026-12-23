@@ -19,7 +19,7 @@
 | KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Build impact confirmed; signing disabled for Stage 1 local builds; release signing/version policy open |
 | KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Resolved on runtime path in Stage 2: validated `.ubm` v1 reader; legacy `.wiml` fixtures remain fixture-only, external picker absent |
 | KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Confirmed constructs; OS runtime matrix unverified |
-| KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Confirmed |
+| KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Resolved in Stage 2 headless validation: explicit result/states, stream disposal, error-dialogue menu recovery; runtime/Menu rendering and Windows unverified |
 | KI-06 | Battle updates mutate lists while continuing to index them | High | Confirmed |
 | KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Confirmed unsafe paths; current-map runtime unverified |
 | KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Confirmed |
@@ -193,7 +193,7 @@ First decide and document the supported OS matrix. For portability, use `Path.Co
 
 **Severity:** High: common error paths can crash instead of showing the intended error UI.
 
-**Status:** Confirmed by control-flow inspection; not runtime-observed in this audit.
+**Status:** Confirmed by control-flow inspection; not runtime-observed in the original audit. Implemented in Stage 2 KI-05 (branch `stage2-ki05-safe-scene-loading`, 2026-12-23): `SceneMapLoader`/`SceneMapLoadResult` distinguish `Success`, `MissingMap`, `UnreadableMap`, `InvalidMap`, `UnsupportedMapVersion` and `InvalidPath`; expected failures produce diagnostics while unexpected exceptions propagate. `sceneLoader` uses `Loading`/`Talking`/`Battle`/`GameOver`/`Error`, clears partial state on failure/content errors, requires `Player=true` for playable scenes, guards null player/dialogue update paths, and returns to `Menu` from the error dialogue. 17 new headless tests (58 total) and Linux/Mono Debug/Release builds pass; the executable, production Menu rendering and Windows runtime remain unverified. See [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Current map path literals and the platform support decision remain roadmap 1.5.
 
 **Suggested investigation or fix**
 

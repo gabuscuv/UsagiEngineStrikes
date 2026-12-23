@@ -82,6 +82,7 @@ namespace Microsoft.Xna.Framework
         public static Color White { get { return new Color(255, 255, 255, 255); } }
         public static Color Green { get { return new Color(0, 128, 0, 255); } }
         public static Color AliceBlue { get { return new Color(240, 248, 255, 255); } }
+        public static Color CornflowerBlue { get { return new Color(100, 149, 237, 255); } }
 
         public static Color Lerp(Color value1, Color value2, float amount)
         {
@@ -117,6 +118,12 @@ namespace Microsoft.Xna.Framework
             ElapsedGameTime = elapsedGameTime;
             TotalGameTime = elapsedGameTime;
         }
+    }
+
+    public class GraphicsDeviceManager
+    {
+        public bool SynchronizeWithVerticalRetrace { get; set; }
+        public bool IsFullScreen { get; set; }
     }
 }
 
@@ -156,6 +163,14 @@ namespace Microsoft.Xna.Framework.Graphics
         {
             Viewport = new Viewport();
         }
+
+        public void Clear(Color color)
+        {
+        }
+
+        public void Reset()
+        {
+        }
     }
 
     public class Texture2D
@@ -192,7 +207,19 @@ namespace Microsoft.Xna.Framework.Graphics
 
     public class SpriteBatch
     {
+        public void Begin()
+        {
+        }
+
+        public void End()
+        {
+        }
+
         public void Draw(Texture2D texture, Vector2 position, Color color)
+        {
+        }
+
+        public void Draw(Texture2D texture, Rectangle destinationRectangle, Color color)
         {
         }
 
@@ -213,11 +240,68 @@ namespace Microsoft.Xna.Framework.Graphics
 
 namespace Microsoft.Xna.Framework.Content
 {
+    using System.Collections.Generic;
+    using Microsoft.Xna.Framework.Graphics;
+
+    public class ContentLoadException : Exception
+    {
+        public ContentLoadException(string message)
+            : base(message)
+        {
+        }
+
+        public ContentLoadException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
+    }
+
     public class ContentManager
     {
+        private readonly Dictionary<string, object> assets = new Dictionary<string, object>();
+
+        public string FailAssetName { get; set; }
+        public Exception FailException { get; set; }
+
+        public void SetAsset<T>(string assetName, T value) where T : class
+        {
+            assets[assetName] = value;
+        }
+
         public T Load<T>(string assetName) where T : class
         {
-            return null;
+            if (FailAssetName != null && FailAssetName == assetName && FailException != null)
+            {
+                throw FailException;
+            }
+
+            object existing;
+            if (assets.TryGetValue(assetName, out existing))
+            {
+                return (T)existing;
+            }
+
+            if (typeof(T) == typeof(Texture2D))
+            {
+                Texture2D texture = new Texture2D(null, 32, 32, false, SurfaceFormat.Color);
+                Color[] pixels = new Color[32 * 32];
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    pixels[i] = new Color(255, 255, 255, 255);
+                }
+                texture.SetData(pixels);
+                assets[assetName] = texture;
+                return (T)(object)texture;
+            }
+
+            if (typeof(T) == typeof(SpriteFont))
+            {
+                SpriteFont font = new SpriteFont();
+                assets[assetName] = font;
+                return (T)(object)font;
+            }
+
+            throw new ContentLoadException("Test content manager has no asset: " + assetName);
         }
     }
 }
@@ -234,6 +318,48 @@ namespace Microsoft.Xna.Framework.Input
         Up,
         Down,
         Escape
+    }
+
+    public enum PlayerIndex
+    {
+        One
+    }
+
+    public enum ButtonState
+    {
+        Released,
+        Pressed
+    }
+
+    public struct GamePadThumbSticks
+    {
+        public struct ThumbStick
+        {
+            public float X;
+            public float Y;
+        }
+
+        public ThumbStick Left;
+        public ThumbStick Right;
+    }
+
+    public struct GamePadButtons
+    {
+        public ButtonState A;
+    }
+
+    public struct GamePadState
+    {
+        public GamePadThumbSticks ThumbSticks;
+        public GamePadButtons Buttons;
+    }
+
+    public static class GamePad
+    {
+        public static GamePadState GetState(PlayerIndex playerIndex)
+        {
+            return new GamePadState();
+        }
     }
 
     public struct KeyboardState

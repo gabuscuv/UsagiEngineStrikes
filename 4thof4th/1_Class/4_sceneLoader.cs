@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
+using _4thof4th.Class;
 using _4thof4th.GameStates;
 using _4thof4th.Utils;
 using _4thof4th.CharacterStructure;
@@ -26,58 +27,146 @@ namespace _4thof4th{
         private Dialog s = null;
         private string map = null;
         private bool debug;
-        private bool fail;
+        private SceneMapLoadResult lastLoadResult = null;
         public sceneLoader(String map, bool debug, GraphicsDevice graphicsdevice, GraphicsDeviceManager graphics) : base(graphicsdevice, graphics) {
             this.map = map;
             this.debug = debug;
         }
-        private enum inputmodes { Battle, Talking, Menu, GameOver }
-        private inputmodes inputmode;
-        public bool load(string map) {
-            try {
-                Scene = SceneMapReader.ReadFile(map);
-                return true;
+        private enum inputmodes { Loading, Talking, Battle, GameOver, Error }
+        private inputmodes inputmode = inputmodes.Loading;
+        internal SceneMapLoadResult LastLoadResult { get { return lastLoadResult; } }
+        public SceneMapLoadResult load(string map) {
+            SceneMapLoadResult result = SceneMapLoader.LoadFile(map);
+            if (result.Succeeded)
+            {
+                Scene = result.Document;
             }
-            catch (SceneMapFormatException) { return false; }
-            catch (FileNotFoundException) { return false; }
-            catch (DirectoryNotFoundException) { return false; }
-            catch (Exception)
-            {return false;}
+            else
+            {
+                Scene = null;
+            }
+            return result;
         }
 
         public override void Initialize() {
-
             bulletList = new List<BulletEmisor>();
-            inputmode = inputmodes.Talking;
+            inputmode = inputmodes.Loading;
+            ClearActiveScene();
         }
 
         public override void LoadContent(ContentManager content){
-            try{
-                if (load(map)){
-                    font = content.Load<SpriteFont>("Fonts/debug");
-                    fontDOS = content.Load<SpriteFont>("Fonts/FontDOS");
-                    if (Scene.Scene.Player) player = new Player(@"Sprites/characters/player", content.Load<Texture2D>(@"Sprites/misc/scircle"), content, mainFrame);
-                    if (Scene.Scene.Enemy) { }
-                    if (Scene.Scene.Text != null) { s = new Dialog(graphicsDevice, Scene.Scene.Text); }
-                    bulletList.Add(new BulletEmisor(new Vector2(128, 32), content, mainFrame));
-                    bulletList.Add(new BulletEmisor(new Vector2(1120, 32), content, mainFrame));
-                    if (Scene.Scene.Bgpath != "") background = content.Load<Texture2D>(@Scene.Scene.Bgpath);//mainFrame.Y += 100;
+            ClearActiveScene();
+            font = null;
+            fontDOS = null;
+            lastLoadResult = null;
+
+            try
+            {
+                font = content.Load<SpriteFont>("Fonts/debug");
+                fontDOS = content.Load<SpriteFont>("Fonts/FontDOS");
+            }
+            catch (ContentLoadException)
+            {
+                font = null;
+                fontDOS = null;
+                EnterErrorState("Ha ocurrido un error a la hora de cargar el contenido del mapa, pulsa Z para volver");
+                return;
+            }
+
+            SceneMapLoadResult result = load(map);
+            lastLoadResult = result;
+            if (!result.Succeeded)
+            {
+                EnterErrorState(BuildLoadErrorText(result));
+                return;
+            }
+
+            try
+            {
+                if (Scene.Scene.Player)
+                {
+                    player = new Player(@"Sprites/characters/player", content.Load<Texture2D>(@"Sprites/misc/scircle"), content, mainFrame);
                 }
-                else { s = new Dialog(graphicsDevice, "Ha ocurrido un error a la hora de cargar el mapa, pulsa Z para volver"); }
+                else
+                {
+                    EnterErrorState("Ha ocurrido un error: el mapa no contiene jugador, pulsa Z para volver");
+                    return;
+                }
+
+                if (Scene.Scene.Enemy) { }
+                if (Scene.Scene.Text != null) { s = new Dialog(graphicsDevice, Scene.Scene.Text); }
+                bulletList.Add(new BulletEmisor(new Vector2(128, 32), content, mainFrame));
+                bulletList.Add(new BulletEmisor(new Vector2(1120, 32), content, mainFrame));
+                if (Scene.Scene.Bgpath != "") background = content.Load<Texture2D>(@Scene.Scene.Bgpath);//mainFrame.Y += 100;
             }
-            catch {
-                throw;
+            catch (ContentLoadException)
+            {
+                EnterErrorState("Ha ocurrido un error a la hora de cargar el contenido del mapa, pulsa Z para volver");
+                return;
             }
 
+            inputmode = s != null ? inputmodes.Talking : inputmodes.Battle;
+        }
 
+        private static string BuildLoadErrorText(SceneMapLoadResult result) {
+            string reason;
+            switch (result.Status)
+            {
+                case SceneMapLoadStatus.MissingMap: reason = "no se ha encontrado el archivo"; break;
+                case SceneMapLoadStatus.UnreadableMap: reason = "no se ha podido leer el archivo"; break;
+                case SceneMapLoadStatus.UnsupportedMapVersion: reason = "version no soportada"; break;
+                case SceneMapLoadStatus.InvalidPath: reason = "ruta no valida"; break;
+                case SceneMapLoadStatus.InvalidMap: reason = "formato no valido"; break;
+                default: reason = "error desconocido"; break;
+            }
+            return "Ha ocurrido un error a la hora de cargar el mapa (" + reason + "), pulsa Z para volver";
+        }
+
+        private void ClearActiveScene() {
+            Scene = null;
+            enemyList = null;
+            player = null;
+            background = null;
+            s = null;
+            if (bulletList != null) bulletList.Clear();
+        }
+
+        private void EnterErrorState(string message) {
+            ClearActiveScene();
+            inputmode = inputmodes.Error;
+            s = new Dialog(graphicsDevice, message);
+        }
+
+        private void ReturnToMenu() {
+            ClearActiveScene();
+            GameStateManager.Instance.ChangeScreen(new Menu(graphicsDevice, graphics));
         }
 
         public override void UnloadContent(){
-            bulletList.Clear();
+            if (bulletList != null) bulletList.Clear();
         }
 
         public override void Update(GameTime gameTime)
         {
+            if (inputmode == inputmodes.Loading)
+            {
+                return;
+            }
+
+            if (inputmode == inputmodes.Error)
+            {
+                if (s == null)
+                {
+                    ReturnToMenu();
+                    return;
+                }
+                if (s.Update(gameTime, Keyboard.GetState()))
+                {
+                    ReturnToMenu();
+                }
+                return;
+            }
+
             if (player != null) { player.Update(gameTime, debug); }
 
             if (enemyList != null && enemyList.Count != 0){
@@ -88,6 +177,11 @@ namespace _4thof4th{
             switch (inputmode)
             {
                 case inputmodes.Battle:
+                    if (player == null)
+                    {
+                        EnterErrorState("Ha ocurrido un error: no hay jugador, pulsa Z para volver");
+                        break;
+                    }
                     for (int i = 0; i < bulletList.Count; i++){
                         bulletList[i].Update(gameTime, debug);
                         if (utils.Isoutofscreen(bulletList[i].getPos(), mainFrame)) bulletList.Remove(bulletList[i]);
@@ -112,15 +206,47 @@ namespace _4thof4th{
                     }
                     // if (Keyboard.GetState().IsKeyDown(Keys.Enter)) inputmode = inputmodes.Menu; 
                     break;
-                case inputmodes.Talking: if (s.Update(gameTime, Keyboard.GetState())) inputmode = inputmodes.Battle; break;
-                case inputmodes.GameOver:if (Keyboard.GetState().IsKeyDown(Keys.Z)) { player.life = 4; inputmode = inputmodes.Battle; };break;
+                case inputmodes.Talking:
+                    if (s == null)
+                    {
+                        if (player != null) inputmode = inputmodes.Battle;
+                        break;
+                    }
+                    if (s.Update(gameTime, Keyboard.GetState())) inputmode = inputmodes.Battle;
+                    break;
+                case inputmodes.GameOver:
+                    if (player == null)
+                    {
+                        EnterErrorState("Ha ocurrido un error: no hay jugador, pulsa Z para volver");
+                        break;
+                    }
+                    if (Keyboard.GetState().IsKeyDown(Keys.Z)) { player.life = 4; inputmode = inputmodes.Battle; };
+                    break;
             }
-            if (player.life < 0) inputmode = inputmodes.GameOver;
+            if (player != null && player.life < 0) inputmode = inputmodes.GameOver;
         }
 
 
         public override void Draw(SpriteBatch spriteBatch)
         {
+            if (inputmode == inputmodes.Loading)
+            {
+                graphicsDevice.Clear(Color.CornflowerBlue);
+                return;
+            }
+
+            if (inputmode == inputmodes.Error)
+            {
+                graphicsDevice.Clear(Color.CornflowerBlue);
+                spriteBatch.Begin();
+                if (s != null && font != null)
+                {
+                    s.Draw(new Vector2(400, 400), spriteBatch, font);
+                }
+                spriteBatch.End();
+                return;
+            }
+
             if (inputmode != inputmodes.GameOver)
             {
                 graphicsDevice.Clear(Color.CornflowerBlue);
@@ -131,7 +257,7 @@ namespace _4thof4th{
                 // AQUI EMPIEZAS A DIBUJAR COSAS
                 if (player != null) { player.Draw(spriteBatch); }
 
-                if (inputmode == inputmodes.Talking) s.Draw(new Vector2(400, 400), spriteBatch, font);
+                if (inputmode == inputmodes.Talking && s != null) s.Draw(new Vector2(400, 400), spriteBatch, font);
 
                 bulletList.ForEach(delegate (BulletEmisor s)
                 {
@@ -143,7 +269,7 @@ namespace _4thof4th{
                     });
                 });
 
-                if (debug){
+                if (debug && player != null){
                     spriteBatch.DrawString(font,
                       "Life: "+player.life+
                      "X: " + player.getPos().X +
