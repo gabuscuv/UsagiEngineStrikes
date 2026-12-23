@@ -50,7 +50,7 @@ There is **no** `packages.config`, SDK-style `PackageReference`, `global.json`, 
 | `Microsoft.Xna.Framework.Content` | Asset loading | State classes and map loader | Runtime working directory must contain built `Content`. |
 | `Microsoft.Xna.Framework.Audio` | `AudioEngine`, `SoundBank`, `WaveBank` fields | `5_OtherEngines/NeoRetroAudioEngine.cs:1,8-10` | Fields are currently unused; PCM/synth methods are empty. Actual audio calls use `Console.Beep`. |
 | `System.Management` | WMI queries | `4thof4th.csproj:98`; `NEIO.cs:41-65` | Windows Management Instrumentation is Windows-specific even though the game selects DesktopGL and defines `LINUX`. |
-| `System.Runtime.Serialization.Formatters.Binary` | `.wiml` map deserialization | `1_Class/4_sceneLoader.cs:6,40-42` | Unsafe for untrusted data and a major modern-.NET migration blocker. See KI-03. |
+| `System.Runtime.Serialization.Formatters.Binary` | Legacy `.wiml` fixture/migration only; removed from runtime loading in Stage 2 KI-03 | `1_Class/4_sceneLoader.cs` no longer imports it; legacy tests/tool retain fixture compatibility | Unsafe for untrusted data; runtime now uses the validated v1 `.ubm` `SceneMapReader`. See [map-format.md](map-format.md) and KI-03. |
 | Win32 `user32.dll` | Keyboard lock-key events | `NEIO.cs:12-27` | Native Windows-only P/Invoke. |
 | `System.Threading.Thread` and `Console.Beep` | Retro beep playback | `NeoRetroAudioEngine.cs:11-15,24-33` | Platform/device behavior differs; invalid frequencies and worker-thread exceptions are not handled. |
 | `System.IO` | Map and desktop-file access | `sceneLoader.cs`; `NEIO.cs` | Map paths use Windows separators; desktop discovery uses legacy Windows version/environment assumptions. |
@@ -70,7 +70,7 @@ The project references `System`, `System.Core`, `System.Xml.Linq`, `System.Data.
 | Arial | Debug sprite font | Referenced by installed font name, not included as a redistributable font file. |
 | Player, circle, star, and background PNGs | Gameplay/menu rendering | Included and mostly listed in `Content.mgcb`. `scircle_orig.png` is present but not built/referenced. |
 | CRT/VHS shader | `Content/FX/VHS.fx` | Dormant: not in `Content.mgcb` and not loaded by C#. Headers contain GPL notices and attribution; distribution obligations need review. |
-| `.wiml` maps | Binary scene fixtures | Both deserialize with the audited library under Mono. Only `scenetest.wiml` has an explicit copy-to-output item. |
+| `.ubm` maps | Runtime binary scene maps (v1) | Migrated `scenetest.ubm` is copied to output; `scenetest2.ubm` is a migrated repository fixture (KI-15 packaging drift remains). Original `.wiml` and Stage 1 `.json` exports are preserved as fixtures/migration inputs. See [map-format.md](map-format.md). |
 
 There is no root license or consolidated third-party notices file. This is a release-review item (**KI-17**), not a conclusion that the project necessarily violates a license.
 
@@ -78,7 +78,7 @@ There is no root license or consolidated third-party notices file. This is a rel
 
 | Integration | Direction | Trigger | Data/effect | Principal risk |
 |---|---|---|---|---|
-| Local `.wiml` file | Local disk -> process | `sceneLoader.load` | Deserializes a complete .NET object graph | `BinaryFormatter` can be dangerous if a map is replaced or supplied by an untrusted party. |
+| Local `.ubm` file | Local disk -> process | `sceneLoader.load` | Validated data-only v1 binary fields -> `SceneMapDocument` | Input size/version/path/text/audio/collection validation; no runtime type activation or `BinaryFormatter`. External picker still absent. |
 | WMI `root\CIMV2` | OS -> process | New Game intro initialization | BIOS, CPU, core/clock, memory, manufacturer/model | Missing/null properties, permissions, provider behavior, and non-Windows support can prevent startup. |
 | Win32 keyboard events | Process -> OS/user session | `_us_kbr_en_` dialogue command and timed updates | Toggles keyboard lock keys | Intentional game effect, but host-side effect and Windows-only; no restoration on exit is implemented. |
 | Environment/desktop files | OS/local disk -> process | `_us_get_user`, `_us_get_files` script commands | Username or filenames inserted into dialogue | Privacy-sensitive output, fragile path assumptions, no consent/error boundary. |
@@ -166,7 +166,7 @@ Command:
 
 The game was not run during the Linux audit because no main executable/content output could be built there, and no graphical runtime test environment was configured. On the Stage 1 Windows VM, Debug and Release executables now exist, but they have not yet been launched or played; gameplay and runtime claims remain unverified until the human smoke test.
 
-The two map files were independently deserialized with the just-built `Structures.dll` under Mono. This validates their basic compatibility with the current DTO on that runtime; it does not validate full game loading.
+The two original map files were independently deserialized with the just-built `Structures.dll` under Mono during Stage 1. Stage 2 KI-03 now loads the migrated `.ubm` files through the validated data-only reader and keeps the `.wiml` originals as fixture inputs; this still does not validate a launched game run.
 
 ## 6. Testing and release workflows
 

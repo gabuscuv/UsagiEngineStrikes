@@ -150,7 +150,7 @@
     </None>
     <None Include="4thof4th_TemporaryKey.pfx" />
     <None Include="app.manifest" />
-    <None Include="maps\scenetest.wiml">
+    <None Include="maps\scenetest.ubm">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

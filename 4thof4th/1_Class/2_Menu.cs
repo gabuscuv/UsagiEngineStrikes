@@ -147,7 +147,7 @@ namespace _4thof4th.Class
 					case MenuStates.Main:
 					switch(op[0]){
                         case 0:loadtmp = new Intro(graphicsDevice, graphics); MenuState = MenuStates.Loading; break;
-                        case 1:loadtmp = new sceneLoader(@"maps\scenetest.wiml",debug, graphicsDevice,graphics); MenuState = MenuStates.Loading; break;
+                        case 1:loadtmp = new sceneLoader(@"maps\scenetest.ubm",debug, graphicsDevice,graphics); MenuState = MenuStates.Loading; break;
 						case 2:MenuState= MenuStates.Settings; locks[1] = true; break;
 						case 3:MenuState= MenuStates.About; locks[1] = true; break;
                         case 4:Startup.exit = true;break;

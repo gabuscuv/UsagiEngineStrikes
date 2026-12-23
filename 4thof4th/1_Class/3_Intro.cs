@@ -103,7 +103,7 @@ namespace _4thof4th.Class
                     if (!(cont != credits.GetLength(0))){
 
                     }
-                    else { GameStateManager.Instance.ChangeScreen(new sceneLoader(@"maps\scenetest.wiml", false, graphicsDevice, graphics)); }
+                    else { GameStateManager.Instance.ChangeScreen(new sceneLoader(@"maps\scenetest.ubm", false, graphicsDevice, graphics)); }
                     break;
             }
         }

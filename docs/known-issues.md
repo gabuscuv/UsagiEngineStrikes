@@ -17,7 +17,7 @@
 |---|---|---:|---|
 | KI-01 | Full build is not reproducible on the audit host | High | Resolved on Stage 1 Windows VM: Debug and Release build after VC++ runtimes and disabling manifest signing; gameplay unverified |
 | KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Build impact confirmed; signing disabled for Stage 1 local builds; release signing/version policy open |
-| KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Confirmed API risk; untrusted-map exposure conditional |
+| KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Resolved on runtime path in Stage 2: validated `.ubm` v1 reader; legacy `.wiml` fixtures remain fixture-only, external picker absent |
 | KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Confirmed constructs; OS runtime matrix unverified |
 | KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Confirmed |
 | KI-06 | Battle updates mutate lists while continuing to index them | High | Confirmed |
@@ -125,7 +125,7 @@ Determine whether this was disposable ClickOnce test signing or a required relea
 
 **Severity:** High if maps can be replaced or obtained from untrusted sources; High as a modern-runtime migration blocker even for trusted maps.
 
-**Status:** Confirmed dangerous/obsolete API use. Exploitability through a user-supplied map is conditional on how maps are distributed and selected.
+**Status:** Resolved for supported runtime map loading in Stage 2 KI-03 (branch `stage2-ki03-binary-map`, 2026-12-23). Runtime maps now use the custom versioned `USAGIMAP` v1 binary format (`.ubm`) via `Structures.SceneMapReader`/`SceneMapWriter`, with strict validation and no runtime type activation; both repository maps were deliberately migrated from Stage 1 JSON fixtures while preserving original `.wiml`/`.json` files. `BinaryFormatter` is absent from supported runtime paths; legacy `.wiml` fixtures and the historical `WimlToJson` helper are fixture-only. 41 tests pass (29 existing + 12 new) and Linux/Mono Debug/Release builds pass; executable runtime/Windows remains unverified. Dependencies 1.1/1.5 remain open, so no external map picker was added. See [map-format.md](map-format.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 

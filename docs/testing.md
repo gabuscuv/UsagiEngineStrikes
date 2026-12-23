@@ -1,8 +1,8 @@
-# Characterization Tests (Stage 2, Step 1)
+# Characterization and Binary Map Tests (Stage 2)
 
 **Date:** 2026-12-23  
-**Branch:** `stage2-characterization-tests`  
-**Scope:** Stage 2 Step 1 only — characterization tests for map data, dialogue parsing and collision behaviour. No production code, maps, assets or project files were changed. No later Stage 2 steps were implemented.
+**Branches:** `stage2-characterization-tests` (Step 1), `stage2-ki03-binary-map` (KI-03)  
+**Scope:** Step 1 characterization tests for map data, dialogue parsing and collision behaviour, plus KI-03 binary map reader/writer and migration tests. Step 1 did not change production code; KI-03 replaced runtime `BinaryFormatter` loading with the versioned `.ubm` format. Other Stage 2 steps were not implemented.
 
 ## 1. Purpose
 
@@ -14,11 +14,11 @@ The test project is `tests/CharacterizationTests/CharacterizationTests.csproj`:
 
 - **Legacy .NET Framework 4.5 console runner**, dependency-free, with a small custom assertion/runner implementation (`TestFramework.cs`, `Program.cs`). No NuGet packages or new libraries were added.
 - **Runs on this host with Mono 6.8** (`xbuild` + `mono`). It does not require a GPU, display server, audio device, WMI, `user32.dll` or network access.
-- **Map tests reference `ClassLibrary1/Structures.csproj` directly**, so the real `scene` DTO and `BinaryFormatter` compatibility are exercised against the two repository `.wiml` files.
+- **Map tests reference `ClassLibrary1/Structures.csproj` directly**, so the legacy `scene` DTO/`BinaryFormatter` fixture compatibility is exercised against the preserved `.wiml` files, and the new `SceneMapReader`/`SceneMapWriter` v1 format is exercised against the migrated `.ubm` files and malformed raw payloads.
 - **Dialogue and collision tests link the actual production source files** (`4thof4th/1_Class/5_Dialog.cs`, `4thof4th/6_Utils/utils.cs`, `4thof4th/2_CharacterStructure/character.cs`, `4thof4th/3_BulletStructure/BulletGeneric.cs`, `4thof4th/3_BulletStructure/PlayerBullet.cs`) into the test assembly.
 - **`MonoGameShim.cs`** is a test-only compatibility shim implementing only the MonoGame value types and no-op graphics/input members referenced by those files. It is not loaded by the game and is not a replacement for MonoGame.
 - **`TestDoubles.cs`** replaces the host-side `NEIO` and `NeoRetroAudioEngine` classes used by `Dialog`, recording/returning deterministic values instead of touching user32, files, environment variables or `Console.Beep`. This avoids OS/audio side effects and makes command tests deterministic; it does not test those providers themselves.
-- Tests read the original repository map fixtures in place (`4thof4th/maps/scenetest.wiml`, `scenetest2.wiml`); no production assets or map files are copied or modified.
+- Tests read the original repository map fixtures in place (`4thof4th/maps/scenetest.wiml`, `scenetest2.wiml`) and the new migrated binary maps (`scenetest.ubm`, `scenetest2.ubm`); originals are untouched and both sets are preserved.
 
 ## 3. Running the tests
 
@@ -67,12 +67,21 @@ An optional substring argument filters test names, e.g. `./tests/run-tests.sh Di
 - `BulletGeneric` ignores its constructor position argument and starts at `(0,0)`; `PlayerBullet` assigns the position and `Update()` moves it up by 9 pixels (KI-12).
 - Enemy has no implemented collision/update behavior, and the emitter class was not linked because it requires content loading; its scale mismatch roots in the same `character` bounds behavior covered above (KI-10/KI-14).
 
+### Binary map format and migration (12 tests, KI-03)
+
+- Both migrated `.ubm` files (`scenetest.ubm`, `scenetest2.ubm`) load through `SceneMapReader` with the same scene values as their preserved `.wiml` originals, including audio flags, paths and text; `SynthClipPath` is empty for legacy maps and original `.wiml`/`.json` fixtures remain present.
+- Documented v1 raw layout reading and deterministic writer round-trip cover all fields, populated `enemylist`, null versus empty list, Unicode/newline text, distinct `beep_path` and explicit `synth_path`, and header magic/version/little-endian payload length.
+- Malformed input tests reject empty/short headers, bad magic, truncated data, trailing bytes, trailing payload data, declared payload length mismatches and unsupported versions (`0`, `2`, `65535`) with specific `SceneMapErrorCode` values.
+- Oversize tests reject files/streams over 1 MiB, declared payload over the limit, oversized declared path/text lengths, oversized collection counts and oversized collection items.
+- Validation tests reject invalid boolean bytes, traversal/absolute/drive/empty-segment/control paths, missing audio paths when flags are enabled, invalid UTF-8 text and NUL text; writer rejects invalid/null fields and non-string `enemylist` entries.
+- Full count: **41 tests total** = 29 original characterization tests unchanged + 12 binary map tests.
+
 ## 5. Limitations and unverified areas
 
 - Tests were executed only with **Mono 6.8 on Linux** (Ubuntu 24.04); Windows/.NET Framework test execution and real MonoGame integration were **not** verified. Linux-only testing does not establish Windows compatibility.
-- After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 10 content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and `maps/scenetest.wiml`. This remains a Linux/Mono build; the executable was not launched and Windows execution was not verified. `4thof4th.sln` itself was not modified, and the test project is standalone.
+- After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 10 content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and the runtime map `maps/scenetest.ubm`; the legacy `.wiml` is fixture-only and not copied by the project. This remains a Linux/Mono build; the executable was not launched and Windows execution was not verified. `4thof4th.sln` itself was not modified, and the test project is standalone.
 - `MonoGameShim` implements minimal semantics only. Tests cover pure logic and value-type geometry, not rendering, content pipeline, graphics-device behavior or real input/audio devices.
 - Host integrations (`NEIO` WMI/user32/files, `NeoRetroAudioEngine` beeps/threads) are stubbed and remain uncharacterized (KI-04, KI-13).
 - `sceneLoader` state transitions and error paths (KI-05), battle list mutation/removal loops (KI-06), emitter spawning, intro state machine (KI-09), and dormant gradient branches (KI-18) are not yet covered.
-- Map tests validate the two trusted repository fixtures only, matching Stage 1 constraints; they do not establish safe handling of untrusted maps (KI-03).
+- Map tests validate the two trusted repository fixtures and the KI-03 reader/writer validation rules; no external map picker exists, and broad path/OS policy (roadmap 1.5) and scene loading error states (1.1, KI-05) remain incomplete. Legacy `BinaryFormatter` fixture tests in this test project are not a runtime loading path.
 - `Dialog` and related classes are internal with private fields; tests inspect private state via reflection where needed, which is intentional for characterization but couples tests to current field names.

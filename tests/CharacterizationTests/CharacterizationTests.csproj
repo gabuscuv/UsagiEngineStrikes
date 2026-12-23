@@ -40,6 +40,7 @@
     <Compile Include="MonoGameShim.cs" />
     <Compile Include="TestDoubles.cs" />
     <Compile Include="MapDataTests.cs" />
+    <Compile Include="BinaryMapTests.cs" />
     <Compile Include="DialogueTests.cs" />
     <Compile Include="CollisionTests.cs" />
   </ItemGroup>

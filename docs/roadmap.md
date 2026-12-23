@@ -7,7 +7,9 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 ## Stage 2 host-migration progress
 
-**Step 1 — characterization tests (2026-12-23, branch `stage2-characterization-tests`): initial scope complete.** A standalone dependency-free .NET Framework 4.5 test runner under `tests/CharacterizationTests/` now characterizes the two repository map fixtures (`BinaryFormatter`/private-field data), dialogue parsing/typewriter/wrap/script-command behavior, and collision helpers (`IntersectPixels`, `Isoutofscreen`, `charactervsbullets`, projectile position behavior). Tests pass under Linux Mono 6.8 against linked production logic with a test-only MonoGame compatibility shim and stubbed OS/audio boundaries; production code, maps and assets are unchanged. See [testing.md](testing.md) for coverage, commands and limitations. Remaining roadmap 0.2 coverage (scene state transitions, battle list removal, emitter spawning, real MonoGame integration and Windows execution) is still open. No later Stage 2 steps (JSON map loading, SDK-style/.NET/MonoGame upgrades, OS integration seams, path fixes, or KI-05–KI-07 fixes) have been implemented.
+**Step 1 — characterization tests (2026-12-23, branch `stage2-characterization-tests`): initial scope complete.** A standalone dependency-free .NET Framework 4.5 test runner under `tests/CharacterizationTests/` characterizes the two repository map fixtures (`BinaryFormatter`/private-field data), dialogue parsing/typewriter/wrap/script-command behavior, and collision helpers (`IntersectPixels`, `Isoutofscreen`, `charactervsbullets`, projectile position behavior). Tests pass under Linux Mono 6.8 against linked production logic with a test-only MonoGame compatibility shim and stubbed OS/audio boundaries. See [testing.md](testing.md) for coverage, commands and limitations. Remaining roadmap 0.2 coverage (scene state transitions, battle list removal, emitter spawning, real MonoGame integration and Windows execution) is still open.
+
+**KI-03 / roadmap 1.6 — versioned safe binary map format (2026-12-23, branch `stage2-ki03-binary-map`): COMPLETE for validation gate.** Runtime map loading uses a custom little-endian, data-only `USAGIMAP` v1 format (`.ubm`) via `Structures.SceneMapReader`/`SceneMapWriter`; `BinaryFormatter` is removed from all supported runtime map-loading paths. Both repository maps were migrated from the Stage 1 JSON fixtures to `scenetest.ubm`/`scenetest2.ubm`, while original `.wiml`/`.json` fixtures remain preserved. Validation covers required fields, versions, sizes, paths, text, audio references (separate `synth_path`), collections, malformed/oversized input and no runtime type activation. 12 new tests join the 29 unchanged characterization tests (41 total, all green); Debug/Release Linux/Mono builds and 10/10 content assets pass. Dependencies 0.2 (partial), 1.1 and 1.5 remain open: `sceneLoader` keeps its existing boolean error behavior (KI-05), paths remain existing backslash literals (KI-04), and no external map picker was added. See [map-format.md](map-format.md) and [testing.md](testing.md). No other later Stage 2 steps (SDK-style/.NET/MonoGame upgrades, OS integration seams, path fixes, or KI-05–KI-07 fixes) were implemented.
 
 ## Priorities
 
@@ -63,7 +65,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - A single documented command runs the automated tests and reports failures correctly.
   - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
-  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-07/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-05, KI-06, KI-08, KI-09 and KI-11 paths are not yet covered.
+  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-07/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-05, KI-06, KI-08, KI-09 and KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests (41 total).
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
@@ -187,6 +189,8 @@ The complete smoke suite and every enabled script command pass on every claimed 
 2. Implement a reader with no arbitrary runtime type activation.
 3. Convert the two known maps through a deliberate migration path and retain originals as test inputs.
 4. Document map versioning and compatibility policy before adding an external map picker.
+
+**Stage 2 status (2026-12-23):** items 1–4 implemented for v1; see [map-format.md](map-format.md). Item 1.1/1.5 dependencies remain incomplete and are recorded as limitations; external picker still absent.
 
 **Validation gate**
 

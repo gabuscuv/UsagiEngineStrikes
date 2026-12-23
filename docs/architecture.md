@@ -3,7 +3,8 @@
 **Audit date:** 2026-12-21  
 **Audited revision:** `5b08a95010d2987a887b70c9cd0ba0854ba19525` (`main`, tag `0.1.0-alpha`)  
 **Latest repository commit:** 2017-06-09  
-**Scope:** Static source/configuration review, asset and map inspection, and build attempts. No game runtime test was possible because the legacy MonoGame build prerequisites are absent on the audit host.
+**Scope:** Static source/configuration review, asset and map inspection, and build attempts. No game runtime test was possible because the legacy MonoGame build prerequisites are absent on the audit host.  
+**Stage 2 update (2026-12-23):** KI-03 runtime map loading now uses the versioned data-only `.ubm` binary format via `Structures.SceneMapReader`; no supported runtime path uses `BinaryFormatter`. See [map-format.md](map-format.md) and [testing.md](testing.md). Original `.wiml` files and Stage 1 JSON exports remain fixtures.
 
 ## 1. Purpose and current state
 
@@ -28,7 +29,8 @@ There are two projects and approximately 1,591 lines of C# including assembly me
 | `4thof4th.sln` | Visual Studio solution with Debug/Release, Any CPU configurations | Visual Studio 2017-era solution; two projects |
 | `4thof4th/4thof4th.csproj` | Windows executable (`WinExe`) and MonoGame content build | Legacy, non-SDK project; .NET Framework 4.5; DesktopGL |
 | `ClassLibrary1/Structures.csproj` | `Structures.dll` class library | Legacy .NET Framework 4.5 library |
-| `ClassLibrary1/scene.cs` | Serializable map data contract | Global-namespace `scene` class; private fields serialized by `BinaryFormatter` |
+| `ClassLibrary1/scene.cs` | Legacy map data contract | Global-namespace `scene` class with ten private fields; unchanged for legacy fixture compatibility |
+| `ClassLibrary1/SceneMapFormat.cs`, `SceneMapReader.cs`, `SceneMapWriter.cs` | Versioned safe binary map format | `.ubm` (`USAGIMAP`) v1 schema, validation, safe reader and deterministic writer |
 | `ClassLibrary1/notesbeeper.cs` | Placeholder note data | Unused; one unused field |
 | `4thof4th/Program.cs` | Process entry point | Constructs and runs `Startup` |
 | `4thof4th/1_Class/` | Menu, intro, scene loading, dialogue | Main gameplay flow |
@@ -38,7 +40,7 @@ There are two projects and approximately 1,591 lines of C# including assembly me
 | `4thof4th/5_OtherEngines/` | OS integration and retro audio | Windows-specific WMI/user32 and `Console.Beep` |
 | `4thof4th/6_Utils/` | Pixel collisions and procedural UI textures | Synchronous CPU implementations |
 | `4thof4th/Content/` | Fonts, sprites, backgrounds, MonoGame content project | Ten assets are listed in `Content.mgcb` |
-| `4thof4th/maps/` | Two `.wiml` maps | Binary serialized objects, not XML |
+| `4thof4th/maps/` | Two `.ubm` runtime maps plus preserved `.wiml` originals and `.json` Stage 1 exports | `.ubm` is the versioned safe binary format (v1); `.wiml` uses legacy `BinaryFormatter` and is fixture-only |
 | `4thof4th/doc (obsoleto e inutil)/` | Historical design notes, diagrams, font notes | Explicitly marked obsolete/useless; not authoritative for current code |
 
 ## 3. Runtime architecture
@@ -56,12 +58,12 @@ Startup : Microsoft.Xna.Framework.Game
 GameStateManager (singleton, Stack<IGameState>)
     |
     +-- Menu
-    |     |-- New Game -> Intro -> sceneLoader("maps\\scenetest.wiml")
-    |     |-- Load Map -> sceneLoader("maps\\scenetest.wiml")
+    |     |-- New Game -> Intro -> sceneLoader("maps\\scenetest.ubm")
+    |     |-- Load Map -> sceneLoader("maps\\scenetest.ubm")
     |     |-- Settings / About / Exit
     |
     +-- sceneLoader
-          |-- BinaryFormatter -> Structures.scene
+          |-- SceneMapReader -> SceneMapDocument -> scene (validated v1 .ubm)
           |-- ContentManager -> fonts/background/sprites
           |-- Dialog -> NEIO + NeoRetroAudioEngine
           |-- Player -> PlayerBullet
@@ -109,17 +111,16 @@ Input, movement, firing, collision response, and rendering are directly coupled.
 
 ### Scene model and persistence
 
-`ClassLibrary1/scene.cs` is a serializable DTO containing flags and fields for player, background, enemies, sound, and text. The game project references `Structures.csproj` directly.
+`ClassLibrary1/scene.cs` is the legacy map DTO containing flags and fields for player, background, enemies, sound, and text. The game project references `Structures.csproj` directly. Stage 2 KI-03 added `SceneMapFormat`, `SceneMapReader`, `SceneMapWriter` and `SceneMapDocument`; the runtime now loads validated v1 `.ubm` files through `SceneMapReader`, with the explicit `SynthClipPath` reference held on `SceneMapDocument` rather than overloading `beep_path`.
 
 Important compatibility properties:
 
-- `.wiml` files use .NET `BinaryFormatter` serialization despite their extension.
-- The payload names `Structures, Version=1.0.0.0` and the global type `scene`.
-- Renaming the assembly/type or changing serialized private fields can affect existing maps.
-- `scenetest.wiml` deserializes successfully with the audited `Structures.dll` under Mono and has `Player=true`, `Enemy=false`, and nine dialogue segments.
-- `scenetest2.wiml` also deserializes, has `Player=true`, `Enemy=true`, a null enemy list, and one dialogue segment.
+- Runtime `.ubm` files use the versioned data-only binary layout documented in [map-format.md](map-format.md); the reader has no runtime type activation and does not use `BinaryFormatter`.
+- Original `.wiml` files remain preserved fixtures using legacy `BinaryFormatter` serialization; they name `Structures, Version=1.0.0.0` and global type `scene`, and are not loaded by the game runtime.
+- Both legacy fixtures deserialize with the audited `Structures.dll` under Mono: `scenetest.wiml` has `Player=true`, `Enemy=false`, nine dialogue segments; `scenetest2.wiml` has `Player=true`, `Enemy=true`, a null enemy list, and one dialogue segment. Their `.ubm` migrations preserve the same scene values and empty synth path.
+- `Structures` assembly/type/private-field layout remains coupled to legacy fixture compatibility; the new format decouples runtime maps from that layout and rejects unsupported versions and malformed data.
 
-Only player, background, and text are materially consumed. `Scene.Enemy` has an empty branch, and the audio/FX/enemy-list values do not drive current gameplay.
+Only player, background, and text are materially consumed. `Scene.Enemy` has an empty branch, and the audio/FX/enemy-list values do not drive current gameplay; the explicit synth clip reference is preserved in the document for future audio work.
 
 ### OS and audio integration
 
@@ -146,7 +147,7 @@ Procedural menu/dialog textures are created directly on the graphics device. The
 - Each beep request creates a new foreground `Thread`; there is no cancellation, join, or centralized audio lifetime.
 - `GameStateManager` and `Startup.exit` are static mutable state.
 - The state manager holds screen instances until replacement; replacement pops them without calling `UnloadContent`.
-- `sceneLoader` owns a file stream during deserialization but does not use `using`/`finally`; exceptional paths can leave it open.
+- `SceneMapReader.ReadFile` owns its file stream with `using` and caps input size; failed map parses do not retain the stream or construct partial scene objects. The surrounding `sceneLoader` loading state/error handling remains legacy (KI-05).
 - No explicit asynchronous, networking, or parallel game simulation exists.
 
 ## 6. Build and execution summary
@@ -163,13 +164,14 @@ On the Stage 1 Windows VM (2026-12-22):
 
 - With VS Build Tools 2017, MonoGame SDK 3.6.0.1625, and the VC++ 2013/2012/2010 runtimes imported by the installed MonoGame 3.6 content-tool DLLs, all 10 content assets build into `4thof4th\Content\bin\DesktopGL\` (4 fonts, 4 sprites, 2 backgrounds).
 - With manifest signing disabled (`SignManifests=false`, human-approved for the Stage 1 baseline; KI-02), both `Debug|Any CPU` and `Release|Any CPU` solution builds succeed with 0 errors and only `CS0169` warnings.
-- Outputs under `4thof4th\bin\DesktopGL\AnyCPU\<Configuration>\` include `4thof4th.exe`, `Structures.dll`, `MonoGame.Framework.dll`, all 10 `Content\*.xnb` assets, `maps\scenetest.wiml`, and x86/x64 native libraries (plus unsigned legacy ClickOnce artifacts because `GenerateManifests` remains true). See [dependencies.md](dependencies.md) and KI-01/KI-02.
+- Stage 1 outputs under `4thof4th\bin\DesktopGL\AnyCPU\<Configuration>\` included `4thof4th.exe`, `Structures.dll`, `MonoGame.Framework.dll`, all 10 `Content\*.xnb` assets, `maps\scenetest.wiml`, and x86/x64 native libraries (plus unsigned legacy ClickOnce artifacts because `GenerateManifests` remains true). See [dependencies.md](dependencies.md) and KI-01/KI-02.
+- Stage 2 KI-03 (Linux/Mono `xbuild`, 2026-12-23): both Debug and Release build with 0 errors; runtime map output is `maps\scenetest.ubm` (the legacy `.wiml` is fixture-only and no longer copied from a clean build), content remains 10/10 assets. The game executable has still not been launched.
 - The game has not yet been launched or played; the human gameplay smoke test remains pending.
 
 ## 7. Architectural risks and investigation priorities
 
 1. Establish a reproducible legacy baseline before changing frameworks (**KI-01**, **KI-02**, **KI-15**).
-2. Protect or replace binary map deserialization before accepting external maps (**KI-03**).
+2. ~~Protect or replace binary map deserialization before accepting external maps~~ — **KI-03** replaced runtime deserialization with the validated v1 `.ubm` reader (2026-12-23); do not expose an external map picker until 1.1/1.5 are addressed.
 3. Fix scene error handling, collection mutation, and dialogue bounds before extending gameplay (**KI-05** through **KI-07**).
 4. Decide whether Windows-only behavior or DesktopGL portability is the actual support goal (**KI-04**, **KI-13**).
 5. Add characterization tests around the existing behavior, then separate pure game logic from MonoGame/OS services (**KI-16**).
