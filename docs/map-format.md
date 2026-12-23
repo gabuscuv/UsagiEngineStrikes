@@ -11,6 +11,8 @@ Protocol Buffers was considered but not selected for v1: it would add a package/
 
 `BinaryFormatter` is not used on any supported runtime map-loading path. The both original `.wiml` files and Stage 1 JSON exports are retained as immutable migration/compatibility fixtures.
 
+**Historical note:** the legacy `.wiml` extension was an acronym for **"Where Is My Life"**. It is kept on the preserved fixture files only; the runtime `.ubm` extension is unrelated to that legacy naming.
+
 ## 2. Binary layout (version 1)
 
 All multi-byte integers are unsigned little-endian. Header size is 14 bytes.
