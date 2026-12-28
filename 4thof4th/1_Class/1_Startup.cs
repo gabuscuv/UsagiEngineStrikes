@@ -38,7 +38,7 @@ namespace _4thof4th
         {
             GameStateManager.Instance.SetContent(Content);
             GameStateManager.Instance.AddScreen(new Menu(GraphicsDevice,graphics));
-            //GameStateManager.Instance.AddScreen(new sceneLoader(@"maps\scenetest.ubm", GraphicsDevice));
+            //GameStateManager.Instance.AddScreen(new sceneLoader(_4thof4th.Utils.GamePaths.MapPath("scenetest.ubm"), false, GraphicsDevice, graphics));
         }
 
         /// <summary>

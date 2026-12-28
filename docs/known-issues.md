@@ -16,18 +16,18 @@
 | ID | Issue | Severity | Status |
 |---|---|---:|---|
 | KI-01 | Full build is not reproducible on the audit host | High | Resolved on Stage 1 Windows VM: Debug and Release build after VC++ runtimes and disabling manifest signing; gameplay unverified |
-| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Build impact confirmed; signing disabled for Stage 1 local builds; release signing/version policy open |
+| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Owner decision 2026-12-26: drop legacy ClickOnce/signing, ship per-OS archives; metadata removed 2026-12-28; version numbering and archive packaging open |
 | KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Resolved on runtime path in Stage 2: validated `.ubm` v1 reader; legacy `.wiml` fixtures remain fixture-only, external picker absent |
-| KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Confirmed constructs; OS runtime matrix unverified |
+| KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Owner decision 2026-12-26: cross-platform DesktopGL (Windows/Linux/macOS); Stage 2 path/OS boundary implemented 2026-12-28; OS runtime matrix unverified |
 | KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Resolved in Stage 2 headless validation: explicit result/states, stream disposal, error-dialogue menu recovery; runtime/Menu rendering and Windows unverified |
 | KI-06 | Battle updates mutate lists while continuing to index them | High | Confirmed |
 | KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Confirmed unsafe paths; current-map runtime unverified |
 | KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Confirmed |
 | KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Confirmed statically |
-| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed |
+| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed; owner decision 2026-12-26: circle checks by default with legacy per-pixel compatibility toggle; implementation open |
 | KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
 | KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Confirmed |
-| KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Partially confirmed |
+| KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Confirmed prototype gaps |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
 | KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
@@ -92,11 +92,11 @@
 
 **Severity:** Medium for build/release reproducibility; resolved for local Stage 1 builds, still relevant to publishing and release identity.
 
-**Status:** Build impact confirmed on the Stage 1 Windows VM and mitigated by disabling manifest signing. Signing remains absent for any publish/release scenario, and the version-identity policy (tags vs assembly vs ClickOnce versions) remains undecided.
+**Status:** Build impact confirmed on the Stage 1 Windows VM and mitigated by disabling manifest signing. **Owner decision (2026-12-26):** the old 2017 signing setup was a packaging mistake; drop ClickOnce and ship per-OS archives. Version numbering remains open. On 2026-12-28 the legacy ClickOnce manifest/signing properties, temporary key item and bootstrapper prerequisite were removed from `4thof4th.csproj`; tests and Linux/Mono Debug/Release builds pass. The Stage 1 baseline artifacts in [baseline.md](baseline.md) remain historical evidence of the pre-decision build. Per-OS archive packaging and the version-identity policy (tags vs assembly/file versions) remain open.
 
 **Suggested investigation or fix**
 
-Determine whether this was disposable ClickOnce test signing or a required release identity. For local development, explicitly choose and document either an unsigned configuration or a new development certificate. For releases, use a deliberately managed certificate process; do not commit private release keys or assume the original certificate can be reconstructed. Define how Git tags, assembly/file versions, and deployment versions are assigned and displayed.
+Keep ClickOnce removed; do not commit private release keys or assume the original certificate can be reconstructed. Add reproducible per-OS archive packaging (roadmap 3.5) and define how Git tags, assembly/file versions, archive names, and displayed versions map to the source tag. If code signing is later required for an OS, choose and document a deliberately managed process.
 
 **How to validate**
 
@@ -160,7 +160,7 @@ Immediately document that only trusted local maps are supported and avoid exposi
 
 **Severity:** High if Linux/DesktopGL portability is a requirement; lower if the project is explicitly Windows-only.
 
-**Status:** Confirmed platform-specific constructs and nonportable paths. Exact exception types on each Mono/.NET/OS combination were not runtime-tested.
+**Status:** Confirmed platform-specific constructs and nonportable paths. Exact exception types on each Mono/.NET/OS combination were not runtime-tested. **Owner decision (2026-12-26):** cross-platform DesktopGL on Windows, Linux and macOS, with portable paths and safe fallbacks for WMI, user32 and `Console.Beep`. Implemented in Stage 2 on 2026-12-28: `GamePaths.MapPath`/`Path.Combine` replaced runtime map path literals; `PlatformHostServices` selects contained Windows adapters or Linux/macOS fallbacks/no-ops through `ISystemInfoProvider`, `IKeyboardLedService`, `IDesktopFileService`, `IUserInfoProvider` and `IRetroAudioService`; system-info discovery has a bounded timeout and DTO/formatter; 14 platform tests bring the suite to 72 passing tests and Linux/Mono Debug/Release builds pass. Actual Windows/Linux/macOS executable smoke tests remain unverified; see KI-13 for provider details and roadmap 4.3/4.4 for replacement work.
 
 **Suggested investigation or fix**
 
@@ -168,6 +168,7 @@ First decide and document the supported OS matrix. For portability, use `Path.Co
 
 **How to validate**
 
+- Verify the discovered hardware values and fallback/error paths do not block New Game or crash the intro on every claimed OS.
 - Run menu -> New Game -> intro -> dialogue -> battle on every claimed OS.
 - Direct-load a map from a path containing spaces and platform-native separators.
 - Exercise every enabled `_us_..._` command; unsupported capabilities should produce a controlled fallback, not terminate the game.
@@ -193,7 +194,7 @@ First decide and document the supported OS matrix. For portability, use `Path.Co
 
 **Severity:** High: common error paths can crash instead of showing the intended error UI.
 
-**Status:** Confirmed by control-flow inspection; not runtime-observed in the original audit. Implemented in Stage 2 KI-05 (branch `stage2-ki05-safe-scene-loading`, 2026-12-23): `SceneMapLoader`/`SceneMapLoadResult` distinguish `Success`, `MissingMap`, `UnreadableMap`, `InvalidMap`, `UnsupportedMapVersion` and `InvalidPath`; expected failures produce diagnostics while unexpected exceptions propagate. `sceneLoader` uses `Loading`/`Talking`/`Battle`/`GameOver`/`Error`, clears partial state on failure/content errors, requires `Player=true` for playable scenes, guards null player/dialogue update paths, and returns to `Menu` from the error dialogue. 17 new headless tests (58 total) and Linux/Mono Debug/Release builds pass; the executable, production Menu rendering and Windows runtime remain unverified. See [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Current map path literals and the platform support decision remain roadmap 1.5.
+**Status:** Confirmed by control-flow inspection; not runtime-observed in the original audit. Implemented in Stage 2 KI-05 (branch `stage2-ki05-safe-scene-loading`, 2026-12-23): `SceneMapLoader`/`SceneMapLoadResult` distinguish `Success`, `MissingMap`, `UnreadableMap`, `InvalidMap`, `UnsupportedMapVersion` and `InvalidPath`; expected failures produce diagnostics while unexpected exceptions propagate. `sceneLoader` uses `Loading`/`Talking`/`Battle`/`GameOver`/`Error`, clears partial state on failure/content errors, requires `Player=true` for playable scenes, guards null player/dialogue update paths, and returns to `Menu` from the error dialogue. 17 new headless tests (58 total) and Linux/Mono Debug/Release builds pass; the executable, production Menu rendering and Windows runtime remain unverified. See [scene-loading.md](scene-loading.md) and [testing.md](testing.md). The map path literals were replaced with `GamePaths.MapPath` on 2026-12-28 after the 2026-12-26 cross-platform decision (KI-04); runtime smoke validation remains open.
 
 **Suggested investigation or fix**
 
@@ -361,7 +362,7 @@ Write the intended phase timeline first. Give each phase its own elapsed timer a
 
 **Severity:** Medium: visible and logical hitboxes/bounds can differ substantially.
 
-**Status:** Confirmed geometric mismatch; gameplay tolerance and intended hitbox size need design input.
+**Status:** Confirmed geometric mismatch. **Owner decision (2026-12-26):** default to the most optimized approach, **circle checks**; a possible legacy demo toggle keeps the original **per-pixel behavior, quirks included**. Geometry implementation and viewport/hitbox work remain open for roadmap 2.2.
 
 **Suggested investigation or fix**
 
@@ -461,7 +462,7 @@ Initialize generic position from the constructor argument. Specify the trajector
 
 **Severity:** Medium; potentially High for New Game on systems where required WMI data is unavailable.
 
-**Status:** Partially confirmed: fragile operations are present, but provider values and exact OS exceptions are environment-dependent.
+**Status:** Partially confirmed: fragile operations are present, but provider values and exact OS exceptions are environment-dependent. **Stage 2 implementation (2026-12-28):** WMI is contained in Windows `LegacyWmiSystemInfoProvider` behind `ISystemInfoProvider`, with deterministic multi-device selection, defensive property parsing, validated `SystemInfoSnapshot` DTO and presentation formatting; `SystemInfoLoader` bounds discovery with a timeout and returns fallback diagnostics. User/file access is behind `IUserInfoProvider`/`IDesktopFileService` (portable desktop path, base filenames, Unicode, empty/missing folder handling); keyboard LEDs are behind `IKeyboardLedService` with a non-Windows no-op and Windows restoration on dialogue disable/completion/scene clear; audio is behind the single `IRetroAudioService`, validates sheets, contains worker failures and is silent on non-Windows. 14 platform tests (72 total) and Linux/Mono Debug/Release builds pass. Actual Windows WMI/user32/`Console.Beep` execution and macOS smoke tests are not verified; roadmap 4.3/4.4 still replace WMI and `Console.Beep`.
 
 **Suggested investigation or fix**
 
@@ -600,7 +601,7 @@ First add characterization tests around current map DTOs and deterministic logic
 
 **Suggested investigation or fix**
 
-Inventory each redistributed asset, original source, author, license version, modifications, and redistribution obligations. Decide and add the project’s own license with the owner’s approval, generate third-party notices for the actual package, and obtain legal advice for GPL/asset compatibility if distributing the shader or derivatives.
+**Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices. Inventory each redistributed asset, original source, author, license version, modifications, and redistribution obligations. Decide and add the project’s own license with the owner’s approval, generate third-party notices for the actual package, and obtain legal advice for GPL/asset compatibility if distributing the shader or derivatives.
 
 **How to validate**
 

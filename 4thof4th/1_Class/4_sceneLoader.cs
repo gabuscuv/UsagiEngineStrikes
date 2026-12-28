@@ -127,7 +127,7 @@ namespace _4thof4th{
             enemyList = null;
             player = null;
             background = null;
-            s = null;
+            if (s != null) { s.Dispose(); s = null; }
             if (bulletList != null) bulletList.Clear();
         }
 

@@ -4,6 +4,7 @@ using _4thof4th.GameStates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using _4thof4th.Utils;
 
 namespace _4thof4th.Class
 {
@@ -103,7 +104,7 @@ namespace _4thof4th.Class
                     if (!(cont != credits.GetLength(0))){
 
                     }
-                    else { GameStateManager.Instance.ChangeScreen(new sceneLoader(@"maps\scenetest.ubm", false, graphicsDevice, graphics)); }
+                    else { GameStateManager.Instance.ChangeScreen(new sceneLoader(GamePaths.MapPath("scenetest.ubm"), false, graphicsDevice, graphics)); }
                     break;
             }
         }
@@ -145,15 +146,12 @@ namespace _4thof4th.Class
             colorfontRuntime = Color.White;
             s = new StringBuilder();
             phase = Phases.phase1;
-            tmp = neio.getSystemInfoFormatted();
-            SysInfo = new String[]{ "(C)"+tmp[2]+" "+tmp[1]+"\n",
-                                tmp[7]+" "+tmp[8]+" ACPI BIOS Revision: "+tmp[0]+"\n",
-                                "CPU: "+tmp[3]+"\tCount : "+tmp[4]+"\n",
-                                "Press DEL for run Setup\nPress F8 for BIOS POPUP"+"\n",
-                                "Initializing USB Controller",".",".","Done.\n"};
-            ver = Int32.Parse(tmp[5]);
-            ver_min = ver + 70;
-            mb = new int[] {0, Int32.Parse(tmp[6]) };
+            SystemInfoLoadResult systemInfoResult = neio.GetSystemInfo();
+            IntroSystemInfo introSystemInfo = IntroSystemInfoFormatter.Format(systemInfoResult.Info);
+            SysInfo = introSystemInfo.BootLines;
+            ver = introSystemInfo.ClockValue;
+            ver_min = introSystemInfo.RecommendedClockValue;
+            mb = new int[] {0, introSystemInfo.MemoryMegabytes };
             tmp = new string[] { "/boot/kernel/kernel", " text=", "0xEA43C0", " data=", "0xE0E38+0xC72F0", " syms=", "[0x4+0xDE570+0x4+0x5E51C]", "\nBooting..." };
             credits = new String[] { "_4thof4th" ," Un Juego de Gabriel Bustillo del Cuvillo","Realizado con Usagi Engine\nDesarrollado por Gabriel Bustillo del Cuvillo",
             "Musica, Codigo, y mucho más por Gabriel Bustillo del Cuvillo","Ilustrado por Carlos Ruiz Santiago para _4thof4th "};

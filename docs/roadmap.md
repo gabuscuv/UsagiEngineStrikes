@@ -11,7 +11,9 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-03 / roadmap 1.6 — versioned safe binary map format (2026-12-23, branch `stage2-ki03-binary-map`): COMPLETE for validation gate.** Runtime map loading uses a custom little-endian, data-only `USAGIMAP` v1 format (`.ubm`) via `Structures.SceneMapReader`/`SceneMapWriter`; `BinaryFormatter` is removed from all supported runtime map-loading paths. Both repository maps were migrated from the Stage 1 JSON fixtures to `scenetest.ubm`/`scenetest2.ubm`, while original `.wiml`/`.json` fixtures remain preserved. Validation covers required fields, versions, sizes, paths, text, audio references (separate `synth_path`), collections, malformed/oversized input and no runtime type activation. 12 new tests join the 29 unchanged characterization tests (41 total, all green); Debug/Release Linux/Mono builds and 10/10 content assets pass. Dependencies 0.2 (partial), 1.1 and 1.5 were open at KI-03 completion: `sceneLoader` kept its existing boolean error behavior (KI-05), paths remain existing backslash literals (KI-04), and no external map picker was added. See [map-format.md](map-format.md) and [testing.md](testing.md).
 
-**KI-05 / roadmap 1.1 — safe scene loading (2026-12-23, branch `stage2-ki05-safe-scene-loading`): COMPLETE for headless validation gate.** `sceneLoader.load` now returns `SceneMapLoadResult` with `Success`/`MissingMap`/`UnreadableMap`/`InvalidMap`/`UnsupportedMapVersion`/`InvalidPath` statuses, diagnostics and format codes; expected failures map to explicit results without swallowing unexpected exceptions. `sceneLoader` uses `Loading`/`Talking`/`Battle`/`GameOver`/`Error`, clears partial state on failure, guards null player/dialogue paths, rejects `Player=false` playable activation, and returns to a fresh `Menu` from the error dialogue. 17 new headless tests (58 total with 29 unchanged characterization and 12 KI-03 tests) and Debug/Release Linux/Mono builds/content pass. The executable and production Menu rendering were not runtime-launched; Windows runtime remains unverified. See [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Roadmap 1.5 platform/path policy is still the owner decision; KI-04/KI-13 path/OS work, KI-06, KI-07, KI-08, KI-15 and SDK/.NET/MonoGame modernization were not implemented.
+**KI-05 / roadmap 1.1 — safe scene loading (2026-12-23, branch `stage2-ki05-safe-scene-loading`): COMPLETE for headless validation gate.** `sceneLoader.load` now returns `SceneMapLoadResult` with `Success`/`MissingMap`/`UnreadableMap`/`InvalidMap`/`UnsupportedMapVersion`/`InvalidPath` statuses, diagnostics and format codes; expected failures map to explicit results without swallowing unexpected exceptions. `sceneLoader` uses `Loading`/`Talking`/`Battle`/`GameOver`/`Error`, clears partial state on failure, guards null player/dialogue paths, rejects `Player=false` playable activation, and returns to a fresh `Menu` from the error dialogue. 17 new headless tests (58 total with 29 unchanged characterization and 12 KI-03 tests) and Debug/Release Linux/Mono builds/content pass. The executable and production Menu rendering were not runtime-launched; Windows runtime remains unverified. See [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Roadmap 1.5 platform/path policy was still the owner decision at that gate; it was decided on 2026-12-26 and implemented in the next status entry. KI-06, KI-07, KI-08, KI-15 and SDK/.NET/MonoGame modernization remain unimplemented.
+
+**KI-04 / KI-13 / roadmap 1.5 — cross-platform platform boundary (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** Owner decision (2026-12-26): DesktopGL is the target on Windows, Linux and macOS, requiring portable paths and fallbacks for WMI, user32 and `Console.Beep`. Added `GamePaths.MapPath` and replaced runtime `maps\scenetest.ubm` literals; introduced `PlatformHostServices` with `ISystemInfoProvider`, `IKeyboardLedService`, `IDesktopFileService`, `IUserInfoProvider` and `IRetroAudioService`. Windows keeps contained WMI, user32 keyboard and `Console.Beep` adapters; Linux/macOS get deterministic fallback/no-op implementations. System-info discovery is bounded by a timeout and maps to a validated DTO plus intro formatter; desktop file names use portable APIs/base names; keyboard LEDs restore on dialogue disable/completion/scene clear; beep sheets are validated and worker failures contained. ClickOnce metadata was removed from `4thof4th.csproj` per the 0.1 decision. 14 new platform tests (72 total) and Linux/Mono Debug/Release builds pass; executable runtime, real Windows WMI/user32/beep behavior, macOS and human smoke tests remain unverified. WMI/`Console.Beep` replacement by roadmap 4.3/4.4 is still planned. See [testing.md](testing.md) and KI-02/KI-04/KI-13.
 
 ## Priorities
 
@@ -31,6 +33,8 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 
 **Issues:** KI-01, KI-02  
 **Depends on:** Nothing.
+
+**Owner decision (2026-12-26):** the old 2017 signing setup was a packaging mistake; drop ClickOnce and ship per-OS archives. Version numbering is still open. Legacy ClickOnce/manifest-signing metadata was removed from `4thof4th.csproj` on 2026-12-28; automated per-OS archive packaging and version policy remain open (KI-02, roadmap 3.5).
 
 **Work**
 
@@ -75,6 +79,8 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 **Issues:** KI-03, KI-17.  
 **Depends on:** Can begin immediately; migration depends on 0.2.
 
+**Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices. The asset/license inventory and consolidated notices remain required release work (KI-17).
+
 **Work**
 
 1. Until deserialization is replaced, document that `.wiml` files must come from a trusted source and do not add an arbitrary map picker.
@@ -103,7 +109,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - Dispose streams deterministically and preserve diagnostic errors.
 - Implement the error dialogue’s promised return-to-menu behavior.
 
-**Stage 2 status (2026-12-23):** implemented on branch `stage2-ki05-safe-scene-loading`; see [scene-loading.md](scene-loading.md). Headless tests/builds pass; executable/Menu rendering and Windows runtime remain outstanding validation. Roadmap 1.5 is still undecided.
+**Stage 2 status (2026-12-23):** implemented on branch `stage2-ki05-safe-scene-loading`; see [scene-loading.md](scene-loading.md). Headless tests/builds pass; executable/Menu rendering and Windows runtime remain outstanding validation. Roadmap 1.5 was decided on 2026-12-26 and implemented on 2026-12-28 (see the Stage 2 progress entry above).
 
 **Validation gate**
 
@@ -168,6 +174,10 @@ Choose one of:
 - **Windows legacy maintenance:** explicitly support a named Windows/runtime combination and provide controlled fallbacks for unavailable hardware information, audio, and devices.
 - **Cross-platform DesktopGL:** abstract OS services, use portable paths, and implement/test non-Windows fallbacks.
 
+**Owner decision (2026-12-26):** Cross-platform **DesktopGL** on **Windows, Linux and macOS**. This requires portable paths and safe fallbacks for WMI, user32, and `Console.Beep`.
+
+**Stage 2 status (2026-12-28):** implemented the platform boundary and portable map paths; 14 platform tests join the existing 58 (72 total), and Linux/Mono Debug/Release builds pass. Windows/macOS runtime and human smoke validation remain pending; containment adapters are temporary until roadmap 4.3/4.4.
+
 **Work after the decision**
 
 - Replace hard-coded map separators with portable path construction if portability is retained.
@@ -194,7 +204,7 @@ The complete smoke suite and every enabled script command pass on every claimed 
 3. Convert the two known maps through a deliberate migration path and retain originals as test inputs.
 4. Document map versioning and compatibility policy before adding an external map picker.
 
-**Stage 2 status (2026-12-23):** items 1–4 implemented for v1; see [map-format.md](map-format.md). Item 1.1/1.5 dependencies remain incomplete and are recorded as limitations; external picker still absent.
+**Stage 2 status (2026-12-23):** items 1–4 implemented for v1; see [map-format.md](map-format.md). Items 1.1 and 1.5 have since been implemented (KI-05 on 2026-12-23; cross-platform path policy on 2026-12-28); external picker is still deliberately absent until editor/versioning work.
 
 **Validation gate**
 
@@ -215,6 +225,8 @@ Implement explicit phase-local timing/counting, restore or intentionally remove 
 
 **Issues:** KI-10.  
 **Depends on:** 0.2 collision tests; product decision on hitbox style.
+
+**Owner decision (2026-12-26):** use the most optimized approach, with a possible legacy demo toggle. Default collision should use **circle checks**; legacy mode keeps the original **per-pixel behavior, quirks included**. Implementation remains open for this roadmap item.
 
 Derive logical bounds from the same scale/flip transforms used for rendering, update bounds on display changes, and document intentional hitbox sizes. Validate transparent-edge collisions, emitter scale, both player orientations, fullscreen, and supported aspect ratios.
 

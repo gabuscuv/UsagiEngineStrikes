@@ -95,11 +95,11 @@ Expected outputs:
 4thof4th/maps/scenetest2.json -> 4thof4th/maps/scenetest2.ubm
 ```
 
-Runtime map entry points now load `maps\scenetest.ubm`; `scenetest.ubm` is the copied runtime map. `scenetest2.ubm` is kept as a migrated repository fixture (the legacy packaging drift for the second map remains KI-15).
+Runtime map entry points now use `GamePaths.MapPath("scenetest.ubm")`, which resolves via `Path.Combine("maps", "scenetest.ubm")`; `scenetest.ubm` is the copied runtime map. `scenetest2.ubm` is kept as a migrated repository fixture (the legacy packaging drift for the second map remains KI-15).
 
 ## 5. Dependency status and limitations
 
 - **Roadmap 0.2 (tests):** the existing 29 characterization tests remain green; 12 binary-format tests cover valid loading, round-trip consistency, header/version handling, malformed/truncated/trailing/oversized input, invalid paths/text/audio references, collections and migration equivalence. KI-05 adds 17 scene-loading/recovery tests (58 total).
 - **Roadmap 1.1 (safe scene loading/error states):** implemented after the initial KI-03 milestone in KI-05 (`SceneMapLoadResult`, explicit `Loading`/`Error` states, error-dialogue return-to-menu recovery). The v1 `.ubm` format itself is unchanged; see [scene-loading.md](scene-loading.md).
-- **Roadmap 1.5 (path/OS policy):** not implemented. This format applies the local lexical path validation above; it does not resolve portable `Path.Combine` map paths (KI-04) or the wider OS support matrix.
-- **Runtime verification limitation:** tests and Linux/Mono Debug/Release builds pass, but the game executable has not been launched and Windows runtime compatibility remains unverified.
+- **Roadmap 1.5 (path/OS policy):** implemented on 2026-12-28 after the 2026-12-26 cross-platform decision: map entry points use portable `GamePaths.MapPath`/`Path.Combine` and OS/audio boundaries have safe fallbacks (KI-04/KI-13). This format's local lexical path validation is unchanged; the OS runtime smoke matrix remains unverified.
+- **Runtime verification limitation:** 72 tests and Linux/Mono Debug/Release builds pass, but the game executable has not been launched and Windows/macOS runtime compatibility remains unverified.

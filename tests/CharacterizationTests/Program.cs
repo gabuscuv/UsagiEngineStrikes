@@ -14,6 +14,7 @@ namespace CharacterizationTests
             SceneLoaderTests.Register(tests);
             DialogueTests.Register(tests);
             CollisionTests.Register(tests);
+            PlatformTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

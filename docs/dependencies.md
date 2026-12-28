@@ -2,6 +2,7 @@
 
 **Audit revision:** `5b08a95` (`0.1.0-alpha`)  
 **Audit date:** 2026-12-21
+**Stage 2 update (2026-12-28):** owner decisions from 2026-12-26 set cross-platform DesktopGL (Windows/Linux/macOS) with safe OS/audio fallbacks, dropped legacy ClickOnce/signing, and allowed prototype binary distribution with required third-party notices. The platform boundary and portable map paths are implemented; release archives, notices and version numbering remain open.
 
 This document records what the repository declares and what was actually verified. It does not recommend an automatic upgrade; a working legacy baseline should be captured before selecting replacement versions.
 
@@ -16,7 +17,7 @@ This document records what the repository declares and what was actually verifie
 | `Structures` project | Assembly version `1.0.0.0` | `4thof4th.csproj:164-168`; `ClassLibrary1/Properties/AssemblyInfo.cs:35-36` | Project reference for map DTOs. Existing binary maps name this assembly and version. |
 | MonoGame Content Pipeline | DesktopGL, Reach, uncompressed | `4thof4th/Content/Content.mgcb:4-9` | Builds source images/fonts into runtime content. Its output/intermediate paths use `$(Platform)`. |
 | Native SDL2 and OpenAL | Copied from the machine-wide MonoGame 3.x installation; x86/x64 Windows and Linux plus macOS dylibs | `4thof4th.csproj:107-149` | Runtime native dependencies. AnyCPU managed output still needs the correct native library architecture and loader configuration. |
-| ClickOnce/signing tools | Manifest generation enabled; manifest signing disabled (`SignManifests=false`) in Stage 1 | `4thof4th.csproj:18-32,58-70` | Legacy deployment/signing configuration. Signing was disabled for local baseline builds because the named temporary PFX and certificate are absent; the legacy thumbprint/key properties remain. Release signing and version policy are still unresolved; see KI-02. |
+| ClickOnce/signing tools | Removed from `4thof4th.csproj` on 2026-12-28 | Owner decision 2026-12-26; Stage 1 build evidence in `baseline.md` | The 2017 ClickOnce/manifest-signing setup was a packaging mistake and is dropped; ship per-OS archives instead, with required third-party notices. Stage 1 had disabled manifest signing (`SignManifests=false`) because the named temporary PFX/certificate were absent; those properties and the temporary key item have now been removed. Version numbering and archive packaging remain open; see KI-02. |
 | System font | Arial | `4thof4th/Content/Fonts/debug.spritefont:14` | The content builder must be able to resolve Arial. This can vary by OS/font installation. |
 
 ### MonoGame version evidence
@@ -48,12 +49,12 @@ There is **no** `packages.config`, SDK-style `PackageReference`, `global.json`, 
 | `Microsoft.Xna.Framework` | Game loop, timing, vectors, rectangles, gamepad/keyboard | Throughout the main project | MonoGame implementation of XNA-style APIs. |
 | `Microsoft.Xna.Framework.Graphics` | Device, sprite batch, textures, fonts | `Startup`, states, characters, utilities | Requires a graphics device and suitable OpenGL/native runtime. |
 | `Microsoft.Xna.Framework.Content` | Asset loading | State classes and map loader | Runtime working directory must contain built `Content`. |
-| `Microsoft.Xna.Framework.Audio` | `AudioEngine`, `SoundBank`, `WaveBank` fields | `5_OtherEngines/NeoRetroAudioEngine.cs:1,8-10` | Fields are currently unused; PCM/synth methods are empty. Actual audio calls use `Console.Beep`. |
-| `System.Management` | WMI queries | `4thof4th.csproj:98`; `NEIO.cs:41-65` | Windows Management Instrumentation is Windows-specific even though the game selects DesktopGL and defines `LINUX`. |
+| `Microsoft.Xna.Framework.Audio` | `AudioEngine`, `SoundBank`, `WaveBank` fields | `5_OtherEngines/NeoRetroAudioEngine.cs` | Fields remain unused; PCM/synth methods are placeholders. Beeper requests delegate to the single `IRetroAudioService` boundary. |
+| `System.Management` | Contained Windows WMI provider | `4thof4th.csproj`; `5_OtherEngines/WindowsSystemInfoProvider.cs` | Windows-only legacy WMI now sits behind `ISystemInfoProvider`; Linux/macOS use `FallbackSystemInfoProvider` and discovery is bounded by `SystemInfoLoader` timeout. Direct WMI replacement with `Hardware.Info` remains roadmap 4.3. |
 | `System.Runtime.Serialization.Formatters.Binary` | Legacy `.wiml` fixture/migration only; removed from runtime loading in Stage 2 KI-03 | `1_Class/4_sceneLoader.cs` no longer imports it; legacy tests/tool retain fixture compatibility | Unsafe for untrusted data; runtime now uses the validated v1 `.ubm` `SceneMapReader`. See [map-format.md](map-format.md) and KI-03. |
-| Win32 `user32.dll` | Keyboard lock-key events | `NEIO.cs:12-27` | Native Windows-only P/Invoke. |
-| `System.Threading.Thread` and `Console.Beep` | Retro beep playback | `NeoRetroAudioEngine.cs:11-15,24-33` | Platform/device behavior differs; invalid frequencies and worker-thread exceptions are not handled. |
-| `System.IO` | Map and desktop-file access | `sceneLoader.cs`; `NEIO.cs` | Map paths use Windows separators; desktop discovery uses legacy Windows version/environment assumptions. |
+| Win32 `user32.dll` | Keyboard lock-key events | `5_OtherEngines/WindowsKeyboardLedService.cs` | Contained Windows-only P/Invoke behind `IKeyboardLedService`; non-Windows gets a no-op service, and Windows restores original LED states on dialogue disable/completion/scene clear (KI-13). |
+| `System.Threading.Thread` and `Console.Beep` | Temporary retro beep adapter | `5_OtherEngines/HostServices.cs` (`LegacyConsoleBeepAudioService`), `NeoRetroAudioEngine.cs` | Contained Windows-only adapter behind `IRetroAudioService`; validates sheets, copies data, records worker failures instead of crashing and is silent on other platforms. Replacement with software PC Speaker/mixer remains roadmap 4.4. |
+| `System.IO` | Map and desktop-file access | `6_Utils/GamePaths.cs`; `5_OtherEngines/HostServices.cs` (`DesktopFileService`); `sceneLoader.cs` | Runtime map paths use `Path.Combine("maps", fileName)` via `GamePaths.MapPath`; desktop discovery uses portable special-folder APIs and returns base file names with safe empty-folder fallbacks. |
 
 ### `Structures` library
 
@@ -72,17 +73,17 @@ The project references `System`, `System.Core`, `System.Xml.Linq`, `System.Data.
 | CRT/VHS shader | `Content/FX/VHS.fx` | Dormant: not in `Content.mgcb` and not loaded by C#. Headers contain GPL notices and attribution; distribution obligations need review. |
 | `.ubm` maps | Runtime binary scene maps (v1) | Migrated `scenetest.ubm` is copied to output; `scenetest2.ubm` is a migrated repository fixture (KI-15 packaging drift remains). Original `.wiml` and Stage 1 `.json` exports are preserved as fixtures/migration inputs. See [map-format.md](map-format.md). |
 
-There is no root license or consolidated third-party notices file. This is a release-review item (**KI-17**), not a conclusion that the project necessarily violates a license.
+There is no root license or consolidated third-party notices file. This is a release-review item (**KI-17**), not a conclusion that the project necessarily violates a license. **Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices; the notices/license inventory and project license remain required before release.
 
 ## 4. External integrations and trust boundaries
 
 | Integration | Direction | Trigger | Data/effect | Principal risk |
 |---|---|---|---|---|
 | Local `.ubm` file | Local disk -> process | `sceneLoader.load` | Validated data-only v1 binary fields -> `SceneMapDocument` | Input size/version/path/text/audio/collection validation; no runtime type activation or `BinaryFormatter`. External picker still absent. |
-| WMI `root\CIMV2` | OS -> process | New Game intro initialization | BIOS, CPU, core/clock, memory, manufacturer/model | Missing/null properties, permissions, provider behavior, and non-Windows support can prevent startup. |
-| Win32 keyboard events | Process -> OS/user session | `_us_kbr_en_` dialogue command and timed updates | Toggles keyboard lock keys | Intentional game effect, but host-side effect and Windows-only; no restoration on exit is implemented. |
-| Environment/desktop files | OS/local disk -> process | `_us_get_user`, `_us_get_files` script commands | Username or filenames inserted into dialogue | Privacy-sensitive output, fragile path assumptions, no consent/error boundary. |
-| Console/system beep | Process -> OS/audio device | Intro and `_us_beep*` commands | Synchronous beeps on created threads | Platform variability and unhandled worker failures. |
+| WMI `root\CIMV2` | OS -> process (Windows only) | New Game intro initialization | BIOS, CPU, core/clock, memory, manufacturer/model | Legacy provider is contained behind `ISystemInfoProvider`, normalises missing/invalid/multi-device data to a validated DTO, and `SystemInfoLoader` applies a 1.5 s timeout plus deterministic fallback diagnostics; non-Windows skips WMI. Windows WMI behavior remains runtime-unverified. |
+| Win32 keyboard events | Process -> OS/user session (Windows only) | `_us_kbr_en_` dialogue command and timed updates | Toggles keyboard lock keys | Intentional game effect isolated behind `IKeyboardLedService`; non-Windows no-op; Windows records original states and restores on disable/completion/scene clear. |
+| Environment/desktop files | OS/local disk -> process | `_us_get_user`, `_us_get_files` script commands | Username or base filenames inserted into dialogue | Explicit script-triggered capability behind `IUserInfoProvider`/`IDesktopFileService`; returns base names only, handles Unicode/empty/inaccessible folders without full paths. |
+| Console/system beep | Process -> OS/audio device (Windows only) | Intro and `_us_beep*` commands | Asynchronous beeps on background threads | One `IRetroAudioService` boundary validates note sheets, copies data and contains worker failures; non-Windows silent fallback. Still a temporary adapter until roadmap 4.4. |
 | SDL2/OpenAL/OpenGL | Process <-> native OS drivers | Game startup/rendering/audio | Window, graphics, input, native audio support | Architecture and native loader compatibility; not runtime-tested in this audit. |
 
 No remote service integration was found. “External” here primarily means the local OS, filesystem, native libraries, and graphics/audio devices.
@@ -95,11 +96,11 @@ No remote service integration was found. “External” here primarily means the
 2. Install .NET Framework 4.5 targeting/reference assemblies.
 3. Install MonoGame 3.x with DesktopGL assemblies and content-builder targets in the location expected by `MonoGameInstallDirectory`/`MSBuildExtensionsPath` (Stage 1 VM: MonoGame SDK 3.6.0.1625; see "MonoGame version evidence"). Ensure any VC++ runtimes imported by the installed MonoGame content-tool native DLLs are present (see "Visual C++ Redistributable requirements").
 4. Ensure required fonts and native content-build dependencies are available.
-5. Signing: the Stage 1 baseline sets `SignManifests=false` in `4thof4th.csproj` because the temporary PFX/certificate is absent; do not assume the original signing identity can be reproduced. Release signing and version policy remain to be decided (KI-02).
+5. Signing/packaging: ClickOnce and manifest signing have been removed per the 2026-12-26 owner decision; do not assume the original 2017 signing identity can be reproduced. Per-OS archive packaging and version numbering remain open (KI-02, roadmap 3.5).
 6. Open `4thof4th.sln`, select `Debug` or `Release`, `Any CPU`, and build both projects.
 7. Run the generated `4thof4th` executable from its output directory so relative `Content` and `maps` paths resolve. The configured output pattern is `4thof4th/bin/DesktopGL/AnyCPU/<Configuration>/` for the executable project.
 
-The project defines `LINUX` in both main configurations and copies Linux native libraries, but source-level Windows dependencies mean **DesktopGL must not be interpreted as proof of Linux support**.
+The project defines `LINUX` in both main configurations and copies Linux/macOS native libraries. Stage 2 now selects DesktopGL on Windows, Linux and macOS by owner decision (2026-12-26), with portable map paths and OS/audio fallbacks implemented. That is a build-level support target; the executable smoke suite has not yet been run on all three OSes, and Windows-specific WMI/user32/`Console.Beep` adapters remain only on Windows.
 
 ### Commands actually run on the audit host
 
@@ -177,7 +178,7 @@ The two original map files were independently deserialized with the just-built `
 - No CI workflows, build scripts, release scripts, or reproducible environment definitions were found.
 - No code coverage, static analysis, or formatting configuration was found.
 - The only executable workflow is the interactive game itself.
-- Git tags identify `0.1.0-alpha`; assembly versions remain `1.0.0.0` and ClickOnce uses `1.0.0.*`. No policy maps these identities to one another (KI-02).
+- Git tags identify `0.1.0-alpha`; assembly versions remain `1.0.0.0`. ClickOnce configuration has been removed, but no policy yet maps Git tags to assembly/file/archive versions (KI-02). Stage 2 has added a standalone test runner (see [testing.md](testing.md)); CI and release automation remain absent.
 
 ### Minimum validation workflow to establish
 

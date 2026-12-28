@@ -13,10 +13,16 @@ namespace _4thof4th
         public static string[] FilesToReturn = { "alpha", "beta", "gamma", "delta", "epsilon" };
         public static int LastRequestedFileCount = -1;
         public static List<int> KeyboardLedRequests = new List<int>();
+        public static int KeyboardLedRestoreCount = 0;
 
         public void KeyboardLedsController(int s)
         {
             KeyboardLedRequests.Add(s);
+        }
+
+        public void RestoreKeyboardLeds()
+        {
+            KeyboardLedRestoreCount++;
         }
 
         public string getUser()
@@ -57,6 +63,7 @@ namespace CharacterizationTests
             _4thof4th.NEIO.FilesToReturn = new[] { "alpha", "beta", "gamma", "delta", "epsilon" };
             _4thof4th.NEIO.LastRequestedFileCount = -1;
             _4thof4th.NEIO.KeyboardLedRequests.Clear();
+            _4thof4th.NEIO.KeyboardLedRestoreCount = 0;
             _4thof4th.NeoRetroAudioEngine.BeepSheets.Clear();
         }
     }
