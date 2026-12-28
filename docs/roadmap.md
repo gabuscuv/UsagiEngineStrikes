@@ -5,6 +5,22 @@
 
 This is a proposed sequence, not work performed. The central constraint is to avoid combining an unverified framework upgrade with gameplay fixes. First establish a reproducible legacy baseline and regression tests; then fix safety/correctness; then modernize behind those tests.
 
+## Stage 2 host-migration progress
+
+**Step 1 — characterization tests (2026-12-23, branch `stage2-characterization-tests`): initial scope complete.** A standalone dependency-free .NET Framework 4.5 test runner under `tests/CharacterizationTests/` characterizes the two repository map fixtures (`BinaryFormatter`/private-field data), dialogue parsing/typewriter/wrap/script-command behavior, and collision helpers (`IntersectPixels`, `Isoutofscreen`, `charactervsbullets`, projectile position behavior). Tests pass under Linux Mono 6.8 against linked production logic with a test-only MonoGame compatibility shim and stubbed OS/audio boundaries. See [testing.md](testing.md) for coverage, commands and limitations. Remaining roadmap 0.2 coverage (scene state transitions, battle list removal, emitter spawning, real MonoGame integration and Windows execution) is still open.
+
+**KI-03 / roadmap 1.6 — versioned safe binary map format (2026-12-23, branch `stage2-ki03-binary-map`): COMPLETE for validation gate.** Runtime map loading uses a custom little-endian, data-only `USAGIMAP` v1 format (`.ubm`) via `Structures.SceneMapReader`/`SceneMapWriter`; `BinaryFormatter` is removed from all supported runtime map-loading paths. Both repository maps were migrated from the Stage 1 JSON fixtures to `scenetest.ubm`/`scenetest2.ubm`, while original `.wiml`/`.json` fixtures remain preserved. Validation covers required fields, versions, sizes, paths, text, audio references (separate `synth_path`), collections, malformed/oversized input and no runtime type activation. 12 new tests join the 29 unchanged characterization tests (41 total, all green); Debug/Release Linux/Mono builds and 10/10 content assets pass. Dependencies 0.2 (partial), 1.1 and 1.5 were open at KI-03 completion: `sceneLoader` kept its existing boolean error behavior (KI-05), paths remain existing backslash literals (KI-04), and no external map picker was added. See [map-format.md](map-format.md) and [testing.md](testing.md).
+
+**KI-05 / roadmap 1.1 — safe scene loading (2026-12-23, branch `stage2-ki05-safe-scene-loading`): COMPLETE for headless validation gate.** `sceneLoader.load` now returns `SceneMapLoadResult` with `Success`/`MissingMap`/`UnreadableMap`/`InvalidMap`/`UnsupportedMapVersion`/`InvalidPath` statuses, diagnostics and format codes; expected failures map to explicit results without swallowing unexpected exceptions. `sceneLoader` uses `Loading`/`Talking`/`Battle`/`GameOver`/`Error`, clears partial state on failure, guards null player/dialogue paths, rejects `Player=false` playable activation, and returns to a fresh `Menu` from the error dialogue. 17 new headless tests (58 total with 29 unchanged characterization and 12 KI-03 tests) and Debug/Release Linux/Mono builds/content pass. The executable and production Menu rendering were not runtime-launched; Windows runtime remains unverified. See [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Roadmap 1.5 platform/path policy was still the owner decision at that gate; it was decided on 2026-12-26 and implemented in the next status entry. KI-06, KI-07, KI-08, KI-15 and SDK/.NET/MonoGame modernization remain unimplemented.
+
+**KI-04 / KI-13 / roadmap 1.5 — cross-platform platform boundary (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** Owner decision (2026-12-26): DesktopGL is the target on Windows, Linux and macOS, requiring portable paths and fallbacks for WMI, user32 and `Console.Beep`. Added `GamePaths.MapPath` and replaced runtime `maps\scenetest.ubm` literals; introduced `PlatformHostServices` with `ISystemInfoProvider`, `IKeyboardLedService`, `IDesktopFileService`, `IUserInfoProvider` and `IRetroAudioService`. Windows keeps contained WMI, user32 keyboard and `Console.Beep` adapters; Linux/macOS get deterministic fallback/no-op implementations. System-info discovery is bounded by a timeout and maps to a validated DTO plus intro formatter; desktop file names use portable APIs/base names; keyboard LEDs restore on dialogue disable/completion/scene clear; beep sheets are validated and worker failures contained. ClickOnce metadata was removed from `4thof4th.csproj` per the 0.1 decision. 14 new platform tests (72 total) and Linux/Mono Debug/Release builds pass; executable runtime, real Windows WMI/user32/beep behavior, macOS and human smoke tests remain unverified. WMI/`Console.Beep` replacement by roadmap 4.3/4.4 is still planned. See [testing.md](testing.md) and KI-02/KI-04/KI-13.
+
+**KI-06 / roadmap 1.2 — deterministic battle updates (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** `sceneLoader.UpdateBattle` now runs update, collision/expiry and reverse-removal phases; entity collections stay stable during detection, bullets are removed from their owning emitter, and surviving emitters/bullets update exactly once per tick. Added 7 deterministic battle tests covering last-bullet hits, cross-emitter off-screen ownership, emitter removal, adjacent removals, player-bullet removals and a 2,000-tick invariant stress run (79 total tests). Linux/Mono Debug/Release builds pass; the executable/windowed smoke path and emitter-geometry work remain unverified/out of scope. See [testing.md](testing.md) and KI-06.
+
+**KI-07 / roadmap 1.3 — bounds-safe dialogue parser (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** Added `DialogueParser` with `int` source positions, surrogate-pair-preserving text units and explicit `_us_name_` command tokens (including internal underscores). `Dialog` now uses separate segment/position/pending-output state, executes commands without mutating segment indices or source text, handles empty/command-only segments consistently, lets Enter skip using the supplied keyboard state, and treats unterminated commands as literal text. Auto-wrap no longer depends on display length; long segments, final-character wrapping and Unicode no longer index out of range. Dialogue tests expanded to 18 and full suite is 89 passing tests. See [dialogue.md](dialogue.md), [testing.md](testing.md) and KI-07.
+
+**KI-08 / roadmap 1.4 — transactional screen/resource lifecycle (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** `IGameState` is disposable; `GameStateManager` initializes/loads screens before committing them, leaves the current screen active and cleans up a failed replacement transactionally, calls `UnloadContent` then `Dispose` exactly once on remove/clear/change/exit, and `Startup.UnloadContent` now calls manager cleanup. `Menu` disposes its directly created textures, `Dialog` idempotently disposes its owned texture and releases keyboard control, and `sceneLoader` cleanup is wired through unload/dispose. Seven lifecycle tests cover transitions, failures, stack cleanup and owned texture disposal (89 total). See [testing.md](testing.md) and KI-08.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -23,6 +39,8 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 
 **Issues:** KI-01, KI-02  
 **Depends on:** Nothing.
+
+**Owner decision (2026-12-26):** the old 2017 signing setup was a packaging mistake; drop ClickOnce and ship per-OS archives. Version numbering is still open. Legacy ClickOnce/manifest-signing metadata was removed from `4thof4th.csproj` on 2026-12-28; automated per-OS archive packaging and version policy remain open (KI-02, roadmap 3.5).
 
 **Work**
 
@@ -57,13 +75,17 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 **Exit criteria**
 
 - A single documented command runs the automated tests and reports failures correctly.
+  - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
+  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-09 and KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser and KI-08 lifecycle work brings the suite to 89 tests.
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
 
 **Issues:** KI-03, KI-17.  
 **Depends on:** Can begin immediately; migration depends on 0.2.
+
+**Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices. The asset/license inventory and consolidated notices remain required release work (KI-17).
 
 **Work**
 
@@ -93,6 +115,8 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - Dispose streams deterministically and preserve diagnostic errors.
 - Implement the error dialogue’s promised return-to-menu behavior.
 
+**Stage 2 status (2026-12-23):** implemented on branch `stage2-ki05-safe-scene-loading`; see [scene-loading.md](scene-loading.md). Headless tests/builds pass; executable/Menu rendering and Windows runtime remain outstanding validation. Roadmap 1.5 was decided on 2026-12-26 and implemented on 2026-12-28 (see the Stage 2 progress entry above).
+
 **Validation gate**
 
 All cases listed under KI-05 pass; repeated failed loads neither crash nor lock files, and no invalid scene reaches Battle.
@@ -112,6 +136,8 @@ All cases listed under KI-05 pass; repeated failed loads neither crash nor lock 
 
 All KI-06 edge cases and a long deterministic battle stress test pass without index exceptions, skipped updates, or wrong-entity removal.
 
+**Stage 2 status (2026-12-28):** implemented with update/collision/removal phases, deferred reverse removals, correct emitter ownership and 7 new deterministic battle tests (79 total). See [testing.md](testing.md) and KI-06.
+
 ### 1.3 Replace dialogue index arithmetic with a tested parser
 
 **Issues:** KI-07.  
@@ -127,6 +153,8 @@ All KI-06 edge cases and a long deterministic battle stress test pass without in
 **Validation gate**
 
 The complete KI-07 test matrix passes, including malformed input, final-character wrapping, Unicode, long segments, and both existing maps.
+
+**Stage 2 status (2026-12-28):** implemented with `DialogueParser`, a stateful `Dialog` typewriter and 18 dialogue tests (89 total); grammar/completion rules are documented in [dialogue.md](dialogue.md). Headless tests and Linux/Mono builds pass; windowed dialogue smoke remains unverified.
 
 ### 1.4 Repair screen/resource lifecycle
 
@@ -144,6 +172,8 @@ The complete KI-07 test matrix passes, including malformed input, final-characte
 
 Lifecycle call counts and resource measurements remain correct across repeated transitions, forced content failures, and game exit.
 
+**Stage 2 status (2026-12-28):** implemented with disposable `IGameState`, transactional `GameStateManager` initialization/change, exactly-once Unload/Dispose cleanup, Startup cleanup wiring, owned texture disposal in `Menu`/`Dialog` and scene cleanup; 7 lifecycle tests pass (89 total). Headless call-count tests and Linux/Mono builds pass; live GPU-memory profiling and windowed exit validation remain unverified.
+
 ### 1.5 Decide and implement the supported-platform policy
 
 **Issues:** KI-04, KI-13.  
@@ -155,6 +185,10 @@ Choose one of:
 
 - **Windows legacy maintenance:** explicitly support a named Windows/runtime combination and provide controlled fallbacks for unavailable hardware information, audio, and devices.
 - **Cross-platform DesktopGL:** abstract OS services, use portable paths, and implement/test non-Windows fallbacks.
+
+**Owner decision (2026-12-26):** Cross-platform **DesktopGL** on **Windows, Linux and macOS**. This requires portable paths and safe fallbacks for WMI, user32, and `Console.Beep`.
+
+**Stage 2 status (2026-12-28):** implemented the platform boundary and portable map paths; 14 platform tests join the existing 58 (72 total), and Linux/Mono Debug/Release builds pass. Windows/macOS runtime and human smoke validation remain pending; containment adapters are temporary until roadmap 4.3/4.4.
 
 **Work after the decision**
 
@@ -182,6 +216,8 @@ The complete smoke suite and every enabled script command pass on every claimed 
 3. Convert the two known maps through a deliberate migration path and retain originals as test inputs.
 4. Document map versioning and compatibility policy before adding an external map picker.
 
+**Stage 2 status (2026-12-23):** items 1–4 implemented for v1; see [map-format.md](map-format.md). Items 1.1 and 1.5 have since been implemented (KI-05 on 2026-12-23; cross-platform path policy on 2026-12-28); external picker is still deliberately absent until editor/versioning work.
+
 **Validation gate**
 
 Migrated maps preserve scene behavior; malformed/wrong-version/oversized inputs are rejected safely; full content smoke tests pass. Once this gate is green, `BinaryFormatter` is no longer on any supported map-loading path.
@@ -201,6 +237,8 @@ Implement explicit phase-local timing/counting, restore or intentionally remove 
 
 **Issues:** KI-10.  
 **Depends on:** 0.2 collision tests; product decision on hitbox style.
+
+**Owner decision (2026-12-26):** use the most optimized approach, with a possible legacy demo toggle. Default collision should use **circle checks**; legacy mode keeps the original **per-pixel behavior, quirks included**. Implementation remains open for this roadmap item.
 
 Derive logical bounds from the same scale/flip transforms used for rendering, update bounds on display changes, and document intentional hitbox sizes. Validate transparent-edge collisions, emitter scale, both player orientations, fullscreen, and supported aspect ratios.
 

@@ -8,15 +8,27 @@ namespace _4thof4th.GameStates
 {
     class GameStateManager
     {
+        private sealed class ScreenEntry
+        {
+            public IGameState State;
+            public bool Unloaded;
+            public bool Disposed;
+
+            public ScreenEntry(IGameState state)
+            {
+                State = state;
+            }
+        }
 
         // Instance of the game state manager     
         private static GameStateManager instance;
 
         // Stack for the screens     
-        private Stack<IGameState> screens  = new  Stack<IGameState>();
+        private Stack<ScreenEntry> screens = new Stack<ScreenEntry>();
         private ContentManager content;
 
-        public static GameStateManager Instance{
+        public static GameStateManager Instance
+        {
             get
             {
                 if (instance == null)
@@ -27,40 +39,44 @@ namespace _4thof4th.GameStates
             }
         }
 
-        public void SetContent(ContentManager content){
+        public void SetContent(ContentManager content)
+        {
             this.content = content;
         }
-        public void AddScreen(GameState screen){
-            try
-            {
-                // Add the screen to the stack
-                screens.Push(screen);
-                // Initialize the screen
-                screens.Peek().Initialize();
-                // Call the LoadContent on the screen
-                if (content != null)
-                {
-                    screens.Peek().LoadContent(content);
-                }
-            }
-            catch (Exception){
-                throw;
-            }
+
+        public void AddScreen(IGameState screen)
+        {
+            if (screen == null) throw new ArgumentNullException("screen");
+            ScreenEntry entry = InitializeAndLoad(screen);
+            screens.Push(entry);
         }
 
+        private ScreenEntry InitializeAndLoad(IGameState screen)
+        {
+            ScreenEntry entry = new ScreenEntry(screen);
+            try
+            {
+                screen.Initialize();
+                if (content != null)
+                {
+                    screen.LoadContent(content);
+                }
+            }
+            catch
+            {
+                Cleanup(entry);
+                throw;
+            }
+            return entry;
+        }
 
         // Removes the top screen from the stack
-        public void RemoveScreen(){
+        public void RemoveScreen()
+        {
             if (screens.Count > 0)
             {
-                try
-                {
-                    var screen = screens.Peek();
-                    screens.Pop();
-                }
-                catch (Exception){
-                    throw;
-                }
+                ScreenEntry entry = screens.Pop();
+                Cleanup(entry);
             }
         }
 
@@ -69,43 +85,63 @@ namespace _4thof4th.GameStates
         {
             while (screens.Count > 0)
             {
-                screens.Pop();
+                ScreenEntry entry = screens.Pop();
+                Cleanup(entry);
             }
         }
-        public void ChangeScreen(GameState screen)
+
+        public void ChangeScreen(IGameState screen)
         {
+            if (screen == null) throw new ArgumentNullException("screen");
+            ScreenEntry entry = InitializeAndLoad(screen);
             try
             {
                 ClearScreens();
-                AddScreen(screen);
             }
-            catch (Exception){
+            catch
+            {
+                Cleanup(entry);
                 throw;
+            }
+            screens.Push(entry);
+        }
+
+        private void Cleanup(ScreenEntry entry)
+        {
+            if (entry == null) return;
+            try
+            {
+                if (!entry.Unloaded)
+                {
+                    entry.Unloaded = true;
+                    entry.State.UnloadContent();
+                }
+            }
+            finally
+            {
+                if (!entry.Disposed)
+                {
+                    entry.Disposed = true;
+                    entry.State.Dispose();
+                }
             }
         }
 
-        // Updates the top screen. 
-        public void Update(GameTime gameTime){
-            try{if (screens.Count > 0)screens.Peek().Update(gameTime);}
-            catch (Exception){
-                throw;
-            }
+        // Updates the top screen.
+        public void Update(GameTime gameTime)
+        {
+            if (screens.Count > 0) screens.Peek().State.Update(gameTime);
         }
 
         // Renders the top screen.
-        public void Draw(SpriteBatch spriteBatch){
-            try{
-                if (screens.Count > 0)screens.Peek().Draw(spriteBatch);
-            }
-            catch (Exception){
-                throw;
-            }
+        public void Draw(SpriteBatch spriteBatch)
+        {
+            if (screens.Count > 0) screens.Peek().State.Draw(spriteBatch);
         }
+
         public void UnloadContent()
         {
-            foreach (GameState state in screens){
-                state.UnloadContent();
-            }
+            ClearScreens();
         }
     }
 }

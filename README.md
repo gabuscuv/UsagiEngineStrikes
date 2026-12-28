@@ -225,6 +225,8 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `dependencies.md` — original dependencies and candidate replacements.
 - `known-issues.md` — known defects, unfinished features, and technical risks.
 - `roadmap.md` — planned modernisation phases and priorities.
+- `dialogue.md` — dialogue/script grammar and completion rules.
+- `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---
 

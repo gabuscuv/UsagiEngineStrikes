@@ -1,0 +1,127 @@
+# Characterization and Binary Map Tests (Stage 2)
+
+**Date:** 2026-12-23 (updated 2026-12-28)
+**Branches:** `stage2-characterization-tests` (Step 1), `stage2-ki03-binary-map` (KI-03), `stage2-ki05-safe-scene-loading` (KI-05 and subsequent work)
+**Scope:** Step 1 characterization tests for map data, dialogue and collision behaviour plus later tests for KI-03 binary maps, KI-05 scene loading/error recovery, KI-04/KI-13 platform boundaries, KI-06 deterministic battle updates, KI-07 dialogue parser and KI-08 screen/resource lifecycle. KI-03 replaced runtime `BinaryFormatter` loading with `.ubm`; KI-05 added explicit results/states; KI-04/KI-13 added provider/fallback boundaries; KI-06 split battle updates into stable phases; KI-07 replaced dialogue index arithmetic with a bounds-safe parser; KI-08 made screen transitions transactional with exactly-once disposal. Other Stage 2 steps (for example modern framework migration) were not implemented.
+
+## 1. Purpose
+
+These tests began as characterization tests capturing legacy behaviour before fixes. Defects already addressed in Stage 2 (KI-03, KI-05, KI-06, KI-07, KI-08 and KI-04/KI-13 boundaries) now have regression tests for the corrected contracts; remaining defects such as KI-10 collision geometry still have tests asserting current quirks until their roadmap item is implemented.
+
+## 2. Test architecture
+
+The test project is `tests/CharacterizationTests/CharacterizationTests.csproj`:
+
+- **Legacy .NET Framework 4.5 console runner**, dependency-free, with a small custom assertion/runner implementation (`TestFramework.cs`, `Program.cs`). No NuGet packages or new libraries were added.
+- **Runs on this host with Mono 6.8** (`xbuild` + `mono`). It does not require a GPU, display server, audio device, WMI, `user32.dll` or network access.
+- **Map tests reference `ClassLibrary1/Structures.csproj` directly**, so the legacy `scene` DTO/`BinaryFormatter` fixture compatibility is exercised against the preserved `.wiml` files, and the new `SceneMapReader`/`SceneMapWriter` v1 format is exercised against the migrated `.ubm` files and malformed raw payloads.
+- **Dialogue, collision, scene-loading, lifecycle and platform-logic tests link the actual production source files** (`4thof4th/1_Class/5_Dialog.cs`, `4thof4th/1_Class/DialogueParser.cs`, `4thof4th/1_Class/4_sceneLoader.cs`, `4thof4th/4_GameStates/*`, `4thof4th/6_Utils/utils.cs`, `4thof4th/6_Utils/GamePaths.cs`, `4thof4th/5_OtherEngines/HostServices.cs`, `4thof4th/2_CharacterStructure/{character,Player,Enemy}.cs`, `4thof4th/3_BulletStructure/{BulletGeneric,PlayerBullet,BulletEmisor}.cs`) into the test assembly. Windows-only WMI/user32 implementations are not linked into the Linux test assembly. Production `Menu` is represented by `TestMenuStub` in headless tests; its new texture-disposal code is compiled in the game build but not exercised through the stub.
+- **`MonoGameShim.cs`** is a test-only compatibility shim implementing only the MonoGame value types, content-loading test hooks, and no-op graphics/input members referenced by those files. It is not loaded by the game and is not a replacement for MonoGame.
+- **`TestMenuStub.cs`** supplies a headless `_4thof4th.Class.Menu` stand-in to verify that error recovery constructs, initializes and loads a menu screen through `GameStateManager`; the production `Menu` rendering/content is unchanged and not runtime-tested.
+- **`TestDoubles.cs`** replaces the host-side `NEIO` and `NeoRetroAudioEngine` classes used by `Dialog`, recording/returning deterministic values (including keyboard-LED restore requests) instead of touching user32, files, environment variables or `Console.Beep`. Platform logic is separately exercised through portable production classes/fakes in `PlatformTests.cs`; actual Windows/macOS host calls remain unexecuted.
+- Tests read the original repository map fixtures in place (`4thof4th/maps/scenetest.wiml`, `scenetest2.wiml`) and the new migrated binary maps (`scenetest.ubm`, `scenetest2.ubm`); originals are untouched and both sets are preserved.
+
+## 3. Running the tests
+
+From the repository root on Linux with Mono:
+
+```sh
+./tests/run-tests.sh
+```
+
+Equivalent explicit commands:
+
+```sh
+xbuild tests/CharacterizationTests/CharacterizationTests.csproj /nologo /verbosity:minimal
+mono tests/CharacterizationTests/bin/Debug/CharacterizationTests.exe
+```
+
+An optional substring argument filters test names, e.g. `./tests/run-tests.sh Dialogue_auto_wrap`. The process exits non-zero if any test fails. On Windows, MSBuild can build the same legacy `.csproj` and run the resulting `.exe`; this has **not** been executed on Windows in this step.
+
+## 4. Characterized behaviour
+
+### Map data (7 tests)
+
+- Both `.wiml` fixtures deserialize with `BinaryFormatter` into `Structures.scene`; all ten private fields/properties and values are asserted, including exact dialogue text, null `enemylist` in both maps, `Enemy=true` with null list in `scenetest2` (KI-14), and nine semicolon-separated dialogue segments with `_us_kbr_en_` / `_us_beep2_` in `scenetest`.
+- Private field names/types and `[Serializable]` metadata are asserted; payloads identify `Structures, Version=1.0.0.0` and type `scene` (KI-03 migration sensitivity).
+- Constructor/property mapping to private fields (including `FX1` → `FX` and `Pcm_bgm`) and a full `BinaryFormatter` round-trip with a populated `ArrayList` are covered.
+- Malformed inputs (empty, truncated, garbage) raise `SerializationException`; an unexpected serializable root (a `string`) deserializes without type enforcement and only becomes `null` through the loader's `as scene` cast (relevant to KI-03/KI-05).
+
+### Dialogue parsing (18 tests, KI-07)
+
+- Constructor splits on `;`, accepts empty/trailing segments, and throws `NullReferenceException` on `null` text before allocating its texture.
+- Typewriter timing preserves the initial-delay update and one visible unit per timed update; `Z` advances completed segments and clears the screen, is ignored while incomplete, and repeated `Z`/`Enter` after completion is safe. `Enter` skips immediately using the supplied `KeyboardState` (static `Keyboard.Current` is ignored).
+- Empty, trailing and command-only segments wait for `Z` consistently.
+- Auto-wrap keeps the legacy 20-unit/next-space newline rule but tracks source position independently: the final source character is still typed after the inserted newline, and reaching the wrap threshold at the final character no longer indexes past the end.
+- Long text (300 characters) types completely without the former >=256-character byte-position wrap; Unicode text preserves surrogate pairs (`ñ😀x` typed as 3 visible units); ordinary underscores are literal text.
+- Script commands execute when reached without mutating segment indices or source text: `_us_kbr_en`/`_us_kbr_dis` set the flag; `_us_get_user` and `_us_get_files` return stub values (`get_files` requests 5 entries and joins with trailing commas); `_us_beep`/`_us_beep2` request the stored note sheets (`32/32` and two `80/1000` rows).
+- Well-formed unknown commands (including internal underscores like `_us_foo_bar_`) are stripped and wait for `Z`; unterminated `_us_foo_bar` / `_us_foo` are literal text; inline `_us_beep_` executes when the typewriter reaches it.
+- Both repository map texts complete under `Z` progression and run embedded commands (`scenetest` enables `kbr` and triggers one `_us_beep2` sheet; `scenetest2` triggers none); `Enter` skips either map without running commands.
+- Side effects of `NEIO`/`NeoRetroAudioEngine` remain stubbed; grammar and completion rules are documented in [dialogue.md](dialogue.md).
+
+### Collision behaviour (7 tests)
+
+- `utils.IntersectPixels`: requires both alpha values non-zero at the same overlapping pixel; touching edges do not intersect; 1-pixel overlap and negative coordinates work; zero-area/non-overlapping rectangles return false; any non-zero alpha (including 1) counts as opaque.
+- `utils.Isoutofscreen`: strict thresholds (`X > Width + 50`, `X < -400`, `Y > Height + 50`, `Y < -400`), with equality still on-screen; only `mainFrame.Width/Height` are used and the frame's `X/Y` origin is ignored (KI-10).
+- `utils.charactervsbullets`: casts float positions to `int` (truncating toward zero, including negative fractions) and builds rectangles from the full sprite `Width/Height` at the entity position.
+- Scaling and `SpriteEffects.FlipHorizontally` are ignored by collision data: a `0.15`-scaled, horizontally flipped `character` still collides using raw unscaled/unflipped texture pixels (KI-10).
+- `BulletGeneric` ignores its constructor position argument and starts at `(0,0)`; `PlayerBullet` assigns the position and `Update()` moves it up by 9 pixels (KI-12).
+- Enemy has no implemented collision/update behavior, and the emitter class was not linked because it requires content loading; its scale mismatch roots in the same `character` bounds behavior covered above (KI-10/KI-14).
+
+### Binary map format and migration (12 tests, KI-03)
+
+- Both migrated `.ubm` files (`scenetest.ubm`, `scenetest2.ubm`) load through `SceneMapReader` with the same scene values as their preserved `.wiml` originals, including audio flags, paths and text; `SynthClipPath` is empty for legacy maps and original `.wiml`/`.json` fixtures remain present.
+- Documented v1 raw layout reading and deterministic writer round-trip cover all fields, populated `enemylist`, null versus empty list, Unicode/newline text, distinct `beep_path` and explicit `synth_path`, and header magic/version/little-endian payload length.
+- Malformed input tests reject empty/short headers, bad magic, truncated data, trailing bytes, trailing payload data, declared payload length mismatches and unsupported versions (`0`, `2`, `65535`) with specific `SceneMapErrorCode` values.
+- Oversize tests reject files/streams over 1 MiB, declared payload over the limit, oversized declared path/text lengths, oversized collection counts and oversized collection items.
+- Validation tests reject invalid boolean bytes, traversal/absolute/drive/empty-segment/control paths, missing audio paths when flags are enabled, invalid UTF-8 text and NUL text; writer rejects invalid/null fields and non-string `enemylist` entries.
+- Full count after KI-03: **41 tests** = 29 original characterization tests unchanged + 12 binary map tests.
+
+### Scene loading and error recovery (17 tests, KI-05)
+
+- **`SceneMapLoadingTests` (7):** `SceneMapLoader.LoadFile` results for missing files/directories (`MissingMap`), unreadable directory path (`UnreadableMap`), malformed/truncated/semantic-invalid files (`InvalidMap` with format codes), wrong version (`UnsupportedMapVersion`), null/empty/whitespace path (`InvalidPath`), valid repository maps, and a valid map with empty optional values. Temp fixtures are isolated and failed files can be deleted immediately.
+- **`SceneLoaderTests` (10):** actual `sceneLoader` with headless MonoGame shim/content/boundary doubles: both repository maps initialize in `Talking` with player/dialogue/background/two emitters; `load` returns explicit results and clears failed scene state; empty optional values initialize/transition safely; `Loading` update is safe before load; missing map enters `Error`, clears partial state, and returns to an initialized/loaded Menu stub via Z; repeated failures then valid map load; missing background `ContentLoadException` enters error/recovery; unexpected `InvalidOperationException` propagates; `Player=false` is rejected safely with recovery; null dialogue state during `Update` does not crash.
+- Full count at KI-05: **58 tests total** = 29 original characterization tests unchanged + 12 KI-03 binary tests + 17 KI-05 tests.
+- See [scene-loading.md](scene-loading.md) for the result contract, states, failure table and recovery details.
+
+### Platform boundary and portable paths (14 tests, KI-04/KI-13)
+
+- **Portable map paths:** `GamePaths.MapPath` uses `Path.Combine("maps", fileName)` and rejects empty/rooted/separator-containing names.
+- **System-info DTO/parser/formatter:** missing/whitespace/null values normalise to `Unknown`/zero, numeric parsing is invariant/non-negative, and the intro formatter preserves the legacy BIOS/CPU/memory strings and clock arithmetic.
+- **Provider boundary:** the non-Windows fallback provider returns safe defaults; `SystemInfoLoader` returns fast results, times out slow providers, and falls back with diagnostics when a provider throws or returns null.
+- **Desktop file service:** handles empty/missing/invalid directories, non-positive counts, fewer files than requested, Unicode names and preserves first characters by returning base names via portable APIs.
+- **Audio boundary:** `NoteSheetValidator`/`LegacyConsoleBeepAudioService` reject malformed sheets, contain worker exceptions without aborting, copy note data, and report unsupported/silent fallback behavior.
+- **Keyboard/consent policy:** non-Windows keyboard service is a safe no-op; `Dialog` requests restoration when `_us_kbr_dis`/Enter/completion/Dispose ends active keyboard control.
+- Full count at platform boundary: **72 tests total** = 58 prior tests + 14 platform tests.
+
+### Battle update and removal (7 tests, KI-06)
+
+- `BattleUpdate_last_bullet_hit_removes_bullet_and_decrements_life`: hitting/removing the only bullet no longer indexes past the shrunk list.
+- `BattleUpdate_offscreen_bullet_removes_from_owning_emitter`: off-screen removal from the second emitter leaves the first emitter's bullet untouched.
+- `BattleUpdate_surviving_emitters_update_even_after_earlier_removal`: an off-screen emitter removed at index 0 does not skip the surviving emitter's spawn/update.
+- `BattleUpdate_enemy_bullets_update_exactly_once_per_tick`: position/time accumulation confirms one update per tick (preserving KI-12's radian/degree quirk).
+- `BattleUpdate_multiple_hit_and_offscreen_bullets_remove_without_skipping`: adjacent bullets hitting the player are each processed once and removed without skipping.
+- `BattleUpdate_player_bullets_remove_only_hit_emitters_and_all_offscreen_bullets`: player bullets destroy the correct emitters, survive collisions as before, and all off-screen player bullets are removed in one tick.
+- `BattleUpdate_stress_preserves_collection_invariants`: 2,000 deterministic ticks with held fire verify bounded, duplicate-free collections, survival of `Battle` state and at least one emitter destroyed.
+- Full count at KI-06: **79 tests total** = 72 prior tests + 7 KI-06 tests.
+
+### Screen/resource lifecycle (7 tests, KI-08)
+
+- Add/remove screen calls Initialize and LoadContent once, then UnloadContent and Dispose once on removal; repeated removal is safe.
+- ChangeScreen initializes/loads the replacement before cleanup, then cleans the old screen once; update/draw go only to the replacement.
+- Failed LoadContent during ChangeScreen leaves the previous screen active/unreleased, cleans the failed screen's partial resources, and later replacement still works.
+- Failed AddScreen during LoadContent or Initialize leaves the existing stack unchanged and cleans the failed screen once.
+- UnloadContent cleans the entire stack exactly once and subsequent cleanup/update/draw/remove is safe.
+- `Dialog.Dispose` disposes its owned texture, releases keyboard LED control once, and is idempotent.
+- Removing a `sceneLoader` invokes its UnloadContent/Dispose path: its Dialog texture is disposed and player/dialogue/emitter references are cleared.
+- Full count: **89 tests total** = 79 prior tests + 3 expanded dialogue tests + 7 lifecycle tests.
+
+## 5. Limitations and unverified areas
+
+- Tests were executed only with **Mono 6.8 on Linux** (Ubuntu 24.04); Windows/.NET Framework test execution and real MonoGame integration were **not** verified. Linux-only testing does not establish Windows compatibility.
+- After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 10 content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and the runtime map `maps/scenetest.ubm`; the legacy `.wiml` is fixture-only and not copied by the project, and legacy ClickOnce artifacts are no longer generated after their 2026-12-28 removal. This remains a Linux/Mono build; the executable was not launched and Windows/macOS execution was not verified. `4thof4th.sln` itself was not modified, and the test project is standalone.
+- `MonoGameShim` implements minimal semantics only. Tests cover pure logic and value-type geometry, not rendering, content pipeline, graphics-device behavior or real input/audio devices.
+- Platform boundary logic and non-Windows fallbacks are tested on Linux/Mono; the actual Windows WMI/user32/`Console.Beep` adapters and macOS runtime were not executed. `Dialog` keyboard restoration is verified through the test double, not live OS LED state (KI-04, KI-13).
+- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser and KI-08 lifecycle call counts are covered headlessly (including a Menu test stub and shim Texture2D disposal flag). Production Menu rendering/content-failure paths, real GPU texture disposal, live GPU-memory profiling, executable runtime, windowed dialogue/battle and exit smoke tests were not launched. Emitter rendering/spawning geometry, intro state machine (KI-09), collision/viewport geometry (KI-10), player input (KI-11), projectile behavior (KI-12) and dormant gradient branches (KI-18) remain open.
+- Map tests validate the two trusted repository fixtures and KI-03 reader/writer rules; no external map picker exists. Roadmap 1.5 now uses `GamePaths.MapPath`/`Path.Combine("maps", "scenetest.ubm")`; Linux/Mono builds produce the runtime map, but executable loading on Linux/macOS/Windows was not smoke-tested. Legacy `BinaryFormatter` fixture tests are not a runtime loading path. KI-05/platform/lifecycle tests do not verify the human Windows/desktop smoke path.
+- `Dialog` and related classes are internal with private fields; tests inspect private state via reflection where needed, which is intentional for characterization but couples tests to current field names.
