@@ -68,8 +68,8 @@ Headless tests link the actual `sceneLoader`, `GameState`, `GameStateManager`, `
 
 ## 5. Validation and limitations
 
-- **Tests:** 58 passed at the KI-05 gate (now 72 with the 14 platform-boundary tests), 0 failed on Linux Mono 6.8.
+- **Tests:** 58 passed at the KI-05 gate (now 89 with later platform-boundary, KI-06 battle-update, KI-07 dialogue-parser and KI-08 lifecycle tests), 0 failed on Linux Mono 6.8.
 - **Builds:** `Debug|Any CPU` and `Release|Any CPU` succeed with 0 errors and existing warnings only; content pipeline produces 10/10 `.xnb` assets; output includes `maps/scenetest.ubm`.
 - **Not verified:** the executable has not been launched; actual error-dialogue rendering/keyboard recovery with the production Menu, Windows/macOS runtime compatibility, and real MonoGame content-failure paths remain human/runtime validation items.
-- **Platform path policy (updated 2026-12-28):** the 2026-12-26 owner decision selected cross-platform DesktopGL; runtime map entry points now use `GamePaths.MapPath`/`Path.Combine` and OS/audio boundaries were added (KI-04/KI-13). The error-dialogue loading/result logic remains unchanged. KI-06, KI-07, KI-08, KI-15 and modernization remain out of scope.
-- **KI-07 boundary:** `Dialog`'s existing parser/wrap/input behavior (including Z/Enter completion) was not redesigned; error dialogue completion uses the existing dialogue behavior.
+- **Platform path policy (updated 2026-12-28):** the 2026-12-26 owner decision selected cross-platform DesktopGL; runtime map entry points now use `GamePaths.MapPath`/`Path.Combine` and OS/audio boundaries were added (KI-04/KI-13). Battle updates (KI-06), dialogue parsing (KI-07) and screen lifecycle cleanup (KI-08) have since been addressed; see [testing.md](testing.md) and [dialogue.md](dialogue.md). The error-dialogue loading/result logic remains unchanged; KI-15 and modernization remain out of scope.
+- **KI-07 boundary:** `Dialog` was subsequently rebuilt around the bounds-safe `DialogueParser` (KI-07, 2026-12-28); error dialogue completion still uses the same dialogue completion contract (Z advances completed segments, Enter skips immediately), now with explicit segment/position state and supplied-keyboard input.

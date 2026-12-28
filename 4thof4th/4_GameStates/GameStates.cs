@@ -23,5 +23,6 @@ namespace _4thof4th.GameStates
         public abstract void UnloadContent();
         public abstract void Update(GameTime gameTime);
         public abstract void Draw(SpriteBatch spriteBatch);
+        public virtual void Dispose() { }
     }
 }

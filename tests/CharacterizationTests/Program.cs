@@ -15,6 +15,8 @@ namespace CharacterizationTests
             DialogueTests.Register(tests);
             CollisionTests.Register(tests);
             PlatformTests.Register(tests);
+            BattleUpdateTests.Register(tests);
+            LifecycleTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

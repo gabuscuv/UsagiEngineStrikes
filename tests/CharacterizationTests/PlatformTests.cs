@@ -311,12 +311,11 @@ namespace CharacterizationTests
             disposed.Dispose();
             Assert.Equal(2, NEIO.KeyboardLedRestoreCount);
 
-            Keyboard.Current = new KeyboardState(Keys.Enter);
             Dialog skipped = new Dialog(new GraphicsDevice(), "");
             skipped.usagiscript("_us_kbr_en");
-            Assert.True(skipped.Update(new GameTime(TimeSpan.FromSeconds(1)), new KeyboardState()));
+            Assert.True(skipped.Update(
+                new GameTime(TimeSpan.FromSeconds(1)), new KeyboardState(Keys.Enter)));
             Assert.Equal(3, NEIO.KeyboardLedRestoreCount);
-            Keyboard.Current = new KeyboardState();
         }
     }
 }

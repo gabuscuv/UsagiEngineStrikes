@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace _4thof4th.GameStates
 {
-    interface IGameState
+    interface IGameState : System.IDisposable
     {
         void Initialize();
 

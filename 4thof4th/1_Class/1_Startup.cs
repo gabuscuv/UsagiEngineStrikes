@@ -47,7 +47,7 @@ namespace _4thof4th
         /// </summary>
         protected override void UnloadContent()
         {
-            // TODO: Unload any non ContentManager content here
+            GameStateManager.Instance.UnloadContent();
         }
 
         protected override void Update(GameTime gameTime)

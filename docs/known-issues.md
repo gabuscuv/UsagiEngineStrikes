@@ -20,9 +20,9 @@
 | KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Resolved on runtime path in Stage 2: validated `.ubm` v1 reader; legacy `.wiml` fixtures remain fixture-only, external picker absent |
 | KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Owner decision 2026-12-26: cross-platform DesktopGL (Windows/Linux/macOS); Stage 2 path/OS boundary implemented 2026-12-28; OS runtime matrix unverified |
 | KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Resolved in Stage 2 headless validation: explicit result/states, stream disposal, error-dialogue menu recovery; runtime/Menu rendering and Windows unverified |
-| KI-06 | Battle updates mutate lists while continuing to index them | High | Confirmed |
-| KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Confirmed unsafe paths; current-map runtime unverified |
-| KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Confirmed |
+| KI-06 | Battle updates mutate lists while continuing to index them | High | Resolved in Stage 2 headless validation: phased updates, deferred removals, correct emitter ownership; 79 tests pass; runtime smoke unverified |
+| KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Resolved in Stage 2 headless validation: bounds-safe int tokenizer/parser, explicit states, 18 dialogue tests (89 total); windowed smoke unverified |
+| KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Resolved in Stage 2 headless validation: transactional manager, disposable states, owned texture cleanup, 7 lifecycle tests; live profiling unverified |
 | KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Confirmed statically |
 | KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed; owner decision 2026-12-26: circle checks by default with legacy per-pixel compatibility toggle; implementation open |
 | KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
@@ -228,7 +228,7 @@ Test all of the following without a null-reference exception or locked file:
 
 **Severity:** High: ordinary collision/off-screen events can crash or corrupt battle behavior.
 
-**Status:** Confirmed unsafe list operations. Exact first crash timing depends on gameplay and list ordering.
+**Status:** Confirmed unsafe list operations. Exact first crash timing depends on gameplay and list ordering. **Resolved for headless runtime paths in Stage 2 (2026-12-28):** `sceneLoader.UpdateBattle` separates update, collision/expiry and removal phases, defers removals until collections are stable, removes bullets from the owning emitter and applies removals from the end. Seven deterministic tests cover last-bullet hits, multi-emitter off-screen ownership, emitter removal before surviving updates, exactly-once bullet updates, adjacent hit removals, player-bullet/offscreen removals and a 2,000-tick invariant stress run (79 total passing tests); Linux/Mono Debug/Release builds pass. Executable/windowed battle smoke validation remains pending; unrelated projectile/geometry issues (KI-10, KI-11, KI-12) remain open.
 
 **Suggested investigation or fix**
 
@@ -261,7 +261,7 @@ Separate update, collision detection, and removal. Collect entities to remove an
 
 **Severity:** High for map-driven dialogue robustness.
 
-**Status:** Confirmed unsafe paths in source. No full graphical dialogue run was performed, so no claim is made that a particular shipping map crashes at a particular frame.
+**Status:** Confirmed unsafe paths in source. No full graphical dialogue run was performed at audit time. **Resolved for headless runtime paths in Stage 2 (2026-12-28):** added `DialogueParser` with `int` positions, surrogate-pair-safe text units and explicit `_us_name_` tokens; `Dialog` uses separate segment/position/pending-output state, commands no longer mutate segment indices or source text, Enter uses the supplied keyboard state, empty/command-only segments consistently wait for `Z`, and unterminated commands are literal text. The expanded 18-test dialogue matrix covers both repository scripts, Unicode, >255-character text, final-character wrapping, malformed/unknown/inline/adjacent commands and repeated input (89 total tests pass with lifecycle tests); Linux/Mono Debug/Release builds pass. Windowed dialogue smoke validation remains pending. See [dialogue.md](dialogue.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -297,7 +297,7 @@ Create table-driven tests for:
 
 **Severity:** Medium: repeated transitions can retain resources and failed transitions can leave inconsistent state.
 
-**Status:** Confirmed lifecycle gap. Actual GPU-memory growth requires profiling with a working build.
+**Status:** Confirmed lifecycle gap. Actual GPU-memory growth requires profiling with a working build. **Resolved for headless runtime paths in Stage 2 (2026-12-28):** `IGameState` is disposable; `GameStateManager` initializes/loads before committing, preserves the active screen when a replacement fails and cleans the failed state, invokes `UnloadContent` then `Dispose` exactly once for remove/clear/change/exit, and `Startup.UnloadContent` calls manager cleanup. `Menu` disposes its directly created rectangle textures, `Dialog` idempotently disposes its owned texture and releases keyboard restoration, and `sceneLoader` cleanup runs through unload/dispose. Seven lifecycle tests cover add/remove/change, failed initialize/load, stack cleanup, owned texture disposal and scene cleanup (89 total tests pass); Linux/Mono Debug/Release builds pass. Live GPU-resource/memory measurement and windowed exit smoke remain unverified.
 
 **Suggested investigation or fix**
 

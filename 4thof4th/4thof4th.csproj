@@ -43,6 +43,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="1_Class\5_Dialog.cs" />
+    <Compile Include="1_Class\DialogueParser.cs" />
     <Compile Include="2_CharacterStructure\character.cs" />
     <Compile Include="2_CharacterStructure\Enemy.cs" />
     <Compile Include="1_Class\3_Intro.cs" />

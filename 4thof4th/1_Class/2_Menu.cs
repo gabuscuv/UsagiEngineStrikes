@@ -116,8 +116,18 @@ namespace _4thof4th.Class
         }
 
         public override void UnloadContent(){
-            
+            ReleaseOwnedTextures();
 		}
+
+        public override void Dispose(){
+            ReleaseOwnedTextures();
+            base.Dispose();
+        }
+
+        private void ReleaseOwnedTextures(){
+            if (rect != null) { rect.Dispose(); rect = null; }
+            if (bottom != null) { bottom.Dispose(); bottom = null; }
+        }
 
         public override void Update(GameTime gameTime){
             spinstar(gameTime);

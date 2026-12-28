@@ -4,7 +4,7 @@
 **Audited revision:** `5b08a95010d2987a887b70c9cd0ba0854ba19525` (`main`, tag `0.1.0-alpha`)  
 **Latest repository commit:** 2017-06-09  
 **Scope:** Static source/configuration review, asset and map inspection, and build attempts. No game runtime test was possible because the legacy MonoGame build prerequisites are absent on the audit host.  
-**Stage 2 update (2026-12-23):** KI-03 runtime map loading now uses the versioned data-only `.ubm` binary format via `Structures.SceneMapReader`/`SceneMapLoader`; no supported runtime path uses `BinaryFormatter`. KI-05 replaced `sceneLoader.load`'s boolean contract with `SceneMapLoadResult`, added explicit `Loading`/`Talking`/`Battle`/`GameOver`/`Error` states, and implemented error-dialogue return-to-menu recovery. See [map-format.md](map-format.md), [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Original `.wiml` files and Stage 1 JSON exports remain fixtures. **Stage 2 update (2026-12-28):** an owner decision selected cross-platform DesktopGL on Windows, Linux and macOS; runtime map paths now use `GamePaths.MapPath`, OS/audio integrations sit behind `PlatformHostServices` interfaces with Windows/fallback implementations, ClickOnce metadata was removed, and the test suite has 72 passing tests. See KI-02, KI-04, KI-13 and [testing.md](testing.md).
+**Stage 2 update (2026-12-23):** KI-03 runtime map loading now uses the versioned data-only `.ubm` binary format via `Structures.SceneMapReader`/`SceneMapLoader`; no supported runtime path uses `BinaryFormatter`. KI-05 replaced `sceneLoader.load`'s boolean contract with `SceneMapLoadResult`, added explicit `Loading`/`Talking`/`Battle`/`GameOver`/`Error` states, and implemented error-dialogue return-to-menu recovery. See [map-format.md](map-format.md), [scene-loading.md](scene-loading.md) and [testing.md](testing.md). Original `.wiml` files and Stage 1 JSON exports remain fixtures. **Stage 2 update (2026-12-28):** an owner decision selected cross-platform DesktopGL on Windows, Linux and macOS; runtime map paths now use `GamePaths.MapPath`, OS/audio integrations sit behind `PlatformHostServices` interfaces with Windows/fallback implementations, ClickOnce metadata was removed, battle updates use deterministic phased removals (KI-06), dialogue uses a bounds-safe parser (KI-07), screen transitions have transactional disposal (KI-08), and the test suite has 89 passing tests. See KI-02, KI-04, KI-06, KI-07, KI-08, KI-13, [dialogue.md](dialogue.md) and [testing.md](testing.md).
 
 ## 1. Purpose and current state
 
@@ -90,8 +90,8 @@ The menu’s “Loading” display is therefore not an asynchronous loading syst
 - **Menu:** keyboard-driven (`Z` accept, `X` back, arrows navigate). New Game and Load Map both ultimately load the same map; New Game first runs the intro.
 - **Intro:** a phase enum drives a simulated firmware/boot sequence. During initialization it requests system information through `NEIO`/`ISystemInfoProvider` with a bounded timeout and formats the validated DTO; it then starts beep threads through `IRetroAudioService` and transitions to the scene. Non-Windows hosts use deterministic fallback values.
 - **Scene loader:** initializes in `Loading`, then on successful map/content initialization enters `Talking` (when a dialogue exists) or `Battle`; dialogue completion changes to `Battle`. Missing/unreadable/invalid maps, content-load failures, or `Player=false` enter `Error`; the error dialogue updates independently and its completion returns to a fresh `Menu`. `GameOver` displays a blank black screen and resets player life when `Z` is pressed. Loading/error states do not advance gameplay; `Update` guards null player/dialogue cases. See [scene-loading.md](scene-loading.md).
-- **Dialogue:** semicolon-delimited segments are appended one character at a time. Embedded commands can toggle keyboard LEDs, obtain user/file information, and beep.
-- **Battle:** all entity updates and collision handling are synchronous. Bullets and emitters are stored in mutable lists; drawing uses one `SpriteBatch` per state.
+- **Dialogue:** semicolon-delimited segments type one Unicode text unit at a time through `DialogueParser`/`Dialog` state. Inline `_us_..._` commands can toggle keyboard LEDs, obtain user/file information and beep; they execute when reached without mutating segment state. `Z` advances completed segments; `Enter` skips the dialogue immediately using the supplied keyboard state. See [dialogue.md](dialogue.md).
+- **Battle:** all entity updates and collision handling are synchronous. `sceneLoader.UpdateBattle` separates updates, collision/expiry detection and reverse collection removal; bullets and emitters remain mutable lists but are not mutated during indexing; drawing uses one `SpriteBatch` per state.
 
 ## 4. Module responsibilities and coupling
 
@@ -101,7 +101,7 @@ The menu’s “Loading” display is therefore not an asynchronous loading syst
 - `GameStates.cs` supplies shared graphics references and captures `mainFrame` once from the viewport.
 - `GameStateManager.cs` owns states and content initialization.
 
-The singleton and direct `GameStateManager.Instance` calls make transitions easy to locate but tightly couple states to global process state. Cleanup is not integrated into transitions; see **KI-08**.
+The singleton and direct `GameStateManager.Instance` calls make transitions easy to locate but tightly couple states to global process state. `IGameState` now extends `IDisposable`; `GameStateManager` initializes/loads a screen before committing it, keeps the current screen active if a replacement fails, and calls `UnloadContent` then `Dispose` exactly once during remove/clear/change/exit (KI-08). `Startup.UnloadContent` delegates manager cleanup.
 
 ### Characters and projectiles
 
@@ -141,7 +141,7 @@ There are no HTTP clients, cloud services, databases, telemetry SDKs, or other n
 
 `Content/FX/VHS.fx` contains a GPL-licensed CRT shader and is included as a project content item, but it is not listed in `Content.mgcb` and no current C# code loads the effect. It should be treated as dormant content, not an active rendering stage.
 
-Procedural menu/dialog textures are created directly on the graphics device. They are not tracked by a separate resource owner.
+Procedural menu/dialog textures are created directly on the graphics device and are explicitly owned: `Menu` disposes its rectangle textures in `UnloadContent`/`Dispose`, and `Dialog` idempotently disposes its texture in `Dispose`; `sceneLoader` clears/disposes its active dialogue on cleanup. Assets loaded through `ContentManager` remain owned by that content manager rather than individual states.
 
 ## 5. Threading, lifetime, and state ownership
 
@@ -149,7 +149,7 @@ Procedural menu/dialog textures are created directly on the graphics device. The
 - Each beep request creates a new background `Thread` inside the temporary `IRetroAudioService` adapter; failures are contained, but queued lifetime/cancellation/mixing remains roadmap 4.4 work.
 - `GameStateManager` and `Startup.exit` are static mutable state.
 - The state manager holds screen instances until replacement; replacement pops them without calling `UnloadContent`.
-- `SceneMapReader.ReadFile` owns its file stream with `using` and caps input size; failed map parses do not retain the stream or construct partial scene objects. `SceneMapLoader` maps expected filesystem/format exceptions to `SceneMapLoadResult` without swallowing unexpected exceptions. `sceneLoader` clears active scene references on failure/error and returns to `Menu` from the error dialogue (KI-05); screen lifecycle cleanup outside this recovery remains KI-08.
+- `SceneMapReader.ReadFile` owns its file stream with `using` and caps input size; failed map parses do not retain the stream or construct partial scene objects. `SceneMapLoader` maps expected filesystem/format exceptions to `SceneMapLoadResult` without swallowing unexpected exceptions. `sceneLoader` clears active scene references on failure/error and returns to `Menu` from the error dialogue (KI-05); screen lifecycle cleanup now runs transactionally through `GameStateManager` and disposable states (KI-08).
 - No explicit asynchronous, networking, or parallel game simulation exists.
 
 ## 6. Build and execution summary
@@ -167,16 +167,16 @@ On the Stage 1 Windows VM (2026-12-22):
 - With VS Build Tools 2017, MonoGame SDK 3.6.0.1625, and the VC++ 2013/2012/2010 runtimes imported by the installed MonoGame 3.6 content-tool DLLs, all 10 content assets build into `4thof4th\Content\bin\DesktopGL\` (4 fonts, 4 sprites, 2 backgrounds).
 - With manifest signing disabled (`SignManifests=false`, human-approved for the Stage 1 baseline; KI-02), both `Debug|Any CPU` and `Release|Any CPU` solution builds succeed with 0 errors and only `CS0169` warnings.
 - Stage 1 outputs under `4thof4th\bin\DesktopGL\AnyCPU\<Configuration>\` included `4thof4th.exe`, `Structures.dll`, `MonoGame.Framework.dll`, all 10 `Content\*.xnb` assets, `maps\scenetest.wiml`, and x86/x64 native libraries (plus unsigned legacy ClickOnce artifacts because `GenerateManifests` remained true at that time). See [dependencies.md](dependencies.md) and KI-01/KI-02.
-- Stage 2 KI-03/KI-05 (Linux/Mono `xbuild`, 2026-12-23) and platform boundary (2026-12-28): both Debug and Release build with 0 errors; runtime map output is `maps/scenetest.ubm` (the legacy `.wiml` is fixture-only and no longer copied from a clean build), content remains 10/10 assets; 72 automated tests pass and no ClickOnce artifacts are produced after removal of the legacy metadata. The game executable has still not been launched; actual error-dialogue/Menu rendering, Windows/macOS runtime behavior and human smoke tests remain unverified.
+- Stage 2 KI-03/KI-05 (Linux/Mono `xbuild`, 2026-12-23), platform boundary, KI-06 battle removal, KI-07 dialogue parser and KI-08 lifecycle (2026-12-28): both Debug and Release build with 0 errors; runtime map output is `maps/scenetest.ubm` (the legacy `.wiml` is fixture-only and no longer copied from a clean build), content remains 10/10 assets; 89 automated tests pass and no ClickOnce artifacts are produced after removal of the legacy metadata. The game executable has still not been launched; actual error-dialogue/Menu rendering, dialogue/battle smoke, live GPU-memory profiling, Windows/macOS runtime behavior and human smoke tests remain unverified.
 - The game has not yet been launched or played; the human gameplay smoke test remains pending.
 
 ## 7. Architectural risks and investigation priorities
 
 1. Establish a reproducible legacy baseline before changing frameworks (**KI-01**, **KI-02**, **KI-15**).
 2. ~~Protect or replace binary map deserialization before accepting external maps~~ — **KI-03** replaced runtime deserialization with the validated v1 `.ubm` reader (2026-12-23); do not expose an external map picker until 1.1/1.5 are addressed.
-3. Scene loading now fails safely with explicit results/error recovery (**KI-05** implemented); collection mutation and dialogue bounds (**KI-06**, **KI-07**) remain before extending gameplay.
+3. Safety/correctness foundations now include safe scene loading (**KI-05**), deterministic battle removal (**KI-06**), a bounds-safe dialogue parser (**KI-07**) and transactional screen lifecycle cleanup (**KI-08**); intro, geometry, input and projectile correctness (**KI-09** through **KI-12**) remain before extending gameplay.
 4. DesktopGL cross-platform support (Windows/Linux/macOS) is the owner decision; portable paths and OS/audio fallbacks are implemented (**KI-04**, **KI-13**), with runtime smoke validation still pending and WMI/`Console.Beep` replacement scheduled for roadmap 4.3/4.4.
 5. Add characterization tests around the existing behavior, then separate pure game logic from MonoGame/OS services (**KI-16**).
-6. Make lifecycle, viewport, input, and simulation-time ownership explicit before adding more states or content (**KI-08** through **KI-11**).
+6. Make viewport, input, and simulation-time ownership explicit before adding more states or content (**KI-09** through **KI-11**).
 
 The prioritized sequence and validation gates are in [roadmap.md](roadmap.md).

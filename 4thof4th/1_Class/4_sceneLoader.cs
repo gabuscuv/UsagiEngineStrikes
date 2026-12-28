@@ -143,7 +143,12 @@ namespace _4thof4th{
         }
 
         public override void UnloadContent(){
-            if (bulletList != null) bulletList.Clear();
+            ClearActiveScene();
+        }
+
+        public override void Dispose(){
+            ClearActiveScene();
+            base.Dispose();
         }
 
         public override void Update(GameTime gameTime)
@@ -182,28 +187,7 @@ namespace _4thof4th{
                         EnterErrorState("Ha ocurrido un error: no hay jugador, pulsa Z para volver");
                         break;
                     }
-                    for (int i = 0; i < bulletList.Count; i++){
-                        bulletList[i].Update(gameTime, debug);
-                        if (utils.Isoutofscreen(bulletList[i].getPos(), mainFrame)) bulletList.Remove(bulletList[i]);
-                        for (int j = 0; j < bulletList[i].bulletsonDisplay.Count; j++){
-                            bulletList[i].bulletsonDisplay[j].Update(player.getPos(), bulletList[i].getPos(), gameTime);
-                            if (utils.charactervsbullets(player,bulletList[i].bulletsonDisplay[j])) {
-                                player.life--; bulletList[i].bulletsonDisplay.Remove(bulletList[i].bulletsonDisplay[j]);
-                            }
-                            if (utils.Isoutofscreen(bulletList[i].bulletsonDisplay[j].getpos(), mainFrame)){
-                                bulletList[i].bulletsonDisplay.Remove(bulletList[j].bulletsonDisplay[j]);
-                            }
-                        }
-                    };
-                    for (int i = 0; i < player.bullets.Count;i++) {
-                        for (int j = 0; j < bulletList.Count; j++){
-                            if (utils.charactervsbullets(bulletList[j],player.bullets[i])){
-                                bulletList.Remove(bulletList[j]);break; }
-                            }
-                        if (utils.Isoutofscreen(player.bullets[i].getpos(), mainFrame)){
-                            player.bullets.Remove(player.bullets[i]); break;
-                        }
-                    }
+                    UpdateBattle(gameTime);
                     // if (Keyboard.GetState().IsKeyDown(Keys.Enter)) inputmode = inputmodes.Menu; 
                     break;
                 case inputmodes.Talking:
@@ -226,6 +210,100 @@ namespace _4thof4th{
             if (player != null && player.life < 0) inputmode = inputmodes.GameOver;
         }
 
+        private void UpdateBattle(GameTime gameTime)
+        {
+            int emitterCount = bulletList.Count;
+            List<bool> removeEmitters = new List<bool>(emitterCount);
+            List<List<bool>> removeEmitterBullets = new List<List<bool>>(emitterCount);
+
+            // Update phase: every existing emitter and projectile updates exactly once.
+            for (int i = 0; i < emitterCount; i++)
+            {
+                BulletEmisor emitter = bulletList[i];
+                emitter.Update(gameTime, debug);
+                removeEmitters.Add(false);
+
+                List<BulletGeneric> bullets = emitter.bulletsonDisplay;
+                List<bool> bulletRemovals = new List<bool>(bullets.Count);
+                for (int j = 0; j < bullets.Count; j++)
+                {
+                    bullets[j].Update(player.getPos(), emitter.getPos(), gameTime);
+                    bulletRemovals.Add(false);
+                }
+                removeEmitterBullets.Add(bulletRemovals);
+            }
+
+            // Collision/expiry phase: only mark removals; collections stay stable.
+            for (int i = 0; i < emitterCount; i++)
+            {
+                BulletEmisor emitter = bulletList[i];
+                if (utils.Isoutofscreen(emitter.getPos(), mainFrame))
+                {
+                    removeEmitters[i] = true;
+                }
+
+                List<BulletGeneric> bullets = emitter.bulletsonDisplay;
+                for (int j = 0; j < bullets.Count; j++)
+                {
+                    BulletGeneric bullet = bullets[j];
+                    if (utils.charactervsbullets(player, bullet))
+                    {
+                        player.life--;
+                        removeEmitterBullets[i][j] = true;
+                    }
+                    else if (utils.Isoutofscreen(bullet.getpos(), mainFrame))
+                    {
+                        removeEmitterBullets[i][j] = true;
+                    }
+                }
+            }
+
+            int playerBulletCount = player.bullets.Count;
+            List<bool> removePlayerBullets = new List<bool>(playerBulletCount);
+            for (int i = 0; i < playerBulletCount; i++)
+            {
+                removePlayerBullets.Add(false);
+            }
+
+            for (int i = 0; i < playerBulletCount; i++)
+            {
+                PlayerBullet bullet = player.bullets[i];
+                for (int j = 0; j < emitterCount; j++)
+                {
+                    if (removeEmitters[j]) continue;
+                    if (utils.charactervsbullets(bulletList[j], bullet))
+                    {
+                        removeEmitters[j] = true;
+                        break;
+                    }
+                }
+                if (utils.Isoutofscreen(bullet.getpos(), mainFrame))
+                {
+                    removePlayerBullets[i] = true;
+                }
+            }
+
+            // Removal phase: apply from the end so earlier indices remain valid.
+            for (int i = emitterCount - 1; i >= 0; i--)
+            {
+                if (removeEmitters[i])
+                {
+                    bulletList.RemoveAt(i);
+                    continue;
+                }
+
+                List<BulletGeneric> bullets = bulletList[i].bulletsonDisplay;
+                List<bool> bulletRemovals = removeEmitterBullets[i];
+                for (int j = bullets.Count - 1; j >= 0; j--)
+                {
+                    if (bulletRemovals[j]) bullets.RemoveAt(j);
+                }
+            }
+            for (int i = playerBulletCount - 1; i >= 0; i--)
+            {
+                if (removePlayerBullets[i]) player.bullets.RemoveAt(i);
+            }
+        }
 
         public override void Draw(SpriteBatch spriteBatch)
         {
