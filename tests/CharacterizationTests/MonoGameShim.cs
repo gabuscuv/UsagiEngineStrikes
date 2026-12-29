@@ -129,8 +129,59 @@ namespace Microsoft.Xna.Framework
 
     public class GraphicsDeviceManager
     {
+        public int PreferredBackBufferWidth { get; set; }
+        public int PreferredBackBufferHeight { get; set; }
         public bool SynchronizeWithVerticalRetrace { get; set; }
         public bool IsFullScreen { get; set; }
+
+        public GraphicsDeviceManager()
+        {
+        }
+
+        public GraphicsDeviceManager(Game game)
+        {
+        }
+
+        public void ToggleFullScreen()
+        {
+            IsFullScreen = !IsFullScreen;
+        }
+    }
+
+    public class Game
+    {
+        public Microsoft.Xna.Framework.Graphics.GraphicsDevice GraphicsDevice { get; private set; }
+        public Microsoft.Xna.Framework.Content.ContentManager Content { get; private set; }
+
+        public Game()
+        {
+            GraphicsDevice = new Microsoft.Xna.Framework.Graphics.GraphicsDevice();
+            Content = new Microsoft.Xna.Framework.Content.ContentManager();
+        }
+
+        public void Exit()
+        {
+        }
+
+        protected virtual void Initialize()
+        {
+        }
+
+        protected virtual void LoadContent()
+        {
+        }
+
+        protected virtual void UnloadContent()
+        {
+        }
+
+        protected virtual void Update(GameTime gameTime)
+        {
+        }
+
+        protected virtual void Draw(GameTime gameTime)
+        {
+        }
     }
 }
 
@@ -220,6 +271,7 @@ namespace Microsoft.Xna.Framework.Graphics
 
     public class SpriteBatch
     {
+        public bool IsDisposed;
         public int DrawCallCount;
         public Texture2D LastTexture;
         public Vector2 LastPosition;
@@ -228,6 +280,19 @@ namespace Microsoft.Xna.Framework.Graphics
         public int DrawStringCallCount;
         public string LastText;
         public readonly System.Collections.Generic.List<string> DrawnTexts = new System.Collections.Generic.List<string>();
+
+        public SpriteBatch()
+        {
+        }
+
+        public SpriteBatch(GraphicsDevice graphicsDevice)
+        {
+        }
+
+        public void Dispose()
+        {
+            IsDisposed = true;
+        }
 
         public void Begin()
         {
@@ -300,6 +365,7 @@ namespace Microsoft.Xna.Framework.Content
     {
         private readonly Dictionary<string, object> assets = new Dictionary<string, object>();
 
+        public string RootDirectory { get; set; }
         public string FailAssetName { get; set; }
         public Exception FailException { get; set; }
 
@@ -387,6 +453,7 @@ namespace Microsoft.Xna.Framework.Input
     public struct GamePadButtons
     {
         public ButtonState A;
+        public ButtonState Back;
     }
 
     public struct GamePadState

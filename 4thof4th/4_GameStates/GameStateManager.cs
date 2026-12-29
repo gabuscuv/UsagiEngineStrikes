@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 
 namespace _4thof4th.GameStates
 {
@@ -63,9 +64,11 @@ namespace _4thof4th.GameStates
                     screen.LoadContent(content);
                 }
             }
-            catch
+            catch (Exception original)
             {
-                Cleanup(entry);
+                List<Exception> cleanupFailures = new List<Exception>();
+                CleanupEntry(entry, cleanupFailures);
+                AttachCleanupFailures(original, cleanupFailures);
                 throw;
             }
             return entry;
@@ -77,55 +80,93 @@ namespace _4thof4th.GameStates
             if (screens.Count > 0)
             {
                 ScreenEntry entry = screens.Pop();
-                Cleanup(entry);
+                List<Exception> failures = new List<Exception>();
+                CleanupEntry(entry, failures);
+                ThrowCleanupFailures(failures);
             }
         }
 
         // Clears all the screen from the list
         public void ClearScreens()
         {
+            List<Exception> failures = new List<Exception>();
             while (screens.Count > 0)
             {
                 ScreenEntry entry = screens.Pop();
-                Cleanup(entry);
+                CleanupEntry(entry, failures);
             }
+            ThrowCleanupFailures(failures);
         }
 
         public void ChangeScreen(IGameState screen)
         {
             if (screen == null) throw new ArgumentNullException("screen");
             ScreenEntry entry = InitializeAndLoad(screen);
-            try
+            List<Exception> failures = new List<Exception>();
+            while (screens.Count > 0)
             {
-                ClearScreens();
+                ScreenEntry oldEntry = screens.Pop();
+                CleanupEntry(oldEntry, failures);
             }
-            catch
+            if (failures.Count > 0)
             {
-                Cleanup(entry);
-                throw;
+                CleanupEntry(entry, failures);
+                ThrowCleanupFailures(failures);
             }
             screens.Push(entry);
         }
 
-        private void Cleanup(ScreenEntry entry)
+        private static void CleanupEntry(ScreenEntry entry, List<Exception> failures)
         {
             if (entry == null) return;
-            try
+            if (!entry.Unloaded)
             {
-                if (!entry.Unloaded)
+                entry.Unloaded = true;
+                try
                 {
-                    entry.Unloaded = true;
                     entry.State.UnloadContent();
                 }
-            }
-            finally
-            {
-                if (!entry.Disposed)
+                catch (Exception exception)
                 {
-                    entry.Disposed = true;
-                    entry.State.Dispose();
+                    failures.Add(exception);
                 }
             }
+            if (!entry.Disposed)
+            {
+                entry.Disposed = true;
+                try
+                {
+                    entry.State.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
+            }
+        }
+
+        private static void AttachCleanupFailures(Exception original, List<Exception> cleanupFailures)
+        {
+            if (original == null || cleanupFailures == null || cleanupFailures.Count == 0) return;
+            if (cleanupFailures.Count == 1)
+            {
+                original.Data["CleanupException"] = cleanupFailures[0];
+            }
+            else
+            {
+                original.Data["CleanupExceptions"] = cleanupFailures.ToArray();
+            }
+        }
+
+        private static void ThrowCleanupFailures(List<Exception> failures)
+        {
+            if (failures == null || failures.Count == 0) return;
+            if (failures.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(failures[0]).Throw();
+                throw failures[0];
+            }
+            throw new AggregateException("One or more screens failed during cleanup.", failures);
         }
 
         // Updates the top screen.

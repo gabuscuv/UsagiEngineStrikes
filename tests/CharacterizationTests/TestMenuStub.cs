@@ -1,3 +1,4 @@
+using System;
 using _4thof4th.GameStates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -12,6 +13,7 @@ namespace _4thof4th.Class
     {
         public static Menu LastInstance;
         public static int CreateCount;
+        public static bool FailUnloadContent;
 
         public bool Initialized { get; private set; }
         public bool ContentLoaded { get; private set; }
@@ -27,6 +29,7 @@ namespace _4thof4th.Class
         {
             LastInstance = null;
             CreateCount = 0;
+            FailUnloadContent = false;
         }
 
         public override void Initialize()
@@ -41,6 +44,7 @@ namespace _4thof4th.Class
 
         public override void UnloadContent()
         {
+            if (FailUnloadContent) throw new InvalidOperationException("menu unload failure");
         }
 
         public override void Update(GameTime gameTime)

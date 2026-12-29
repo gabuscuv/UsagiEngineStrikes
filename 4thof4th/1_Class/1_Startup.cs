@@ -50,7 +50,18 @@ namespace _4thof4th
         /// </summary>
         protected override void UnloadContent()
         {
-            GameStateManager.Instance.UnloadContent();
+            try
+            {
+                GameStateManager.Instance.UnloadContent();
+            }
+            finally
+            {
+                if (spriteBatch != null)
+                {
+                    spriteBatch.Dispose();
+                    spriteBatch = null;
+                }
+            }
         }
 
         protected override void Update(GameTime gameTime)

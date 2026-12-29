@@ -103,9 +103,9 @@ Current implementation highlights:
 - Host-independent Structures editor document/session API (undo/redo, validation, atomic save/backup).
 - Authoritative content manifest, release output allowlist, root Apache-2.0 `LICENSE`/`NOTICE`, third-party license texts and notices.
 - Central `Version.props` (`0.2.0-rc.1`) with generated assembly/file/informational versions and unsigned per-OS archive packaging (`tools/package-release.sh`).
-- A dependency-free headless test suite with **124 passing tests**.
+- A dependency-free headless test suite with **128 passing tests** (including lifecycle/error-cleanup regression coverage).
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.1-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and 128/128 tests pass; Windows Debug/Release builds and 124/124 tests passed before the four lifecycle-cleanup regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.1-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
 
 ---
 
@@ -119,7 +119,7 @@ Current implementation highlights:
 | Platform integration | DesktopGL Windows/Linux policy with `PlatformHostServices` (macOS skipped); Windows WMI/`user32`/`Console.Beep` adapters plus safe non-Windows fallbacks |
 | Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
 | Audio | Windows `Console.Beep` remains the temporary playback adapter; note-sheet/`USAGIFM 1` contracts are defined, but PC Speaker/FM engines are planned for P4.4/P4.5 |
-| Testing/CI | 124 headless tests, output allowlist verification and GitHub Actions Linux CI (`.github/workflows/ci.yml`) running tests, builds and archive packaging; Windows/macOS runtime smoke not automated (KI-16) |
+| Testing/CI | 128 headless tests, output allowlist verification and GitHub Actions Linux CI (`.github/workflows/ci.yml`) running tests, builds and archive packaging; Windows/macOS runtime smoke not automated (KI-16) |
 | Release readiness | ClickOnce removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and notices added (KI-17); version/tag policy and unsigned per-OS archive script implemented (`Version.props`, `docs/releasing.md`, KI-02). Human smoke passes on Linux and Windows; macOS skipped |
 
 The executable has been interactively smoke-tested on Linux and Windows (owner-verified Release parity); macOS is explicitly skipped and no macOS support claim is made.
@@ -181,7 +181,7 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 - **Toolchain:** legacy Visual Studio 2017-era solution; builds with `xbuild` + Mono 6.8 on Linux and MSBuild/MonoGame SDK on Windows
 - **Content pipeline:** MonoGame Content Builder (9 runtime `.xnb` content assets; 1 runtime map)
 - **Platform integrations:** WMI, Win32 keyboard LEDs, filesystem and `Console.Beep` behind host interfaces with portable fallbacks
-- **Tests/CI:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 124 tests; GitHub Actions Linux CI workflow (`ubuntu-24.04`, Mono 6.8/xbuild, MonoGame 3.6 SDK)
+- **Tests/CI:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 128 tests; GitHub Actions Linux CI workflow (`ubuntu-24.04`, Mono 6.8/xbuild, MonoGame 3.6 SDK)
 
 ### Planned P4 stack (not yet dependencies)
 
@@ -201,7 +201,7 @@ The following stacks and roles were selected for P4 (recorded 2026-12-29, **plan
 On Linux with Mono 6.8/`xbuild`:
 
 ```sh
-# Headless test suite (124 tests)
+# Headless test suite (128 tests)
 ./tests/run-tests.sh
 
 # Debug / Release builds
@@ -216,7 +216,7 @@ bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release
 tools/package-release.sh
 ```
 
-Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 tests pass). Version/tag policy and unsigned archive packaging are documented in [docs/releasing.md](docs/releasing.md); macOS remains explicitly unverified.
+Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 passed before the four lifecycle-cleanup tests; Linux currently passes 128/128). Version/tag policy and unsigned archive packaging are documented in [docs/releasing.md](docs/releasing.md); macOS remains explicitly unverified.
 
 ---
 

@@ -10,7 +10,7 @@ Starting from an empty generated-output state (`bin`/`obj` removed for both proj
 
 | Check | Command | Result |
 |---|---|---|
-| Automated suite | `./tests/run-tests.sh` | **124 passed, 0 failed** |
+| Automated suite | `./tests/run-tests.sh` | **128 passed, 0 failed** on Linux after the four lifecycle cleanup regression tests (124 baseline at P3.5 on Linux/Windows) |
 | Debug build | `xbuild 4thof4th.sln /p:Configuration=Debug "/p:Platform=Any CPU"` | **0 errors**; existing unused-field warnings only; 9/9 content `.xnb` assets |
 | Release build | `xbuild 4thof4th.sln /p:Configuration=Release "/p:Platform=Any CPU"` | **0 errors**; existing unused-field warnings only; 9/9 content `.xnb` assets |
 | Debug output allowlist | `bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug` | **PASS** (26 files) |
@@ -23,8 +23,8 @@ Both output directories contain `4thof4th.exe`, `Structures.dll`, `MonoGame.Fram
 
 | Platform | Build/test status | Interactive executable smoke |
 |---|---|---|
-| Linux (Mono 6.8, xbuild) | **PASS** (Debug/Release builds, 124 tests, content/output allowlist) | **PASS** — human-verified working |
-| Windows (VS Build Tools 2017/MSBuild 15.9, .NET Framework 4.8) | **PASS** (Debug/Release builds, 0 errors, 124/124 tests) | **PASS** — human-verified Release build working in parity with Linux |
+| Linux (Mono 6.8, xbuild) | **PASS** (Debug/Release builds, 128 tests, content/output allowlist) | **PASS** — human-verified working |
+| Windows (VS Build Tools 2017/MSBuild 15.9, .NET Framework 4.8) | **PASS** at 124-test baseline (Debug/Release builds, 0 errors; 128-test cleanup batch not re-run on Windows here) | **PASS** — human-verified Release build working in parity with Linux |
 | macOS | No toolchain/runtime available on this host | **SKIPPED** — explicitly out of scope for this smoke matrix |
 
 The human interactive smoke matrix is therefore green for the supported smoke targets (Linux and Windows); macOS is explicitly skipped and no macOS support claim is made. Packaging, legal/notices and version/archive policy remain separate release gates.
@@ -46,7 +46,7 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 
 ## 5. Release gate checklist
 
-- [x] Clean Debug/Release Linux/Mono builds, content build, 124 automated tests, output allowlist.
+- [x] Clean Debug/Release Linux/Mono builds, content build, 128 automated tests (124 P3.5 baseline on Windows), output allowlist.
 - [x] Human Windows and Linux interactive smoke runs on the current candidate (Windows Release verified in parity with Linux).
 - [x] macOS explicitly skipped / excluded from the current smoke matrix and support claims.
 - [x] Complete third-party license texts/root license and KI-17 owner notice decisions (Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/`, updated notices, VHS removed; KTEGAKI P1–P3 limitation documented).

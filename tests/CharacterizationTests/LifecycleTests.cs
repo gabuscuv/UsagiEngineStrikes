@@ -22,6 +22,8 @@ namespace CharacterizationTests
         public int DrawCount;
         public bool FailInitialize;
         public bool FailLoadContent;
+        public bool FailUnloadContent;
+        public bool FailDispose;
 
         public LifecycleTestState()
             : base(new GraphicsDevice(), new GraphicsDeviceManager())
@@ -43,12 +45,14 @@ namespace CharacterizationTests
         public override void UnloadContent()
         {
             UnloadContentCount++;
+            if (FailUnloadContent) throw new InvalidOperationException("unload failure");
         }
 
         public override void Dispose()
         {
             DisposeCount++;
             base.Dispose();
+            if (FailDispose) throw new InvalidOperationException("dispose failure");
         }
 
         public override void Update(GameTime gameTime)
@@ -73,6 +77,10 @@ namespace CharacterizationTests
             tests.AddTest("Lifecycle_unload_content_cleans_entire_stack_exactly_once", UnloadContentCleansStackOnce);
             tests.AddTest("Lifecycle_dialog_dispose_releases_owned_texture_and_keyboard_once", DialogDisposeReleasesOwnedResources);
             tests.AddTest("Lifecycle_scene_loader_unload_disposes_dialog_and_clears_state", SceneLoaderUnloadDisposesDialog);
+            tests.AddTest("Lifecycle_failed_init_or_load_preserves_original_error_when_cleanup_also_throws", FailedInitOrLoadPreservesOriginalError);
+            tests.AddTest("Lifecycle_clear_screens_attempts_every_cleanup_and_empties_stack_on_failures", ClearScreensContinuesAfterCleanupFailure);
+            tests.AddTest("Lifecycle_failed_change_cleans_new_screen_and_leaves_no_partial_stack", FailedChangeWithCleanupFailureIsStackSafe);
+            tests.AddTest("Lifecycle_startup_unload_disposes_sprite_batch_even_if_screen_cleanup_throws", StartupUnloadDisposesSpriteBatch);
         }
 
         private static void ResetManager()
@@ -258,6 +266,148 @@ namespace CharacterizationTests
 
             dialog.Dispose();
             Assert.Equal(1, NEIO.KeyboardLedRestoreCount);
+        }
+
+        private static void FailedInitOrLoadPreservesOriginalError()
+        {
+            ResetManager();
+            GameStateManager manager = GameStateManager.Instance;
+            manager.SetContent(new ContentManager());
+
+            LifecycleTestState failingLoad = new LifecycleTestState();
+            failingLoad.FailLoadContent = true;
+            failingLoad.FailUnloadContent = true;
+            failingLoad.FailDispose = true;
+            Exception loadError = null;
+            try
+            {
+                manager.AddScreen(failingLoad);
+            }
+            catch (Exception exception)
+            {
+                loadError = exception;
+            }
+            Assert.NotNull(loadError, "load failure must propagate");
+            Assert.Equal(typeof(InvalidOperationException), loadError.GetType());
+            Assert.Equal("load failure", loadError.Message);
+            Assert.Equal(1, failingLoad.UnloadContentCount);
+            Assert.Equal(1, failingLoad.DisposeCount);
+            Exception[] loadCleanup = loadError.Data["CleanupExceptions"] as Exception[];
+            Assert.NotNull(loadCleanup, "both cleanup failures attached");
+            Assert.Equal(2, loadCleanup.Length);
+            Assert.Equal("unload failure", loadCleanup[0].Message);
+            Assert.Equal("dispose failure", loadCleanup[1].Message);
+
+            LifecycleTestState failingInit = new LifecycleTestState();
+            failingInit.FailInitialize = true;
+            failingInit.FailUnloadContent = true;
+            Exception initError = null;
+            try
+            {
+                manager.AddScreen(failingInit);
+            }
+            catch (Exception exception)
+            {
+                initError = exception;
+            }
+            Assert.NotNull(initError, "initialize failure must propagate");
+            Assert.Equal(typeof(InvalidOperationException), initError.GetType());
+            Assert.Equal("initialize failure", initError.Message);
+            Assert.Equal(1, failingInit.UnloadContentCount);
+            Assert.Equal(1, failingInit.DisposeCount);
+            Exception initCleanup = initError.Data["CleanupException"] as Exception;
+            Assert.NotNull(initCleanup, "cleanup failure attached");
+            Assert.Equal("unload failure", initCleanup.Message);
+        }
+
+        private static void ClearScreensContinuesAfterCleanupFailure()
+        {
+            ResetManager();
+            GameStateManager manager = GameStateManager.Instance;
+            manager.SetContent(new ContentManager());
+            LifecycleTestState lower = new LifecycleTestState();
+            LifecycleTestState middle = new LifecycleTestState();
+            LifecycleTestState upper = new LifecycleTestState();
+            middle.FailUnloadContent = true;
+            manager.AddScreen(lower);
+            manager.AddScreen(middle);
+            manager.AddScreen(upper);
+
+            Assert.Throws<InvalidOperationException>(delegate { manager.UnloadContent(); });
+            Assert.Equal(1, lower.UnloadContentCount);
+            Assert.Equal(1, lower.DisposeCount);
+            Assert.Equal(1, middle.UnloadContentCount);
+            Assert.Equal(1, middle.DisposeCount);
+            Assert.Equal(1, upper.UnloadContentCount);
+            Assert.Equal(1, upper.DisposeCount);
+
+            manager.Update(new GameTime(TimeSpan.FromSeconds(0.02)));
+            manager.Draw(new SpriteBatch());
+            manager.UnloadContent();
+            Assert.Equal(1, lower.UnloadContentCount);
+            Assert.Equal(1, middle.DisposeCount);
+            Assert.Equal(1, upper.DisposeCount);
+        }
+
+        private static void FailedChangeWithCleanupFailureIsStackSafe()
+        {
+            ResetManager();
+            GameStateManager manager = GameStateManager.Instance;
+            manager.SetContent(new ContentManager());
+            LifecycleTestState oldState = new LifecycleTestState();
+            LifecycleTestState newState = new LifecycleTestState();
+            oldState.FailUnloadContent = true;
+            manager.AddScreen(oldState);
+
+            Assert.Throws<InvalidOperationException>(delegate { manager.ChangeScreen(newState); });
+            Assert.Equal(1, oldState.UnloadContentCount);
+            Assert.Equal(1, oldState.DisposeCount);
+            Assert.Equal(1, newState.InitializeCount);
+            Assert.Equal(1, newState.LoadContentCount);
+            Assert.Equal(1, newState.UnloadContentCount);
+            Assert.Equal(1, newState.DisposeCount);
+
+            manager.Update(new GameTime(TimeSpan.FromSeconds(0.02)));
+            manager.Draw(new SpriteBatch());
+            Assert.Equal(0, oldState.UpdateCount);
+            Assert.Equal(0, newState.UpdateCount);
+            Assert.Equal(0, oldState.DrawCount);
+            Assert.Equal(0, newState.DrawCount);
+        }
+
+        private static void InvokeLifecycleMethod(object target, string methodName)
+        {
+            MethodInfo method = target.GetType().GetMethod(
+                methodName, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(method, "Expected lifecycle method " + methodName);
+            try
+            {
+                method.Invoke(target, null);
+            }
+            catch (TargetInvocationException exception)
+            {
+                if (exception.InnerException != null) throw exception.InnerException;
+                throw;
+            }
+        }
+
+        private static void StartupUnloadDisposesSpriteBatch()
+        {
+            TestEnvironment.Reset();
+            Menu.Reset();
+            ResetManager();
+            Startup startup = new Startup();
+            InvokeLifecycleMethod(startup, "Initialize");
+            InvokeLifecycleMethod(startup, "LoadContent");
+            SpriteBatch batch = (SpriteBatch)GetPrivateField(startup, "spriteBatch");
+            Assert.NotNull(batch);
+            Assert.False(batch.IsDisposed);
+
+            Menu.FailUnloadContent = true;
+            Assert.Throws<InvalidOperationException>(delegate { InvokeLifecycleMethod(startup, "UnloadContent"); });
+            Assert.True(batch.IsDisposed, "Startup.UnloadContent must dispose SpriteBatch");
+            Assert.Null(GetPrivateField(startup, "spriteBatch"));
+            Menu.Reset();
         }
 
         private static void SceneLoaderUnloadDisposesDialog()
