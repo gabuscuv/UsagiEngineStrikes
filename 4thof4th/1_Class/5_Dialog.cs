@@ -30,7 +30,7 @@ namespace _4thof4th
             acom = new float[2];
             textonScreen = new StringBuilder();
             List<Color> colorbg = new List<Color>();
-            colorbg.Add(Color.TransparentBlack);
+            colorbg.Add(new Color(0, 0, 0, 0));
             List<Color> colorborder = new List<Color>();
             colorborder.Add(Color.Green);
             dialog = utils.CreateRoundedRectangleTexture(graphicsDevice, 230, 90, 4, 1, 0, colorbg, colorborder, 0f, 0f);

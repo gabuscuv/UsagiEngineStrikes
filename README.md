@@ -94,7 +94,7 @@ The repository contains the original pre-alpha `4thof4th` prototype upgraded thr
 
 Current implementation highlights:
 
-- A C# executable project, a `UsagiEngine.Core` (`netstandard2.0`, MonoGame-free) library for runtime map/domain/simulation logic and host ports, and a legacy `Structures` fixture facade for `.wiml` tests/tools. The legacy host now targets `net48` against `UsagiEngine.Core.dll`.
+- A C# executable project (`4thof4th`, legacy `net48` + MonoGame 3.6 parity host), a modern `4thof4th.Modern` (`net10.0` + MonoGame 3.8.6.1 NuGet host), a `UsagiEngine.Core` (`netstandard2.0`, MonoGame-free) library for runtime map/domain/simulation logic and host ports, and a legacy `Structures` fixture facade for `.wiml` tests/tools. Both hosts reference `UsagiEngine.Core.dll`.
 - Safe versioned `.ubm` binary map loading/writing (no runtime `BinaryFormatter`; original `.wiml` fixtures preserved).
 - Deterministic game-state lifecycle, intro phase machine, dialogue parser, battle removal, player/projectile updates, viewport-aware circle collisions (with a legacy per-pixel demo mode), and normalized utility gradients.
 - Cross-platform path helpers and host boundaries for system information, keyboard LEDs, desktop files and audio, with Windows adapters and portable fallbacks.
@@ -105,7 +105,7 @@ Current implementation highlights:
 - Central `Version.props` (`0.2.0-rc.2`) with generated assembly/file/informational versions and unsigned per-OS archive packaging (`tools/package-release.sh`).
 - A dependency-free headless test suite with **128 passing tests** (including lifecycle/error-cleanup regression coverage).
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **in progress on `Stage2-P4`** with P4.1 spikes, P4.2a `UsagiEngine.Core` extraction and P4.2b simulation/host-port extraction completed (legacy host on `net48` referencing Core; remaining dual-host migration is P4.2c; see [docs/p4-migration-plan.md](docs/p4-migration-plan.md), [docs/p4-spikes.md](docs/p4-spikes.md) and [docs/roadmap.md](docs/roadmap.md)). Linux Debug/Release builds and 128/128 tests pass; Windows Debug/Release builds and 124/124 tests passed before the four lifecycle-cleanup regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.2-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **in progress on `Stage2-P4`** with P4.1 spikes and P4.2a/b/c completed: `UsagiEngine.Core` extraction, simulation/host ports, and dual host builds (`4thof4th` legacy `net48` + MonoGame 3.6 and `4thof4th.Modern` `net10.0` + MonoGame 3.8.6.1) with per-host output allowlists and CI matrix. Next is P4.3 `Hardware.Info`/WMI replacement (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md), [docs/p4-spikes.md](docs/p4-spikes.md) and [docs/roadmap.md](docs/roadmap.md)). Linux Debug/Release builds and 128/128 tests pass; Windows Debug/Release builds and 124/124 tests passed before the four lifecycle-cleanup regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.2-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
 
 ---
 
@@ -187,7 +187,7 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 
 The following stacks and roles were selected for P4 (recorded 2026-12-29, **planned only — not implemented**; see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)):
 
-- **Modern .NET and MonoGame** — primary `net10.0` + MonoGame `3.8.6.1` DesktopGL, plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL sharing a `netstandard2.0` `UsagiEngine.Core` (no MonoGame reference). P4.1 verified compile/reflection on both; MonoGame 3.6 NuGet lacks native SDL2/OpenAL binaries.
+- **Modern .NET and MonoGame** — primary `net10.0` + MonoGame `3.8.6.1` DesktopGL (`4thof4th.Modern`, NuGet restore + rebuilt content), plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL (`4thof4th`) sharing `UsagiEngine.Core` (no MonoGame reference). Both hosts build in CI; legacy retains pinned MonoGame 3.6 SDK natives.
 - **Hardware.Info** — selected system-information abstraction (`110.0.0.1` candidate, MIT, `netstandard2.0`) on both hosts behind `ISystemInfoProvider`.
 - **NukedOPL3Sharp** — selected OPL3-like FM chip (`1.3.1` candidate, `LGPL-2.1-only`) on the modern `net10.0` host via a separate dynamically linked adapter; legacy `net48` host uses a silent FM stub and reports `synth_bgm` unavailable. `IFmSynth` is designed to stay OPNA-compatible for a future backend on both runtimes.
 - **ImGui.NET** — selected editor binding (candidate `1.91.6.1` with `netstandard2.0` target) for dev/tools overlays on both hosts, with shared editor UI and separate per-MonoGame-version renderers.
@@ -210,9 +210,13 @@ dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Release --nologo -v:q
 xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Debug "/p:Platform=Any CPU"
 xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU"
 
-# Release output allowlist check
-bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug
-bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release
+# Release output allowlist checks (legacy + modern hosts)
+bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug legacy
+bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release legacy
+dotnet build 4thof4th.Modern/4thof4th.Modern.csproj -c Debug --nologo -v:q
+dotnet build 4thof4th.Modern/4thof4th.Modern.csproj -c Release --nologo -v:q
+bash tools/verify-output.sh 4thof4th.Modern/bin/Debug/net10.0 modern
+bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0 modern
 
 # Build Release and package unsigned Windows/Linux archives (requires clean tree + v<version> tag)
 tools/package-release.sh

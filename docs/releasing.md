@@ -63,7 +63,7 @@ The script verifies:
 1. `Version.props` values are internally consistent (`AssemblyVersion`/`FileVersion` = SemVer core + `.0`); the script builds `UsagiEngine.Core` with `dotnet` before the legacy host project.
 2. Working tree is clean (unless explicitly allowed for local iteration) and the release tag matches `HEAD` unless `--allow-untagged` is given.
 3. `tools/verify-output.sh` passes for the Release output.
-4. `4thof4th.exe` and `UsagiEngine.Core.dll` have the expected assembly, file and informational versions (via `monodis`).
+4. `4thof4th.exe` and `UsagiEngine.Core.dll` have the expected assembly, file and informational versions (via `monodis`). `4thof4th.Modern` (`net10.0` + MonoGame 3.8.6.1) is built and verified by the `tools/verify-output.sh ... modern` profile in CI; modern archive packaging remains to be added after its runtime smoke/allowlist profiles settle.
 5. Archives contain only allowed files and include the legal notices and `BUILD-INFO.txt`.
 
 ## 5. Validation and rollback

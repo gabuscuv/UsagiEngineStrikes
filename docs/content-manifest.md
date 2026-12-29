@@ -12,7 +12,7 @@ The manifest classifies every tracked file under `4thof4th/Content`, `4thof4th/m
 | `runtime-map` | 1 | `maps/scenetest.ubm` | Copied to output and packaged as the fixed demo map. |
 | `source-only` | 19 | `scenetest2.ubm`/legacy `.wiml`/`.json` fixtures, `scircle_orig.png`, `ori_background_battle.png`, font source/duplicate files, historical `doc` material | Retained in repository for provenance/tests; not built, copied or packaged. |
 
-`ori_background_battle.png` was removed from `Content.mgcb`; historical doc entries were removed from project `Content` items, and the GPL `VHS.fx` shader was removed from the repository on 2026-12-29 by KI-17 owner decision (historical Git commits retain it). The runtime content build has **9** assets instead of the earlier 10.
+`ori_background_battle.png` was removed from `Content.mgcb`; historical doc entries were removed from project `Content` items, and the GPL `VHS.fx` shader was removed from the repository on 2026-12-29 by KI-17 owner decision (historical Git commits retain it). The runtime content build has **9** assets instead of the earlier 10. P4.2c adds a modern-host mirror under `4thof4th.Modern/Content` (same 9 runtime sources + `Content.mgcb`) rebuilt with MonoGame 3.8.6.1 into its own output; the legacy manifest/tests continue to govern the legacy 9-asset input list and both hosts output the same 9 logical `.xnb` names.
 
 ## Authoritative checks
 
