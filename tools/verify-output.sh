@@ -37,7 +37,7 @@ is_allowed() {
       ;;
     modern)
       case "$rel" in
-        4thof4th|4thof4th.exe|4thof4th.dll|4thof4th.pdb|4thof4th.deps.json|4thof4th.runtimeconfig.json) return 0 ;;
+        4thof4th|4thof4th.exe|4thof4th.dll|4thof4th.pdb|4thof4th.deps.json|4thof4th.runtimeconfig.json|4thof4th.runtimeconfig.dev.json) return 0 ;;
         MonoGame.Framework.dll|NVorbis.dll|System.CodeDom.dll|System.Management.dll) return 0 ;;
         UsagiEngine.Core.dll|UsagiEngine.Core.pdb) return 0 ;;
         maps/scenetest.ubm) return 0 ;;
