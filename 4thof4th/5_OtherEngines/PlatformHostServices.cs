@@ -5,9 +5,9 @@ namespace _4thof4th
 {
     /// <summary>
     /// Owns the single set of platform boundary services for the process.
-    /// All platforms use the Hardware.Info system-info provider; Windows adds
-    /// user32/Console.Beep adapters while other DesktopGL targets get safe
-    /// no-op/fallback implementations.
+    /// All platforms use the Hardware.Info system-info provider and the shared
+    /// PC Speaker mixer through MonoGame streaming audio; Windows adds the
+    /// user32 keyboard-LED adapter with a safe no-op elsewhere.
     /// </summary>
     public sealed class PlatformHostServices
     {
@@ -52,7 +52,7 @@ namespace _4thof4th
                 new UnsupportedKeyboardLedService(),
                 new DesktopFileService(),
                 new EnvironmentUserInfoProvider(),
-                new SilentRetroAudioService());
+                new MonoGameRetroAudioService());
         }
 
         // Kept out of line so non-Windows runtimes do not need to resolve the
@@ -65,7 +65,7 @@ namespace _4thof4th
                 new WindowsKeyboardLedService(),
                 new DesktopFileService(),
                 new EnvironmentUserInfoProvider(),
-                new LegacyConsoleBeepAudioService());
+                new MonoGameRetroAudioService());
         }
     }
 }

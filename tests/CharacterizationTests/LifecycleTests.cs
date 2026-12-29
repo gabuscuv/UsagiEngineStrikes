@@ -407,6 +407,7 @@ namespace CharacterizationTests
             Assert.Throws<InvalidOperationException>(delegate { InvokeLifecycleMethod(startup, "UnloadContent"); });
             Assert.True(batch.IsDisposed, "Startup.UnloadContent must dispose SpriteBatch");
             Assert.Null(GetPrivateField(startup, "spriteBatch"));
+            Assert.Equal(1, NeoRetroAudioEngine.ShutdownCount, "Startup.UnloadContent must shut down audio");
             Menu.Reset();
         }
 

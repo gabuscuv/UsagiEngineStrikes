@@ -30,7 +30,7 @@ namespace _4thof4th.Class
             }
             if (scene.Beep_bgm)
             {
-                diagnostics.Add("beep_bgm is not implemented; scene beeper music is disabled until roadmap 4.4.");
+                diagnostics.Add("beep_bgm is not implemented; scene beeper music has no runtime loader.");
             }
             if (scene.Synth_bgm)
             {

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Security;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace _4thof4th
@@ -30,10 +29,14 @@ namespace _4thof4th
         string GetUserName();
     }
 
-    public interface IRetroAudioService
+    public interface IRetroAudioService : IDisposable
     {
         bool IsSupported { get; }
+        string LastError { get; }
+        float Volume { get; set; }
+        bool IsMuted { get; set; }
         void PlayNotes(int[,] sheet);
+        void Stop();
     }
 
     /// <summary>
@@ -415,91 +418,11 @@ namespace _4thof4th
     public sealed class SilentRetroAudioService : IRetroAudioService
     {
         public bool IsSupported { get { return false; } }
+        public string LastError { get { return null; } }
+        public float Volume { get; set; }
+        public bool IsMuted { get; set; }
         public void PlayNotes(int[,] sheet) { }
-    }
-
-    /// <summary>
-    /// Temporary legacy adapter around Console.Beep. Validates the sheet before
-    /// playback, only runs on supported hosts, uses one background worker per
-    /// request, copies the sheet, and records playback failures instead of
-    /// allowing unhandled exceptions to terminate the process.
-    /// </summary>
-    public sealed class LegacyConsoleBeepAudioService : IRetroAudioService
-    {
-        private readonly bool isSupported;
-        private readonly Action<int, int> beep;
-        private readonly object sync = new object();
-        private string lastError;
-
-        public bool IsSupported { get { return isSupported; } }
-
-        public string LastError
-        {
-            get { lock (sync) { return lastError; } }
-        }
-
-        public LegacyConsoleBeepAudioService()
-            : this(
-                Environment.OSVersion.Platform == PlatformID.Win32NT,
-                delegate(int frequency, int duration) { Console.Beep(frequency, duration); })
-        {
-        }
-
-        public LegacyConsoleBeepAudioService(bool isSupported, Action<int, int> beep)
-        {
-            if (beep == null) throw new ArgumentNullException("beep");
-            this.isSupported = isSupported;
-            this.beep = beep;
-        }
-
-        public void PlayNotes(int[,] sheet)
-        {
-            string validationError;
-            if (!NoteSheetValidator.TryValidate(sheet, out validationError))
-            {
-                SetLastError(validationError);
-                return;
-            }
-            if (!isSupported)
-            {
-                SetLastError("Console.Beep is not supported on this platform.");
-                return;
-            }
-            if (sheet.GetLength(0) == 0) return;
-
-            int[,] copy = (int[,])sheet.Clone();
-            Thread worker = new Thread(delegate()
-            {
-                try
-                {
-                    for (int i = 0; i < copy.GetLength(0); i++)
-                    {
-                        beep(copy[i, 0], copy[i, 1]);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    SetLastError("Beep playback failed: " + ex.Message);
-                }
-            });
-            worker.IsBackground = true;
-            worker.Name = "NeoRetroAudio.Beep";
-            try
-            {
-                worker.Start();
-            }
-            catch (Exception ex)
-            {
-                SetLastError("Beep worker could not start: " + ex.Message);
-            }
-        }
-
-        private void SetLastError(string message)
-        {
-            lock (sync)
-            {
-                lastError = message;
-            }
-        }
+        public void Stop() { }
+        public void Dispose() { }
     }
 }

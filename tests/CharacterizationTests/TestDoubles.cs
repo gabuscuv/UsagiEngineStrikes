@@ -57,10 +57,22 @@ namespace _4thof4th
     internal static class NeoRetroAudioEngine
     {
         public static List<int[,]> BeepSheets = new List<int[,]>();
+        public static int StopCount = 0;
+        public static int ShutdownCount = 0;
 
         public static void beeperengine(int[,] sheet)
         {
             BeepSheets.Add(sheet);
+        }
+
+        public static void Stop()
+        {
+            StopCount++;
+        }
+
+        public static void Shutdown()
+        {
+            ShutdownCount++;
         }
     }
 }
@@ -80,6 +92,8 @@ namespace CharacterizationTests
             _4thof4th.NEIO.SystemInfoResult = _4thof4th.NEIO.CreateDefaultSystemInfo();
             _4thof4th.Utils.CollisionSettings.Mode = _4thof4th.Utils.CollisionMode.Circle;
             _4thof4th.NeoRetroAudioEngine.BeepSheets.Clear();
+            _4thof4th.NeoRetroAudioEngine.StopCount = 0;
+            _4thof4th.NeoRetroAudioEngine.ShutdownCount = 0;
         }
     }
 }

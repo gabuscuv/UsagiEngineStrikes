@@ -1,17 +1,20 @@
-using Microsoft.Xna.Framework.Audio; // PCMengine
-// Buscar libreria para hacer sonar el Midi Synth Integrado de Windows
-
 namespace _4thof4th
 {
     class NeoRetroAudioEngine
     {
-        AudioEngine audioEngine;
-        SoundBank soundBank;
-        WaveBank waveBank;
-
         public static void beeperengine(int[,] sheet)
         {
             PlatformHostServices.Current.Audio.PlayNotes(sheet);
+        }
+
+        public static void Stop()
+        {
+            PlatformHostServices.Current.Audio.Stop();
+        }
+
+        public static void Shutdown()
+        {
+            PlatformHostServices.Current.Audio.Dispose();
         }
 
         private static void PCMengine()

@@ -26,7 +26,7 @@
 | `FX` / `FX1` | Disabled / diagnostic | Accepted in safe format for compatibility, but VHS/FX is not implemented (the dormant GPL `VHS.fx` source was removed from the repository on 2026-12-29); `FeatureSupport` reports a diagnostic and the warning is shown in battle debug/UI. |
 | `enemy` | Disabled / diagnostic | Accepted for compatibility; enemies are not implemented; diagnostic emitted. |
 | `enemylist` | Disabled / diagnostic | Legacy `ArrayList` data is preserved for fixture compatibility but not executed; non-empty list emits diagnostic. |
-| `beep_bgm`, `beep_path` | Disabled / scheduled 4.4 | Flag emits diagnostic; path retained in safe schema. Dialogue `_us_beep*` commands remain supported through `IRetroAudioService`. |
+| `beep_bgm`, `beep_path` | Disabled / no runtime loader | Flag emits diagnostic; path retained in safe schema. The shared PC Speaker engine is implemented (P4.4), and dialogue `_us_beep*`/intro sequences render through `IRetroAudioService`, but scene `beep_bgm` has no runtime sheet asset/loader. |
 | `synth_bgm`, `synth_path` | Disabled / scheduled 4.5 | Flag emits diagnostic; explicit synth reference remains in `SceneMapDocument`. |
 | `pcm_bgm` | Disabled / no runtime | Flag emits diagnostic; module sample playback is not implemented. |
 | `notesbeeper` | Excluded placeholder | Unused class with no public contract; excluded from the editor/document model until audio data types exist. |
@@ -41,10 +41,10 @@ Supported scenes (`scenetest.ubm`) produce no diagnostics. The secondary fixture
 |---|---|---|
 | Game Over | Implemented | Draws `GAME OVER` plus `Z: Reintentar  X: Menu`; Z resets life to 4 and returns to Battle, X returns to Menu. |
 | `Enemy.Update` | Disabled | Empty placeholder; enemy flag diagnostics cover it. |
-| `NeoRetroAudioEngine.PCMengine` / `SynthEngine` | Disabled placeholder | Scheduled for roadmap 4.4/4.5; no silent claims. |
+| `NeoRetroAudioEngine.PCMengine` / `SynthEngine` | Disabled placeholder | PCM/FM synthesis remain roadmap 4.5/undefined; no silent claims. The `beeperengine` path now uses the shared software PC Speaker/MonoGame streaming pipeline (P4.4). |
 | `Content/FX/VHS.fx` | Removed from repository (KI-17, 2026-12-29) | Dormant GPL shader deleted from the working tree; historical Git commits retain it. Never compiled/loaded/packaged. |
 | `Sprites/misc/scircle_orig.png` | Source-only | Not referenced or built; retained as source history. |
-| Dialogue script commands | Implemented | `_us_kbr_en`, `_us_kbr_dis`, `_us_get_user`, `_us_get_files`, `_us_beep`, `_us_beep2` covered by dialogue tests. |
+| Dialogue script commands | Implemented | `_us_kbr_en`, `_us_kbr_dis`, `_us_get_user`, `_us_get_files`, `_us_beep`, `_us_beep2` covered by dialogue tests; beep sequences now render via the shared PC Speaker mixer. |
 
 ## 4. Validation
 

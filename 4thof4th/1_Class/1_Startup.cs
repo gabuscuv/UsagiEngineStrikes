@@ -56,10 +56,17 @@ namespace _4thof4th
             }
             finally
             {
-                if (spriteBatch != null)
+                try
                 {
-                    spriteBatch.Dispose();
-                    spriteBatch = null;
+                    NeoRetroAudioEngine.Shutdown();
+                }
+                finally
+                {
+                    if (spriteBatch != null)
+                    {
+                        spriteBatch.Dispose();
+                        spriteBatch = null;
+                    }
                 }
             }
         }

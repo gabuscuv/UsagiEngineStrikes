@@ -82,6 +82,7 @@ namespace _4thof4th.GameStates
                 ScreenEntry entry = screens.Pop();
                 List<Exception> failures = new List<Exception>();
                 CleanupEntry(entry, failures);
+                StopActiveAudio(failures);
                 ThrowCleanupFailures(failures);
             }
         }
@@ -89,12 +90,14 @@ namespace _4thof4th.GameStates
         // Clears all the screen from the list
         public void ClearScreens()
         {
+            if (screens.Count == 0) return;
             List<Exception> failures = new List<Exception>();
             while (screens.Count > 0)
             {
                 ScreenEntry entry = screens.Pop();
                 CleanupEntry(entry, failures);
             }
+            StopActiveAudio(failures);
             ThrowCleanupFailures(failures);
         }
 
@@ -103,6 +106,7 @@ namespace _4thof4th.GameStates
             if (screen == null) throw new ArgumentNullException("screen");
             ScreenEntry entry = InitializeAndLoad(screen);
             List<Exception> failures = new List<Exception>();
+            StopActiveAudio(failures);
             while (screens.Count > 0)
             {
                 ScreenEntry oldEntry = screens.Pop();
@@ -114,6 +118,18 @@ namespace _4thof4th.GameStates
                 ThrowCleanupFailures(failures);
             }
             screens.Push(entry);
+        }
+
+        private static void StopActiveAudio(List<Exception> failures)
+        {
+            try
+            {
+                _4thof4th.NeoRetroAudioEngine.Stop();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
 
         private static void CleanupEntry(ScreenEntry entry, List<Exception> failures)

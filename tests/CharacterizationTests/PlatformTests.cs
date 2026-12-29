@@ -28,7 +28,6 @@ namespace CharacterizationTests
             tests.AddTest("Platform_SystemInfoHardwareMapper_handles_missing_null_and_malformed_records", HardwareMapperHandlesMissingAndMalformedRecords);
             tests.AddTest("Platform_GameSource_has_no_direct_SystemManagement_or_RefreshAll", GameSourceHasNoDirectWmiOrRefreshAll);
             tests.AddTest("Platform_DesktopFileService_handles_desktops_counts_and_unicode", DesktopServiceHandlesFiles);
-            tests.AddTest("Platform_LegacyConsoleBeepAudioService_validates_and_contains_failures", AudioServiceValidatesAndContainsFailures);
             tests.AddTest("Platform_UnsupportedKeyboardLedService_is_safe_noop", UnsupportedKeyboardServiceIsSafe);
             tests.AddTest("Platform_Dialog_releases_keyboard_control_on_disable_enter_and_dispose", DialogReleasesKeyboardControl);
         }
@@ -366,66 +365,6 @@ namespace CharacterizationTests
             {
                 if (Directory.Exists(root)) Directory.Delete(root, true);
             }
-        }
-
-        private static bool WaitUntil(Func<bool> condition, int timeoutMilliseconds)
-        {
-            long deadline = Environment.TickCount + timeoutMilliseconds;
-            while (Environment.TickCount < deadline)
-            {
-                if (condition()) return true;
-                Thread.Sleep(5);
-            }
-            return condition();
-        }
-
-        private static void AudioServiceValidatesAndContainsFailures()
-        {
-            int calls = 0;
-            LegacyConsoleBeepAudioService invalid = new LegacyConsoleBeepAudioService(
-                true, delegate(int f, int d) { calls++; });
-            invalid.PlayNotes(null);
-            Assert.NotNull(invalid.LastError);
-            invalid.PlayNotes(new int[1, 3]);
-            Assert.NotNull(invalid.LastError);
-            invalid.PlayNotes(new int[,] { { 0, 10 } });
-            Assert.NotNull(invalid.LastError);
-            invalid.PlayNotes(new int[,] { { 80, 0 } });
-            Assert.NotNull(invalid.LastError);
-            Assert.Equal(0, calls);
-
-            bool called = false;
-            LegacyConsoleBeepAudioService success = new LegacyConsoleBeepAudioService(
-                true, delegate(int f, int d)
-                {
-                    if (f == 80 && d == 100) called = true;
-                });
-            success.PlayNotes(new int[,] { { 80, 100 } });
-            Assert.True(WaitUntil(delegate { return called; }, 2000));
-            Assert.Null(success.LastError);
-
-            bool failedCalled = false;
-            LegacyConsoleBeepAudioService failing = new LegacyConsoleBeepAudioService(
-                true, delegate(int f, int d)
-                {
-                    failedCalled = true;
-                    throw new InvalidOperationException("device failed");
-                });
-            failing.PlayNotes(new int[,] { { 80, 100 } });
-            Assert.True(WaitUntil(delegate { return failedCalled && failing.LastError != null; }, 2000));
-            Assert.Contains("device failed", failing.LastError);
-
-            int unsupportedCalls = 0;
-            LegacyConsoleBeepAudioService unsupported = new LegacyConsoleBeepAudioService(
-                false, delegate(int f, int d) { unsupportedCalls++; });
-            Assert.False(unsupported.IsSupported);
-            unsupported.PlayNotes(new int[,] { { 80, 100 } });
-            Assert.Equal(0, unsupportedCalls);
-            Assert.NotNull(unsupported.LastError);
-
-            SilentRetroAudioService silent = new SilentRetroAudioService();
-            Assert.False(silent.IsSupported);
-            silent.PlayNotes(null);
         }
 
         private static void UnsupportedKeyboardServiceIsSafe()

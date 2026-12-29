@@ -65,6 +65,8 @@ namespace _4thof4th
     public interface IAudioOutput : IDisposable
     {
         int SampleRate { get; }
+        void Start();
         void Submit(float[] left, float[] right, int offset, int count);
+        void Stop();
     }
 }

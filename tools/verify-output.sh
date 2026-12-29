@@ -183,6 +183,15 @@ esac
 extra=0
 while IFS= read -r file; do
   rel="${file#"$out"/}"
+  if [ "$profile" = "modern" ]; then
+    case "$rel" in
+      linux-x64/*|win-x64/*|osx-x64/*)
+        # Local per-RID publish outputs live below the build output; each is
+        # validated explicitly with its modern-<os> profile.
+        continue
+        ;;
+    esac
+  fi
   if ! is_allowed "$rel"; then
     echo "Unexpected output file (not in allowlist): $rel" >&2
     extra=1

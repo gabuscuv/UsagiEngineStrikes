@@ -13,7 +13,7 @@ The first editor edits the safe `Structures` document model only, never live `Pl
 | `FX` | `bool Fx` | Editable field; runtime diagnostic until implemented. |
 | `enemy` | `bool EnemyFlag` | Editable field; runtime diagnostic until implemented. |
 | `enemylist` | `List<SceneEnemyEntry> Enemies` (nullable; null vs empty preserved) | Typed validated entries replace untyped `ArrayList` in the editor model; converted at safe-schema boundary. |
-| `beep_bgm`, `beep_path` | `BeepBgm`, `BeepPath` | Audio contract path; playback scheduled 4.4. |
+| `beep_bgm`, `beep_path` | `BeepBgm`, `BeepPath` | Audio contract path; PC Speaker engine exists (P4.4), but scene `beep_bgm` has no runtime loader yet. |
 | `synth_bgm`, `synth_path` | `SynthBgm`, `SynthClipPath` | Explicit synth clip reference; playback scheduled 4.5. |
 | `pcm_bgm` | `PcmBgm` | Flag only; no runtime implementation yet. |
 | `text` | `string Text` | Multiline dialogue/script text; command side effects are not executed in preview. |

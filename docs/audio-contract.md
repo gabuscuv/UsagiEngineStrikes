@@ -1,6 +1,6 @@
 # Retro Audio Content and Behavior Contract (P3.3 / KI-14)
 
-**Status:** Contract and validators implemented on 2026-12-29 (`4thof4th/5_OtherEngines/AudioContract.cs`). Playback engines remain roadmap 4.4/4.5 work.
+**Status:** Contract and validators implemented on 2026-12-29 (`UsagiEngine.Core/AudioContract.cs`); software PC Speaker playback/mixer implemented in P4.4. FM synthesis remains roadmap 4.5 work.
 
 ## 1. Legacy note-sheet semantics (`int[,]`)
 
@@ -16,7 +16,7 @@ The existing `int[,]` sheets use two columns: **frequency in Hz**, **duration in
 | Legacy 32 Hz beep | **Preserved** as valid contract input (`_us_beep` = `{32, 32}`); software PC Speaker synthesis (4.4) must render it rather than inheriting `Console.Beep`'s 37 Hz minimum. |
 | Existing reference sheets | `docs/audio/reference-notes.txt`: Intro melody, `_us_beep`, `_us_beep2` (all validated). |
 
-`IRetroAudioService.PlayNotes` validates via `RetroAudioContract.TryValidateNoteSheet`, copies the sheet, contains worker failures and treats unsupported platforms as silence. Until 4.4, `LegacyConsoleBeepAudioService` remains the contained temporary Windows adapter.
+`IRetroAudioService.PlayNotes` validates via `RetroAudioContract.TryValidateNoteSheet`, prepares a bounded sample-accurate `PcSpeakerSequence` and swaps it into the single Beeper voice on the shared mixer (at most one pending replacement, latest request wins). `SharedRetroAudioService` renders fixed 512-frame blocks into the host `IAudioOutput` (`MonoGameAudioOutput` wraps `DynamicSoundEffectInstance` on both hosts), applies volume/mute/headroom, records failures and degrades to silence on device errors. No `Console.Beep` call or per-request thread remains.
 
 ## 2. Deterministic FM clip/event format v1 (`USAGIFM 1`)
 
@@ -48,7 +48,7 @@ Channel names are fixed: `beeper`, `synth`, `pcm` (`RetroAudioContract.AudioChan
 
 | Scene flag/path | Contracted channel | Delivery status |
 |---|---|---|
-| `beep_bgm`, `beep_path` | `beeper` note sheet | Runtime playback scheduled 4.4; flag emits diagnostic today. |
+| `beep_bgm`, `beep_path` | `beeper` note sheet | Beeper engine is implemented, but the scene flag/path still has no runtime sheet loader/asset; flag remains explicitly diagnosed. |
 | `synth_bgm`, `synth_path` | `synth` `USAGIFM 1` clip | Runtime playback scheduled 4.5; flag emits diagnostic today. |
 | `pcm_bgm` | future `pcm` sample channel | No runtime implementation; flag emits diagnostic today. |
 
@@ -56,7 +56,7 @@ Scene flags remain accepted in the safe map schema and explicitly diagnosed by `
 
 ## 4. Script/command behavior and queueing policy
 
-- Existing supported tokens: `_us_beep` and `_us_beep2` (legacy sheets above; handled synchronously through the audio service).
+- Existing supported tokens: `_us_beep` and `_us_beep2` (legacy sheets above; validated/prepared synchronously through the audio service and rendered by the shared PC Speaker mixer).
 - Reserved command families (`RetroAudioContract.PlannedAudioCommands`): `_us_audio_play`, `_us_audio_stop`, `_us_audio_loop`, `_us_audio_volume`, `_us_audio_channel`.
 - Argument contract for future command handlers:
   - `play(channel, asset)` — validates channel/asset and starts it; **retrigger semantics:** a new play on the same channel stops/replaces the active playback, latest request wins.
@@ -68,7 +68,7 @@ Scene flags remain accepted in the safe map schema and explicitly diagnosed by `
 
 ## 5. Validation and provenance
 
-`AudioContractTests` (4 tests, 119 total) validate note ranges/boundaries/reference sheets, reference FM clip parsing, malformed/oversized/out-of-order/out-of-range clip rejection, and channel/command coverage. Included audio contract fixtures are original project-authored text files; no third-party audio samples are included. Third-party font/native provenance remains tracked in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) (KI-17).
+`AudioContractTests` (4 tests) validate note ranges/boundaries/reference sheets, reference FM clip parsing, malformed/oversized/out-of-order/out-of-range clip rejection, and channel/command coverage. P4.4 `AudioPlaybackTests` (8 tests, suite total 138) cover deterministic PC Speaker PCM for the reference sheets and 32/80/98/130/146/155 Hz material, rests/exact boundaries/invalid/overflow rejection, shared mixer headroom/mute/volume/mixer slots, output failure containment, bounded retrigger/stop/shutdown, deterministic 16-bit WAV conversion with NaN/Infinity/clipping clamping, screen/exit audio hooks, and a no-`Console.Beep`/no-audio-thread source guard. Included audio contract fixtures are original project-authored text files; no third-party audio samples are included. Third-party font/native provenance remains tracked in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) (KI-17). Listening/per-device latency smoke remains unverified in this headless environment.
 
 ## 6. Planned P4.5 FM backend policy (owner decision 2026-12-29 — NOT implemented)
 
