@@ -67,9 +67,10 @@ namespace _4thof4th.Class
         }
 
         private void spinstar(GameTime gameTime) {
-            if (rotation < circule) { rotation += 0.05f; } else rotation = 0.01f;
-            //rotation+=(float)gameTime.ElapsedGameTime.TotalSeconds%circule;
-
+            float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+            if (float.IsNaN(elapsed) || elapsed < 0f) elapsed = 0f;
+            rotation += 3f * elapsed;
+            if (rotation >= circule) rotation = rotation % circule;
         }
 
         public override void Initialize(){
@@ -181,7 +182,7 @@ namespace _4thof4th.Class
                                 //Resolucion
                                 case 1: locks[1] = true; break;
                                 //Pantalla COmpleta
-                                case 2: graphics.ToggleFullScreen();break ;
+                                case 2: graphics.ToggleFullScreen(); locks[1] = true; break;
                                 case 3: if (graphics.SynchronizeWithVerticalRetrace)graphics.SynchronizeWithVerticalRetrace = false;
                                         else graphics.SynchronizeWithVerticalRetrace = true;
                                     graphics.ApplyChanges(); graphicsDevice.Reset(); locks[1] = true; break;

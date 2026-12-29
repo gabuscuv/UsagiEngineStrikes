@@ -59,7 +59,7 @@ namespace CharacterizationTests
             tests.AddTest("Collision_Isoutofscreen_uses_strict_size_offsets_and_ignores_frame_origin", IsoutofscreenUsesStrictSizeOffsetsAndIgnoresFrameOrigin);
             tests.AddTest("Collision_charactervsbullets_legacy_mode_preserves_truncation_full_bounds_and_alpha", CharactervsbulletsLegacyModePreservesOldBehavior);
             tests.AddTest("Collision_charactervsbullets_default_circle_uses_scaled_bounds", CharactervsbulletsDefaultCircleUsesScaledBounds);
-            tests.AddTest("Collision_BulletGeneric_ignores_constructor_position_PlayerBullet_keeps_it", BulletGenericIgnoresConstructorPositionPlayerBulletKeepsIt);
+            tests.AddTest("Collision_BulletGeneric_and_PlayerBullet_initialize_positions", BulletGenericAndPlayerBulletInitializePositions);
         }
 
         private static Color[] TransparentPixels(int width, int height)
@@ -223,17 +223,20 @@ namespace CharacterizationTests
                 scaled, new TestBullet(new Vector2(30f, 0f), 10, 10, bulletOpaque)));
         }
 
-        private static void BulletGenericIgnoresConstructorPositionPlayerBulletKeepsIt()
+        private static void BulletGenericAndPlayerBulletInitializePositions()
         {
             Texture2D texture = TestBullet.CreateTexture(2, 2, TransparentPixels(2, 2));
 
             BulletGeneric generic = new BulletGeneric(texture, new Vector2(123f, 45f));
-            AssertPosition(0f, 0f, generic.getpos());
+            AssertPosition(123f, 45f, generic.getpos());
 
             PlayerBullet playerBullet = new PlayerBullet(texture, new Vector2(123f, 45f));
             AssertPosition(123f, 45f, playerBullet.getpos());
-            playerBullet.Update();
-            AssertPosition(123f, 36f, playerBullet.getpos());
+            playerBullet.Update(new GameTime(TimeSpan.FromSeconds(0.1)));
+            float expectedY = 45f - PlayerBullet.Speed * 0.1f;
+            Assert.True(Math.Abs(expectedY - playerBullet.getpos().Y) < 0.001f,
+                "PlayerBullet time-based movement");
+            AssertPosition(123f, playerBullet.getpos().Y, playerBullet.getpos());
         }
     }
 }

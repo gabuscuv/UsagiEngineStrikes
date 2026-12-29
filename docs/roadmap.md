@@ -25,6 +25,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-10 / roadmap 2.2 — unified render/collision/viewport geometry (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `CollisionGeometry`/`CollisionSettings`: default circle hitboxes derived from scaled render bounds, with `CollisionMode.LegacyPerPixel` preserving the old per-pixel/raw-bound quirks as a demo toggle. `BulletEmisor` now stores its `0.15` scale and both player/emitter drawing override the virtual `character.Draw`. `GameState.RefreshViewport` propagates viewport changes through `GameStateManager` to Menu layout, scene bounds and `Player.UpdateViewport`, so fullscreen/resolution changes update off-screen checks. Added 4 geometry tests plus updated collision-policy tests (99 total). See [geometry.md](geometry.md), [testing.md](testing.md) and KI-10.
 
+**KI-11/KI-12 / roadmap 2.3 — player input and projectile behavior (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `Player` now initializes both constructors through one path, uses elapsed-time horizontal/jump/fire logic, requires press edges with `0.2s` fire cooldown and a 4-bullet cap, lands cleanly at `posbase`, uses `life <= 0` Game Over, and updates bounds on viewport changes; Alt+Enter/menu fullscreen edges and menu star rotation are time/edge based. `BulletGeneric` initializes its constructor position, orbits with degrees converted to radians at a fixed angular rate, and fires at a fixed time-based speed; `PlayerBullet` motion is time-based. Added 7 tests (106 total) covering input edges, cooldown/cap, frame-rate equivalence, Game Over/restart, fullscreen edges and projectile orbit/fired motion. See [player-projectiles.md](player-projectiles.md), [testing.md](testing.md), KI-11 and KI-12.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -81,7 +83,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - A single documented command runs the automated tests and reports failures correctly.
   - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
-  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro and KI-10 geometry work brings the suite to 99 tests.
+  - **Stage 2 Step 1 status:** later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro, KI-10 geometry and KI-11/KI-12 player/projectile work brings the suite to 106 tests. Remaining open areas are listed in [testing.md](testing.md).
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
@@ -263,6 +265,8 @@ Derive logical bounds from the same scale/flip transforms used for rendering, up
 **Validation gate**
 
 Equivalent simulated time produces equivalent movement within tolerance at different update rates; input holds/repeats behave exactly once as specified; projectile spawn/orbit/fire tests pass.
+
+**Stage 2 status (2026-12-29):** implemented common constructor initialization, time-based horizontal/jump/fire movement, press-edge jump/fire, `0.2s` cooldown, 4-bullet cap, `life <= 0` Game Over, viewport floor updates, fullscreen edge handling, initialized projectile positions, degree/radian-correct orbit and time-based fired/player-bullet motion; 7 tests bring the suite to 106. Linux/Mono Debug/Release builds pass; windowed input/smoke validation remains pending. See [player-projectiles.md](player-projectiles.md), KI-11 and KI-12.
 
 ### 2.4 Fix low-risk dormant utility defects
 

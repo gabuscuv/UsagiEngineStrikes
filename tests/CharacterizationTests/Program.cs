@@ -19,6 +19,7 @@ namespace CharacterizationTests
             LifecycleTests.Register(tests);
             IntroTests.Register(tests);
             GeometryTests.Register(tests);
+            PlayerProjectileTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

@@ -86,7 +86,26 @@ namespace CharacterizationTests
             return data;
         }
 
+        private static void SetBulletPrivateField(BulletGeneric bullet, string name, object value)
+        {
+            FieldInfo field = typeof(BulletGeneric).GetField(
+                name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(field, "Expected BulletGeneric field " + name);
+            field.SetValue(bullet, value);
+        }
+
         private static TestBullet NewEnemyBullet(Vector2 position)
+        {
+            TestBullet bullet = new TestBullet(position, 32, 32, OpaquePixels(32, 32));
+            // Keep legacy battle-removal fixtures stationary; orbit/fire
+            // movement is covered separately by ProjectileTests.
+            SetBulletPrivateField(bullet, "fired", true);
+            SetBulletPrivateField(bullet, "fireDirectionX", 0f);
+            SetBulletPrivateField(bullet, "fireDirectionY", 0f);
+            return bullet;
+        }
+
+        private static TestBullet NewOrbitingEnemyBullet(Vector2 position)
         {
             return new TestBullet(position, 32, 32, OpaquePixels(32, 32));
         }
@@ -188,6 +207,20 @@ namespace CharacterizationTests
             Assert.Equal(1, survivor.bulletsonDisplay.Count);
         }
 
+        private static void AssertOrbitAt(TestBullet bullet, Vector2 emitterPosition, float elapsed, string context)
+        {
+            float angleDegrees = (BulletGeneric.OrbitAngularSpeedDegrees * elapsed) % 360f;
+            float radians = MathHelper.ToRadians(angleDegrees);
+            float expectedX = emitterPosition.X + BulletGeneric.OrbitCenterOffset
+                + (float)Math.Cos(radians) * BulletGeneric.OrbitRadius;
+            float expectedY = emitterPosition.Y + BulletGeneric.OrbitCenterOffset
+                + (float)Math.Sin(radians) * BulletGeneric.OrbitRadius;
+            Assert.True(Math.Abs(expectedX - bullet.getpos().X) < 0.01f,
+                context + " X expected " + expectedX + " actual " + bullet.getpos().X);
+            Assert.True(Math.Abs(expectedY - bullet.getpos().Y) < 0.01f,
+                context + " Y expected " + expectedY + " actual " + bullet.getpos().Y);
+        }
+
         private static void EnemyBulletsUpdateExactlyOnce()
         {
             ContentManager content;
@@ -196,22 +229,14 @@ namespace CharacterizationTests
             emitters.Clear();
 
             BattleTestEmitter emitter = NewEmitter(content, new Vector2(200f, 200f));
-            TestBullet bullet = NewEnemyBullet(new Vector2(100f, 100f));
+            TestBullet bullet = NewOrbitingEnemyBullet(new Vector2(100f, 100f));
             emitter.bulletsonDisplay.Add(bullet);
             emitters.Add(emitter);
 
             Tick(loader, 0.04f);
-            Assert.Equal(100f, bullet.getpos().X);
-            Assert.Equal(100f, bullet.getpos().Y);
-
+            AssertOrbitAt(bullet, new Vector2(200f, 200f), 0.04f, "after first tick");
             Tick(loader, 0.04f);
-            // Preserve KI-12's angle-unit quirk: the angle advances by 2 each
-            // tick but Math.Cos/Math.Sin receive it as radians. Only the
-            // number of bullet updates per tick is under test here.
-            float expectedX = 200f + 14f + (float)Math.Cos(2) * 30f;
-            float expectedY = 200f + 14f + (float)Math.Sin(2) * 30f;
-            Assert.True(Math.Abs(expectedX - bullet.getpos().X) < 0.001f, "bullet X after one update");
-            Assert.True(Math.Abs(expectedY - bullet.getpos().Y) < 0.001f, "bullet Y after one update");
+            AssertOrbitAt(bullet, new Vector2(200f, 200f), 0.08f, "after second tick");
         }
 
         private static void MultipleEnemyBulletRemovals()
@@ -285,12 +310,14 @@ namespace CharacterizationTests
             emitters.Add(NewEmitter(content, new Vector2(0f, 32f)));
             emitters.Add(NewEmitter(content, new Vector2(128f, 32f)));
             emitters.Add(NewEmitter(content, new Vector2(1120f, 32f)));
-            Keyboard.Current = new KeyboardState(Keys.X);
 
             bool sawPlayerBullet = false;
             for (int tick = 0; tick < 2000; tick++)
             {
                 player.life = 100;
+                Keyboard.Current = tick % 20 == 0
+                    ? new KeyboardState(Keys.X)
+                    : new KeyboardState();
                 Tick(loader, 0.02f);
 
                 Assert.Equal("Battle", Mode(loader));
@@ -314,6 +341,7 @@ namespace CharacterizationTests
             Assert.True(sawPlayerBullet, "player fired bullets during stress");
             Assert.True(emitters.Count < 3, "player bullets destroyed at least one emitter");
             Keyboard.Current = new KeyboardState();
+            TestEnvironment.Reset();
         }
     }
 }

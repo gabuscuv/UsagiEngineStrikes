@@ -25,8 +25,8 @@
 | KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Resolved in Stage 2 headless validation: transactional manager, disposable states, owned texture cleanup, 7 lifecycle tests; live profiling unverified |
 | KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Resolved in Stage 2 headless validation: explicit timed phases, restored phase 0/credits, array-length decoupling, skip/transition guards, 6 intro tests (95 total); windowed smoke unverified |
 | KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Resolved in Stage 2 headless validation: default scaled inscribed-circle hitboxes, legacy per-pixel toggle, virtual drawing, viewport refresh, 4 geometry tests (99 total); windowed smoke unverified |
-| KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
-| KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Confirmed |
+| KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Resolved in Stage 2 headless validation: common init, edge/cooldown/time-based input, life<=0 Game Over, fullscreen edge; 7 player/projectile tests (106 total) |
+| KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Resolved in Stage 2 headless validation: constructor position, degree/radian-correct time-based orbit/fired motion, time-based player bullets; 106 total tests |
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Confirmed prototype gaps |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
@@ -396,7 +396,7 @@ Define a single world/render transform per entity and derive collision geometry 
 
 **Severity:** Medium.
 
-**Status:** Constructor and input/update behavior confirmed by source. Desired firing cadence and life threshold require design confirmation.
+**Status:** Constructor and input/update behavior confirmed by source. Desired firing cadence and life threshold require design confirmation. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** both `Player` constructors share `InitializePlayer` (bullets/state always initialized); horizontal movement, jump (`JumpSpeed=900`, `Gravity=2000`, exact constant-acceleration integration) and bullet cooldown are elapsed-time based; jump/fire use press edges, fire has `0.2s` cooldown and 4-bullet cap; Game Over triggers at `life <= 0` and restart resets to 4; viewport changes update player bounds/floor; menu star rotation is time-based and fullscreen chord/menu selection are edge-locked. Seven player/projectile tests cover constructors, edge/cooldown/cap, frame-rate equivalence, life threshold/restart and fullscreen edges (106 total tests pass); Linux/Mono Debug/Release builds pass. Windowed input/fullscreen smoke remains unverified. See [player-projectiles.md](player-projectiles.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -428,7 +428,7 @@ Initialize common state in one constructor path. Introduce previous/current inpu
 
 **Severity:** Medium: enemy projectile spawn and trajectories do not match the apparent orbit design.
 
-**Status:** Confirmed source-level mismatch. Visual severity needs a runtime capture after the build baseline exists.
+**Status:** Confirmed source-level mismatch. Visual severity needs a runtime capture after the build baseline exists. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** `BulletGeneric` assigns its constructor position; enemy bullets orbit for 4 s at radius 30 around emitter offset 14 at 120 deg/s using degrees converted with `MathHelper.ToRadians`, wrap continuously across 360°, then capture direction toward the player and move at 480 px/s; all position updates use elapsed time and preserve leftover time across large deltas. `PlayerBullet` moves upward at 540 px/s from elapsed time. Seven player/projectile tests cover constructor positions, orbit/wrap/fired frame-rate equivalence and player-bullet motion (106 total tests pass); Linux/Mono Debug/Release builds pass. Windowed visual trajectory verification remains pending. See [player-projectiles.md](player-projectiles.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 

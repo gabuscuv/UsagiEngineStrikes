@@ -103,6 +103,11 @@ namespace Microsoft.Xna.Framework
         {
             return Math.Abs(value1 - value2);
         }
+
+        public static float ToRadians(float degrees)
+        {
+            return degrees * (float)(Math.PI / 180.0);
+        }
     }
 
     public class GameTime
@@ -345,7 +350,8 @@ namespace Microsoft.Xna.Framework.Input
         Right,
         Up,
         Down,
-        Escape
+        Escape,
+        LeftAlt
     }
 
     public enum PlayerIndex
