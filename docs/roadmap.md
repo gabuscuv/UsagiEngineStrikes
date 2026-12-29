@@ -21,6 +21,14 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-08 / roadmap 1.4 — transactional screen/resource lifecycle (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** `IGameState` is disposable; `GameStateManager` initializes/loads screens before committing them, leaves the current screen active and cleans up a failed replacement transactionally, calls `UnloadContent` then `Dispose` exactly once on remove/clear/change/exit, and `Startup.UnloadContent` now calls manager cleanup. `Menu` disposes its directly created textures, `Dialog` idempotently disposes its owned texture and releases keyboard control, and `sceneLoader` cleanup is wired through unload/dispose. Seven lifecycle tests cover transitions, failures, stack cleanup and owned texture disposal (89 total). See [testing.md](testing.md) and KI-08.
 
+**KI-09 / roadmap 2.1 — deterministic intro phase machine (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `Intro` now starts at `phase0` and runs explicit time-based phases with per-phase counters/timers: title warm-up, clock sweep, glitch beat, BIOS POST using `SysInfo` with its own index and memory animation, loader using `tmp.Length` (independent of `SysInfo`), and a credits phase that consumes every credit entry for `CreditDuration`. `Enter` advances one phase per update (skipping credits at phase 5); the injected final-screen factory is called exactly once with a `transitioned` guard. Added 6 deterministic tests covering ordered transitions, array-length decoupling, zero-length arrays, elapsed-time progress with small/large deltas, skip behavior and credits (95 total tests). See [intro.md](intro.md), [testing.md](testing.md) and KI-09.
+
+**KI-10 / roadmap 2.2 — unified render/collision/viewport geometry (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `CollisionGeometry`/`CollisionSettings`: default circle hitboxes derived from scaled render bounds, with `CollisionMode.LegacyPerPixel` preserving the old per-pixel/raw-bound quirks as a demo toggle. `BulletEmisor` now stores its `0.15` scale and both player/emitter drawing override the virtual `character.Draw`. `GameState.RefreshViewport` propagates viewport changes through `GameStateManager` to Menu layout, scene bounds and `Player.UpdateViewport`, so fullscreen/resolution changes update off-screen checks. Added 4 geometry tests plus updated collision-policy tests (99 total). See [geometry.md](geometry.md), [testing.md](testing.md) and KI-10.
+
+**KI-11/KI-12 / roadmap 2.3 — player input and projectile behavior (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `Player` now initializes both constructors through one path, uses elapsed-time horizontal/jump/fire logic, requires press edges with `0.2s` fire cooldown and a 4-bullet cap, lands cleanly at `posbase`, uses `life <= 0` Game Over, and updates bounds on viewport changes; Alt+Enter/menu fullscreen edges and menu star rotation are time/edge based. `BulletGeneric` initializes its constructor position, orbits with degrees converted to radians at a fixed angular rate, and fires at a fixed time-based speed; `PlayerBullet` motion is time-based. Added 7 tests (106 total) covering input edges, cooldown/cap, frame-rate equivalence, Game Over/restart, fullscreen edges and projectile orbit/fired motion. See [player-projectiles.md](player-projectiles.md), [testing.md](testing.md), KI-11 and KI-12.
+
+**KI-18 / roadmap 2.4 — dormant utility gradient axes (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `utils.CreateRoundedRectangleTexture` now validates positive dimensions/color-count bounds, normalizes X over width-1 and Y over height-1 consistently, preserves the 4-color corner mapping (0 TL, 1 BL, 2 TR, 3 BR) and 3-color mapping (0 TL, 1 TR/BL, 2 BR), and keeps 1-color/2-color outputs compatible. Added 4 pixel-value/golden tests covering validation, one-color stability, horizontal two-color and normalized 3/4-color mapping (110 total). See [testing.md](testing.md) and KI-18.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -77,7 +85,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - A single documented command runs the automated tests and reports failures correctly.
   - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
-  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-09 and KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser and KI-08 lifecycle work brings the suite to 89 tests.
+  - **Stage 2 Step 1 status:** later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro, KI-10 geometry, KI-11/KI-12 player/projectile and KI-18 gradient work brings the suite to 110 tests. Remaining open areas are listed in [testing.md](testing.md).
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
@@ -233,6 +241,8 @@ Migrated maps preserve scene behavior; malformed/wrong-version/oversized inputs 
 
 Implement explicit phase-local timing/counting, restore or intentionally remove credits and phase 0, and decouple boot text lengths. Validate ordered transitions, variable frame deltas, skip behavior, and exactly one final scene transition.
 
+**Stage 2 status (2026-12-29):** restored phase 0 and credits, added explicit per-phase timers/counters and separate `SysInfo`/`tmp` indices, made Enter skip one phase per update, and guarded the final screen factory once. Six intro tests (95 total) and Linux/Mono Debug/Release builds pass; windowed visual/audio intro smoke remains unverified. See [intro.md](intro.md) and KI-09.
+
 ### 2.2 Unify render, collision, and viewport geometry
 
 **Issues:** KI-10.  
@@ -241,6 +251,8 @@ Implement explicit phase-local timing/counting, restore or intentionally remove 
 **Owner decision (2026-12-26):** use the most optimized approach, with a possible legacy demo toggle. Default collision should use **circle checks**; legacy mode keeps the original **per-pixel behavior, quirks included**. Implementation remains open for this roadmap item.
 
 Derive logical bounds from the same scale/flip transforms used for rendering, update bounds on display changes, and document intentional hitbox sizes. Validate transparent-edge collisions, emitter scale, both player orientations, fullscreen, and supported aspect ratios.
+
+**Stage 2 status (2026-12-29):** implemented default inscribed-circle hitboxes, legacy per-pixel toggle, virtual/render-scaled emitter drawing, and viewport refresh propagation; 4 new geometry tests join collision tests (99 total), and Linux/Mono Debug/Release builds pass. Windowed fullscreen/aspect smoke remains unverified. See [geometry.md](geometry.md) and KI-10.
 
 ### 2.3 Correct player and projectile behavior
 
@@ -256,12 +268,16 @@ Derive logical bounds from the same scale/flip transforms used for rendering, up
 
 Equivalent simulated time produces equivalent movement within tolerance at different update rates; input holds/repeats behave exactly once as specified; projectile spawn/orbit/fire tests pass.
 
+**Stage 2 status (2026-12-29):** implemented common constructor initialization, time-based horizontal/jump/fire movement, press-edge jump/fire, `0.2s` cooldown, 4-bullet cap, `life <= 0` Game Over, viewport floor updates, fullscreen edge handling, initialized projectile positions, degree/radian-correct orbit and time-based fired/player-bullet motion; 7 tests bring the suite to 106. Linux/Mono Debug/Release builds pass; windowed input/smoke validation remains pending. See [player-projectiles.md](player-projectiles.md), KI-11 and KI-12.
+
 ### 2.4 Fix low-risk dormant utility defects
 
 **Issues:** KI-18.  
 **Depends on:** Utility golden tests; low urgency.
 
 Correct multi-color gradient axes only after expected output is defined. Verify existing one-color UI textures are pixel-identical.
+
+**Stage 2 status (2026-12-29):** normalized gradient axes now use X/(width-1) and Y/(height-1) for 3/4-color backgrounds with documented corner mappings; positive dimensions/color-count validation added; 4 pixel tests verify validation, one/two-color compatibility and 3/4-color axes (110 total). Linux/Mono Debug/Release builds pass; visual UI smoke remains unverified. See [testing.md](testing.md) and KI-18.
 
 ---
 

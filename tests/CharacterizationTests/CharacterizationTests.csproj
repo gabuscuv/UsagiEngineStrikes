@@ -49,10 +49,15 @@
     <Compile Include="PlatformTests.cs" />
     <Compile Include="BattleUpdateTests.cs" />
     <Compile Include="LifecycleTests.cs" />
+    <Compile Include="IntroTests.cs" />
+    <Compile Include="GeometryTests.cs" />
+    <Compile Include="PlayerProjectileTests.cs" />
+    <Compile Include="UtilityGradientTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Compile the actual production logic without the MonoGame game project/toolchain.
          The linked sources are compiled against the test-only MonoGameShim.cs. -->
+    <Compile Include="../../4thof4th/1_Class/3_Intro.cs" />
     <Compile Include="../../4thof4th/1_Class/5_Dialog.cs" />
     <Compile Include="../../4thof4th/1_Class/DialogueParser.cs" />
     <Compile Include="../../4thof4th/1_Class/4_sceneLoader.cs" />
@@ -61,6 +66,8 @@
     <Compile Include="../../4thof4th/4_GameStates/GameStateManager.cs" />
     <Compile Include="../../4thof4th/6_Utils/utils.cs" />
     <Compile Include="../../4thof4th/6_Utils/GamePaths.cs" />
+    <Compile Include="../../4thof4th/6_Utils/InputEdges.cs" />
+    <Compile Include="../../4thof4th/6_Utils/CollisionGeometry.cs" />
     <Compile Include="../../4thof4th/5_OtherEngines/HostServices.cs" />
     <Compile Include="../../4thof4th/2_CharacterStructure/character.cs" />
     <Compile Include="../../4thof4th/2_CharacterStructure/Enemy.cs" />

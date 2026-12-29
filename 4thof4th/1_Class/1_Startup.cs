@@ -1,5 +1,6 @@
 ﻿using _4thof4th.Class;
 using _4thof4th.GameStates;
+using _4thof4th.Utils;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -13,6 +14,7 @@ namespace _4thof4th
     {
         GraphicsDeviceManager graphics;
         SpriteBatch spriteBatch;
+        private KeyboardState previousKeyboard;
         public static bool exit;
         public Startup()
         {
@@ -30,6 +32,7 @@ namespace _4thof4th
         {
             base.Initialize();
             spriteBatch = new SpriteBatch(GraphicsDevice);
+            previousKeyboard = Keyboard.GetState();
 
 
         }
@@ -59,8 +62,12 @@ namespace _4thof4th
                 || Keyboard.GetState().IsKeyDown(Keys.Escape))Exit();
             if(exit) Exit();
             // Pantalla Completa
-            if (Keyboard.GetState().IsKeyDown(Keys.LeftAlt) 
-                && Keyboard.GetState().IsKeyDown(Keys.Enter)) graphics.ToggleFullScreen();
+            KeyboardState currentKeyboard = Keyboard.GetState();
+            if (InputEdges.FullscreenChordJustPressed(previousKeyboard, currentKeyboard))
+            {
+                graphics.ToggleFullScreen();
+            }
+            previousKeyboard = currentKeyboard;
             base.Update(gameTime);
         }
 

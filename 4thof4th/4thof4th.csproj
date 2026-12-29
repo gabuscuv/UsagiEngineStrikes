@@ -56,7 +56,9 @@
     <Compile Include="5_OtherEngines\PlatformHostServices.cs" />
     <Compile Include="5_OtherEngines\WindowsKeyboardLedService.cs" />
     <Compile Include="5_OtherEngines\WindowsSystemInfoProvider.cs" />
+    <Compile Include="6_Utils\CollisionGeometry.cs" />
     <Compile Include="6_Utils\GamePaths.cs" />
+    <Compile Include="6_Utils\InputEdges.cs" />
     <Compile Include="2_CharacterStructure\Player.cs" />
     <Compile Include="1_Class\4_sceneLoader.cs" />
     <Compile Include="3_BulletStructure\BulletEmisor.cs" />

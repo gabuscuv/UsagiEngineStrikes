@@ -80,6 +80,7 @@ namespace Microsoft.Xna.Framework
         public static Color TransparentBlack { get { return new Color(0, 0, 0, 0); } }
         public static Color Black { get { return new Color(0, 0, 0, 255); } }
         public static Color White { get { return new Color(255, 255, 255, 255); } }
+        public static Color Red { get { return new Color(255, 0, 0, 255); } }
         public static Color Green { get { return new Color(0, 128, 0, 255); } }
         public static Color AliceBlue { get { return new Color(240, 248, 255, 255); } }
         public static Color CornflowerBlue { get { return new Color(100, 149, 237, 255); } }
@@ -101,6 +102,11 @@ namespace Microsoft.Xna.Framework
         public static float Distance(float value1, float value2)
         {
             return Math.Abs(value1 - value2);
+        }
+
+        public static float ToRadians(float degrees)
+        {
+            return degrees * (float)(Math.PI / 180.0);
         }
     }
 
@@ -213,6 +219,12 @@ namespace Microsoft.Xna.Framework.Graphics
 
     public class SpriteBatch
     {
+        public int DrawCallCount;
+        public Texture2D LastTexture;
+        public Vector2 LastPosition;
+        public float LastScale;
+        public SpriteEffects LastEffects;
+
         public void Begin()
         {
         }
@@ -223,15 +235,30 @@ namespace Microsoft.Xna.Framework.Graphics
 
         public void Draw(Texture2D texture, Vector2 position, Color color)
         {
+            DrawCallCount++;
+            LastTexture = texture;
+            LastPosition = position;
+            LastScale = 1f;
+            LastEffects = SpriteEffects.None;
         }
 
         public void Draw(Texture2D texture, Rectangle destinationRectangle, Color color)
         {
+            DrawCallCount++;
+            LastTexture = texture;
+            LastPosition = new Vector2(destinationRectangle.X, destinationRectangle.Y);
+            LastScale = 1f;
+            LastEffects = SpriteEffects.None;
         }
 
         public void Draw(Texture2D texture, Vector2 position, Rectangle? sourceRectangle, Color color,
             float rotation, Vector2 origin, float scale, SpriteEffects effects, float layerDepth)
         {
+            DrawCallCount++;
+            LastTexture = texture;
+            LastPosition = position;
+            LastScale = scale;
+            LastEffects = effects;
         }
 
         public void DrawString(SpriteFont spriteFont, string text, Vector2 position, Color color)
@@ -323,7 +350,8 @@ namespace Microsoft.Xna.Framework.Input
         Right,
         Up,
         Down,
-        Escape
+        Escape,
+        LeftAlt
     }
 
     public enum PlayerIndex

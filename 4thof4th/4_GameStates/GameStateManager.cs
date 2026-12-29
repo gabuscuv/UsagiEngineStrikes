@@ -57,6 +57,7 @@ namespace _4thof4th.GameStates
             try
             {
                 screen.Initialize();
+                screen.RefreshViewport();
                 if (content != null)
                 {
                     screen.LoadContent(content);
@@ -130,13 +131,21 @@ namespace _4thof4th.GameStates
         // Updates the top screen.
         public void Update(GameTime gameTime)
         {
-            if (screens.Count > 0) screens.Peek().State.Update(gameTime);
+            if (screens.Count > 0)
+            {
+                screens.Peek().State.RefreshViewport();
+                screens.Peek().State.Update(gameTime);
+            }
         }
 
         // Renders the top screen.
         public void Draw(SpriteBatch spriteBatch)
         {
-            if (screens.Count > 0) screens.Peek().State.Draw(spriteBatch);
+            if (screens.Count > 0)
+            {
+                screens.Peek().State.RefreshViewport();
+                screens.Peek().State.Draw(spriteBatch);
+            }
         }
 
         public void UnloadContent()

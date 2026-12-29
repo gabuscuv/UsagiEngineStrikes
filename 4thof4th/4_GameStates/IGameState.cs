@@ -10,6 +10,8 @@ namespace _4thof4th.GameStates
 
         void LoadContent(ContentManager content);
 
+        void RefreshViewport();
+
         void UnloadContent();
 
         void Update(GameTime gameTime);

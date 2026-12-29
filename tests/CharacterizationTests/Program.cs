@@ -17,6 +17,10 @@ namespace CharacterizationTests
             PlatformTests.Register(tests);
             BattleUpdateTests.Register(tests);
             LifecycleTests.Register(tests);
+            IntroTests.Register(tests);
+            GeometryTests.Register(tests);
+            PlayerProjectileTests.Register(tests);
+            UtilityGradientTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

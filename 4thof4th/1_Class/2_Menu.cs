@@ -67,18 +67,30 @@ namespace _4thof4th.Class
         }
 
         private void spinstar(GameTime gameTime) {
-            if (rotation < circule) { rotation += 0.05f; } else rotation = 0.01f;
-            //rotation+=(float)gameTime.ElapsedGameTime.TotalSeconds%circule;
-
+            float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+            if (float.IsNaN(elapsed) || elapsed < 0f) elapsed = 0f;
+            rotation += 3f * elapsed;
+            if (rotation >= circule) rotation = rotation % circule;
         }
 
         public override void Initialize(){
-            position_options = new int[] { mainFrame.Right-200,mainFrame.Bottom-250};
+            UpdateLayoutForViewport();
             locks = new bool[2];
             MenuState = MenuStates.Main;
             background = new Color(253,172,62);
             color_font = new Color(253,220,159);
             color_font_selected = new Color(248, 237, 165);
+        }
+
+        protected override void OnViewportChanged(Rectangle frame){
+            base.OnViewportChanged(frame);
+            UpdateLayoutForViewport();
+        }
+
+        private void UpdateLayoutForViewport(){
+            if (mainFrame.Width > 0 && mainFrame.Height > 0){
+                position_options = new int[] { mainFrame.Right-200,mainFrame.Bottom-250};
+            }
         }
 
         private void drawmenu(SpriteBatch spriteBatch, byte x) {
@@ -170,7 +182,7 @@ namespace _4thof4th.Class
                                 //Resolucion
                                 case 1: locks[1] = true; break;
                                 //Pantalla COmpleta
-                                case 2: graphics.ToggleFullScreen();break ;
+                                case 2: graphics.ToggleFullScreen(); locks[1] = true; break;
                                 case 3: if (graphics.SynchronizeWithVerticalRetrace)graphics.SynchronizeWithVerticalRetrace = false;
                                         else graphics.SynchronizeWithVerticalRetrace = true;
                                     graphics.ApplyChanges(); graphicsDevice.Reset(); locks[1] = true; break;

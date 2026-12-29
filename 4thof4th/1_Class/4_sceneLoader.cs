@@ -207,7 +207,13 @@ namespace _4thof4th{
                     if (Keyboard.GetState().IsKeyDown(Keys.Z)) { player.life = 4; inputmode = inputmodes.Battle; };
                     break;
             }
-            if (player != null && player.life < 0) inputmode = inputmodes.GameOver;
+            if (player != null && player.life <= 0) inputmode = inputmodes.GameOver;
+        }
+
+        protected override void OnViewportChanged(Rectangle frame)
+        {
+            base.OnViewportChanged(frame);
+            if (player != null) player.UpdateViewport(frame);
         }
 
         private void UpdateBattle(GameTime gameTime)

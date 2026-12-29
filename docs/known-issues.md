@@ -23,16 +23,16 @@
 | KI-06 | Battle updates mutate lists while continuing to index them | High | Resolved in Stage 2 headless validation: phased updates, deferred removals, correct emitter ownership; 79 tests pass; runtime smoke unverified |
 | KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Resolved in Stage 2 headless validation: bounds-safe int tokenizer/parser, explicit states, 18 dialogue tests (89 total); windowed smoke unverified |
 | KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Resolved in Stage 2 headless validation: transactional manager, disposable states, owned texture cleanup, 7 lifecycle tests; live profiling unverified |
-| KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Confirmed statically |
-| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed; owner decision 2026-12-26: circle checks by default with legacy per-pixel compatibility toggle; implementation open |
-| KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
-| KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Confirmed |
+| KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Resolved in Stage 2 headless validation: explicit timed phases, restored phase 0/credits, array-length decoupling, skip/transition guards, 6 intro tests (95 total); windowed smoke unverified |
+| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Resolved in Stage 2 headless validation: default scaled inscribed-circle hitboxes, legacy per-pixel toggle, virtual drawing, viewport refresh, 4 geometry tests (99 total); windowed smoke unverified |
+| KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Resolved in Stage 2 headless validation: common init, edge/cooldown/time-based input, life<=0 Game Over, fullscreen edge; 7 player/projectile tests (106 total) |
+| KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Resolved in Stage 2 headless validation: constructor position, degree/radian-correct time-based orbit/fired motion, time-based player bullets; 106 total tests |
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Confirmed prototype gaps |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
 | KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
 | KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Confirmed inventory gap, not a legal conclusion |
-| KI-18 | Multi-color UI gradients use inconsistent axes | Low | Confirmed dormant defect |
+| KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
 ---
 
@@ -328,7 +328,7 @@ Define ownership and a symmetrical lifecycle. Unload/dispose an outgoing state e
 
 **Severity:** Medium: the credits data is unreachable and intro timing is fragile.
 
-**Status:** Confirmed statically except whether skipped phase 0 is intentional.
+**Status:** Confirmed statically except whether skipped phase 0 is intentional. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** `Intro` starts at `phase0` and uses explicit time-based phase timers/counters through title warm-up, clock sweep, glitch beat, BIOS POST (`SysInfo` indexed separately from `tmp`), loader (`tmp.Length`), and credits (`CreditDuration` per entry) before transitioning via an injected factory exactly once. Enter advances exactly one phase per update and skips credits at phase 5; zero-length boot/loader/credit arrays complete safely; memory and progress text no longer depend on string replacement. Six deterministic tests cover ordered transitions, array decoupling, zero-length arrays, small/large frame deltas, skip behavior and credits (95 total tests pass); Linux/Mono Debug/Release builds pass. Windowed visual/audio intro smoke validation remains pending. See [intro.md](intro.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -362,7 +362,7 @@ Write the intended phase timeline first. Give each phase its own elapsed timer a
 
 **Severity:** Medium: visible and logical hitboxes/bounds can differ substantially.
 
-**Status:** Confirmed geometric mismatch. **Owner decision (2026-12-26):** default to the most optimized approach, **circle checks**; a possible legacy demo toggle keeps the original **per-pixel behavior, quirks included**. Geometry implementation and viewport/hitbox work remain open for roadmap 2.2.
+**Status:** Confirmed geometric mismatch. **Owner decision (2026-12-26):** default to the most optimized approach, **circle checks**; a possible legacy demo toggle keeps the original **per-pixel behavior, quirks included**. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** `CollisionGeometry`/`CollisionSettings` provide inscribed-circle checks from scaled render bounds by default and a `LegacyPerPixel` mode preserving the original unscaled/unflipped per-pixel quirks; `BulletEmisor` stores its `0.15` scale and player/emitter drawing override the virtual `character.Draw`; `GameState.RefreshViewport` propagates viewport changes through `GameStateManager` into Menu layout, `Player.UpdateViewport` and battle off-screen checks. Four geometry tests plus updated collision-policy tests pass (99 total); Linux/Mono Debug/Release builds pass. Windowed fullscreen/aspect-ratio visual smoke remains unverified. See [geometry.md](geometry.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -396,7 +396,7 @@ Define a single world/render transform per entity and derive collision geometry 
 
 **Severity:** Medium.
 
-**Status:** Constructor and input/update behavior confirmed by source. Desired firing cadence and life threshold require design confirmation.
+**Status:** Constructor and input/update behavior confirmed by source. Desired firing cadence and life threshold require design confirmation. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** both `Player` constructors share `InitializePlayer` (bullets/state always initialized); horizontal movement, jump (`JumpSpeed=900`, `Gravity=2000`, exact constant-acceleration integration) and bullet cooldown are elapsed-time based; jump/fire use press edges, fire has `0.2s` cooldown and 4-bullet cap; Game Over triggers at `life <= 0` and restart resets to 4; viewport changes update player bounds/floor; menu star rotation is time-based and fullscreen chord/menu selection are edge-locked. Seven player/projectile tests cover constructors, edge/cooldown/cap, frame-rate equivalence, life threshold/restart and fullscreen edges (106 total tests pass); Linux/Mono Debug/Release builds pass. Windowed input/fullscreen smoke remains unverified. See [player-projectiles.md](player-projectiles.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -428,7 +428,7 @@ Initialize common state in one constructor path. Introduce previous/current inpu
 
 **Severity:** Medium: enemy projectile spawn and trajectories do not match the apparent orbit design.
 
-**Status:** Confirmed source-level mismatch. Visual severity needs a runtime capture after the build baseline exists.
+**Status:** Confirmed source-level mismatch. Visual severity needs a runtime capture after the build baseline exists. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** `BulletGeneric` assigns its constructor position; enemy bullets orbit for 4 s at radius 30 around emitter offset 14 at 120 deg/s using degrees converted with `MathHelper.ToRadians`, wrap continuously across 360°, then capture direction toward the player and move at 480 px/s; all position updates use elapsed time and preserve leftover time across large deltas. `PlayerBullet` moves upward at 540 px/s from elapsed time. Seven player/projectile tests cover constructor positions, orbit/wrap/fired frame-rate equivalence and player-bullet motion (106 total tests pass); Linux/Mono Debug/Release builds pass. Windowed visual trajectory verification remains pending. See [player-projectiles.md](player-projectiles.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -627,7 +627,7 @@ First add characterization tests around current map DTOs and deterministic logic
 
 **Severity:** Low; latent visual defect for future non-square, multi-color textures.
 
-**Status:** Confirmed dormant implementation inconsistency.
+**Status:** Confirmed dormant implementation inconsistency. **Resolved in Stage 2 (2026-12-29):** `CreateRoundedRectangleTexture` now validates positive dimensions and color-list limits and uses normalized X over `width-1` and Y over `height-1` for 3/4-color gradients, with documented corner mappings (4-color: 0 TL, 1 BL, 2 TR, 3 BR; 3-color: 0 TL, 1 TR/BL, 2 BR). One-color and two-color (horizontal) outputs remain compatible. Four pixel-value tests cover validation, one-color stability, horizontal two-color and normalized 3/4-color axes (110 total tests pass); Linux/Mono Debug/Release builds pass. Windowed UI visual smoke remains unverified. See [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
