@@ -51,8 +51,12 @@ namespace _4thof4th.Utils{
         }
         public static Texture2D CreateRoundedRectangleTexture(GraphicsDevice graphics, int width, int height, int borderThickness, int borderRadius, int borderShadow, List<Color> backgroundColors, List<Color> borderColors, float initialShadowIntensity, float finalShadowIntensity)
         {
+            if (width <= 0) throw new ArgumentException("Width must be positive.", "width");
+            if (height <= 0) throw new ArgumentException("Height must be positive.", "height");
             if (backgroundColors == null || backgroundColors.Count == 0) throw new ArgumentException("Must define at least one background color (up to four).");
+            if (backgroundColors.Count > 4) throw new ArgumentException("Must define at most four background colors.");
             if (borderColors == null || borderColors.Count == 0) throw new ArgumentException("Must define at least one border color (up to three).");
+            if (borderColors.Count > 3) throw new ArgumentException("Must define at most three border colors.");
             if (borderRadius < 1) throw new ArgumentException("Must define a border radius (rounds off edges).");
             if (borderThickness < 1) throw new ArgumentException("Must define border thikness.");
             if (borderThickness + borderRadius > height / 2 || borderThickness + borderRadius > width / 2) throw new ArgumentException("Border will be too thick and/or rounded to fit on the texture.");
@@ -65,20 +69,24 @@ namespace _4thof4th.Utils{
             {
                 for (int y = 0; y < texture.Height; y++)
                 {
+                    float nx = width > 1 ? (float)x / (width - 1) : 0f;
+                    float ny = height > 1 ? (float)y / (height - 1) : 0f;
                     switch (backgroundColors.Count)
                     {
                         case 4:
-                            Color leftColor0 = Color.Lerp(backgroundColors[0], backgroundColors[1], ((float)y / (width - 1)));
-                            Color rightColor0 = Color.Lerp(backgroundColors[2], backgroundColors[3], ((float)y / (height - 1)));
-                            color[x + width * y] = Color.Lerp(leftColor0, rightColor0, ((float)x / (width - 1)));
+                            // Corners: 0=top-left, 1=bottom-left, 2=top-right, 3=bottom-right.
+                            Color leftColor0 = Color.Lerp(backgroundColors[0], backgroundColors[1], ny);
+                            Color rightColor0 = Color.Lerp(backgroundColors[2], backgroundColors[3], ny);
+                            color[x + width * y] = Color.Lerp(leftColor0, rightColor0, nx);
                             break;
                         case 3:
-                            Color leftColor1 = Color.Lerp(backgroundColors[0], backgroundColors[1], ((float)y / (width - 1)));
-                            Color rightColor1 = Color.Lerp(backgroundColors[1], backgroundColors[2], ((float)y / (height - 1)));
-                            color[x + width * y] = Color.Lerp(leftColor1, rightColor1, ((float)x / (width - 1)));
+                            // Corners: top-left=0, top-right/bottom-left=1, bottom-right=2.
+                            Color leftColor1 = Color.Lerp(backgroundColors[0], backgroundColors[1], ny);
+                            Color rightColor1 = Color.Lerp(backgroundColors[1], backgroundColors[2], ny);
+                            color[x + width * y] = Color.Lerp(leftColor1, rightColor1, nx);
                             break;
                         case 2:
-                            color[x + width * y] = Color.Lerp(backgroundColors[0], backgroundColors[1], ((float)x / (width - 1)));
+                            color[x + width * y] = Color.Lerp(backgroundColors[0], backgroundColors[1], nx);
                             break;
                         default:
                             color[x + width * y] = backgroundColors[0];

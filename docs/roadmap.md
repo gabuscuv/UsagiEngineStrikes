@@ -27,6 +27,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-11/KI-12 / roadmap 2.3 — player input and projectile behavior (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `Player` now initializes both constructors through one path, uses elapsed-time horizontal/jump/fire logic, requires press edges with `0.2s` fire cooldown and a 4-bullet cap, lands cleanly at `posbase`, uses `life <= 0` Game Over, and updates bounds on viewport changes; Alt+Enter/menu fullscreen edges and menu star rotation are time/edge based. `BulletGeneric` initializes its constructor position, orbits with degrees converted to radians at a fixed angular rate, and fires at a fixed time-based speed; `PlayerBullet` motion is time-based. Added 7 tests (106 total) covering input edges, cooldown/cap, frame-rate equivalence, Game Over/restart, fullscreen edges and projectile orbit/fired motion. See [player-projectiles.md](player-projectiles.md), [testing.md](testing.md), KI-11 and KI-12.
 
+**KI-18 / roadmap 2.4 — dormant utility gradient axes (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `utils.CreateRoundedRectangleTexture` now validates positive dimensions/color-count bounds, normalizes X over width-1 and Y over height-1 consistently, preserves the 4-color corner mapping (0 TL, 1 BL, 2 TR, 3 BR) and 3-color mapping (0 TL, 1 TR/BL, 2 BR), and keeps 1-color/2-color outputs compatible. Added 4 pixel-value/golden tests covering validation, one-color stability, horizontal two-color and normalized 3/4-color mapping (110 total). See [testing.md](testing.md) and KI-18.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -83,7 +85,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - A single documented command runs the automated tests and reports failures correctly.
   - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
-  - **Stage 2 Step 1 status:** later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro, KI-10 geometry and KI-11/KI-12 player/projectile work brings the suite to 106 tests. Remaining open areas are listed in [testing.md](testing.md).
+  - **Stage 2 Step 1 status:** later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro, KI-10 geometry, KI-11/KI-12 player/projectile and KI-18 gradient work brings the suite to 110 tests. Remaining open areas are listed in [testing.md](testing.md).
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
@@ -274,6 +276,8 @@ Equivalent simulated time produces equivalent movement within tolerance at diffe
 **Depends on:** Utility golden tests; low urgency.
 
 Correct multi-color gradient axes only after expected output is defined. Verify existing one-color UI textures are pixel-identical.
+
+**Stage 2 status (2026-12-29):** normalized gradient axes now use X/(width-1) and Y/(height-1) for 3/4-color backgrounds with documented corner mappings; positive dimensions/color-count validation added; 4 pixel tests verify validation, one/two-color compatibility and 3/4-color axes (110 total). Linux/Mono Debug/Release builds pass; visual UI smoke remains unverified. See [testing.md](testing.md) and KI-18.
 
 ---
 

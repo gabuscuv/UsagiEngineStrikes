@@ -52,6 +52,7 @@
     <Compile Include="IntroTests.cs" />
     <Compile Include="GeometryTests.cs" />
     <Compile Include="PlayerProjectileTests.cs" />
+    <Compile Include="UtilityGradientTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Compile the actual production logic without the MonoGame game project/toolchain.

@@ -32,7 +32,7 @@
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
 | KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
 | KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Confirmed inventory gap, not a legal conclusion |
-| KI-18 | Multi-color UI gradients use inconsistent axes | Low | Confirmed dormant defect |
+| KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
 ---
 
@@ -627,7 +627,7 @@ First add characterization tests around current map DTOs and deterministic logic
 
 **Severity:** Low; latent visual defect for future non-square, multi-color textures.
 
-**Status:** Confirmed dormant implementation inconsistency.
+**Status:** Confirmed dormant implementation inconsistency. **Resolved in Stage 2 (2026-12-29):** `CreateRoundedRectangleTexture` now validates positive dimensions and color-list limits and uses normalized X over `width-1` and Y over `height-1` for 3/4-color gradients, with documented corner mappings (4-color: 0 TL, 1 BL, 2 TR, 3 BR; 3-color: 0 TL, 1 TR/BL, 2 BR). One-color and two-color (horizontal) outputs remain compatible. Four pixel-value tests cover validation, one-color stability, horizontal two-color and normalized 3/4-color axes (110 total tests pass); Linux/Mono Debug/Release builds pass. Windowed UI visual smoke remains unverified. See [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
