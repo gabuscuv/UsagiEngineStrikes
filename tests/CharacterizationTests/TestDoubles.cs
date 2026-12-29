@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework.Input;
+using _4thof4th.Class;
 
 // Test doubles for the host OS / audio boundary used by Dialog. They replace
 // only the side-effecting production classes, which are not compiled into the
@@ -57,12 +58,24 @@ namespace _4thof4th
     internal static class NeoRetroAudioEngine
     {
         public static List<int[,]> BeepSheets = new List<int[,]>();
+        public static List<FmClip> SynthClips = new List<FmClip>();
         public static int StopCount = 0;
         public static int ShutdownCount = 0;
+        public static HostFeatureCapabilities HostCapabilities = HostFeatureCapabilities.LegacyStub;
 
         public static void beeperengine(int[,] sheet)
         {
             BeepSheets.Add(sheet);
+        }
+
+        public static void synthengine(FmClip clip)
+        {
+            SynthClips.Add(clip);
+        }
+
+        public static HostFeatureCapabilities GetHostCapabilities()
+        {
+            return HostCapabilities;
         }
 
         public static void Stop()
@@ -92,8 +105,10 @@ namespace CharacterizationTests
             _4thof4th.NEIO.SystemInfoResult = _4thof4th.NEIO.CreateDefaultSystemInfo();
             _4thof4th.Utils.CollisionSettings.Mode = _4thof4th.Utils.CollisionMode.Circle;
             _4thof4th.NeoRetroAudioEngine.BeepSheets.Clear();
+            _4thof4th.NeoRetroAudioEngine.SynthClips.Clear();
             _4thof4th.NeoRetroAudioEngine.StopCount = 0;
             _4thof4th.NeoRetroAudioEngine.ShutdownCount = 0;
+            _4thof4th.NeoRetroAudioEngine.HostCapabilities = HostFeatureCapabilities.LegacyStub;
         }
     }
 }

@@ -25,6 +25,24 @@ namespace _4thof4th
         public int Value;
     }
 
+    public struct FmPatchRegister
+    {
+        public int Register;
+        public int Value;
+
+        public FmPatchRegister(int register, int value)
+        {
+            Register = register;
+            Value = value;
+        }
+    }
+
+    public sealed class FmClipPatch
+    {
+        public string Name;
+        public List<FmPatchRegister> Registers;
+    }
+
     public sealed class FmClip
     {
         public int SampleRate;
@@ -34,6 +52,7 @@ namespace _4thof4th
         public int LoopStart;
         public int LoopEnd;
         public List<string> PatchNames;
+        public List<FmClipPatch> Patches;
         public List<FmClipEvent> Events;
     }
 
@@ -149,6 +168,8 @@ namespace _4thof4th
             int eventCount = 0;
             int patchCount = 0;
             HashSet<string> patchNames = new HashSet<string>(StringComparer.Ordinal);
+            List<string> patchNamesInOrder = new List<string>();
+            List<FmClipPatch> patches = new List<FmClipPatch>();
             bool[] voiceHasPatch = new bool[MaxFmVoices];
             List<FmClipEvent> events = new List<FmClipEvent>();
 
@@ -211,6 +232,9 @@ namespace _4thof4th
                         return false;
                     }
                     HashSet<int> registers = new HashSet<int>();
+                    FmClipPatch patchDefinition = new FmClipPatch();
+                    patchDefinition.Name = name;
+                    patchDefinition.Registers = new List<FmPatchRegister>();
                     for (int i = 2; i < tokens.Length; i++)
                     {
                         string[] pair = tokens[i].Split(':');
@@ -226,7 +250,10 @@ namespace _4thof4th
                             error = "Duplicate patch register at line " + (lineIndex + 1) + ".";
                             return false;
                         }
+                        patchDefinition.Registers.Add(new FmPatchRegister(register, value));
                     }
+                    patchNamesInOrder.Add(name);
+                    patches.Add(patchDefinition);
                     patchCount++;
                 }
                 else if (directive == "event")
@@ -350,7 +377,8 @@ namespace _4thof4th
             parsed.Loops = loopSeen;
             parsed.LoopStart = loopSeen ? loopStart : -1;
             parsed.LoopEnd = loopSeen ? loopEnd : -1;
-            parsed.PatchNames = new List<string>(patchNames);
+            parsed.PatchNames = patchNamesInOrder;
+            parsed.Patches = patches;
             parsed.Events = events;
             clip = parsed;
             return true;

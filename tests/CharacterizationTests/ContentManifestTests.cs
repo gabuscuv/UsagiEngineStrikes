@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using _4thof4th;
 
 namespace CharacterizationTests
 {
@@ -71,6 +72,7 @@ namespace CharacterizationTests
             List<ContentManifestEntry> entries = ReadManifest();
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             List<string> runtimeContent = new List<string>();
+            List<string> runtimeAudio = new List<string>();
             List<string> runtimeMaps = new List<string>();
             List<string> nonRuntime = new List<string>();
 
@@ -82,11 +84,13 @@ namespace CharacterizationTests
                     "manifest path exists: " + entry.Path);
                 Assert.True(
                     entry.Category == "runtime-content"
+                    || entry.Category == "runtime-audio"
                     || entry.Category == "runtime-map"
                     || entry.Category == "source-only"
                     || entry.Category == "experimental",
                     "known category: " + entry.Category);
                 if (entry.Category == "runtime-content") runtimeContent.Add(entry.Path);
+                else if (entry.Category == "runtime-audio") runtimeAudio.Add(entry.Path);
                 else if (entry.Category == "runtime-map") runtimeMaps.Add(entry.Path);
                 else nonRuntime.Add(entry.Path);
             }
@@ -108,6 +112,8 @@ namespace CharacterizationTests
                 "manifest must classify every asset file and no extras");
 
             Assert.Equal(9, runtimeContent.Count, "authoritative runtime content asset count");
+            Assert.Equal(1, runtimeAudio.Count, "authoritative runtime audio asset count");
+            Assert.Equal("Content/audio/synth_clip.fmclip", runtimeAudio[0]);
             Assert.Equal(1, runtimeMaps.Count, "authoritative runtime map count");
             Assert.Equal("maps/scenetest.ubm", runtimeMaps[0]);
 
@@ -182,6 +188,12 @@ namespace CharacterizationTests
                 loaded++;
             }
             Assert.Equal(9, loaded, "all runtime content assets loaded");
+
+            FmClip clip;
+            string error;
+            Assert.True(FmClipAssetLoader.TryLoadFile(
+                Path.Combine(RepoRoot(), "4thof4th", "Content"), "audio/synth_clip", out clip, out error), error);
+            Assert.Equal(48000, clip.SampleRate);
         }
     }
 }

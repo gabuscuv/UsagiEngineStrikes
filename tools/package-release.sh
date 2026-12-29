@@ -164,6 +164,7 @@ for os in $target_os; do
   bash tools/verify-output.sh "$publish_dir" "modern-$os"
   check_assembly "$publish_dir/4thof4th.dll" "$assembly_version"
   check_assembly "$publish_dir/UsagiEngine.Platform.dll" "$assembly_version"
+  check_assembly "$publish_dir/UsagiEngine.Fm.Nuked.dll" "$assembly_version"
 done
 
 mkdir -p "$output_dir"
@@ -181,8 +182,22 @@ copy_legal_and_build_info() {
   host_label="$2"
   runtime_label="$3"
   os="$4"
+  include_nuked="$5"
   cp LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md "$stage/"
-  cp -R LICENSES "$stage/LICENSES"
+  mkdir -p "$stage/LICENSES"
+  for license in \
+    Hardware.Info-MIT.txt \
+    Microsoft-MIT.txt \
+    MonoGame-3.6-LICENSE.txt \
+    OpenAL-Soft-LGPL-2.0.txt \
+    SDL2-zlib-LICENSE.txt; do
+    cp "LICENSES/$license" "$stage/LICENSES/$license"
+  done
+  if [ "$include_nuked" = "1" ]; then
+    cp LICENSES/LGPL-2.1.txt "$stage/LICENSES/LGPL-2.1.txt"
+    cp RELINKING.md "$stage/RELINKING.md"
+    cp -R third_party "$stage/third_party"
+  fi
   cat > "$stage/BUILD-INFO.txt" <<EOF
 Product: 4thof4th
 Version: $version
@@ -236,7 +251,8 @@ package_modern_os() {
   copy_legal_and_build_info "$stage" \
     "modern net10.0 + MonoGame 3.8.6.1" \
     "$rid framework-dependent (requires .NET 10 runtime)" \
-    "$os"
+    "$os" \
+    "1"
   archive_stage "$stage_root" "$folder" "$os"
   rm -rf "$stage_root"
 }
@@ -303,7 +319,8 @@ package_legacy_os() {
   copy_legal_and_build_info "$stage" \
     "legacy net48 + MonoGame 3.6 (time-boxed parity/rollback)" \
     "Mono on Linux/macOS or .NET Framework 4.8 on Windows" \
-    "$os"
+    "$os" \
+    "0"
   archive_stage "$stage_root" "$folder" "$os"
   rm -rf "$stage_root"
 }

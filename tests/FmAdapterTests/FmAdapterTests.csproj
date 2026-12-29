@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>FmAdapterTests</AssemblyName>
+    <RootNamespace>FmAdapterTests</RootNamespace>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\UsagiEngine.Core\UsagiEngine.Core.csproj" />
+    <ProjectReference Include="..\..\UsagiEngine.Fm.Nuked\UsagiEngine.Fm.Nuked.csproj" />
+  </ItemGroup>
+</Project>

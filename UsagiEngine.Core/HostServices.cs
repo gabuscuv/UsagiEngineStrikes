@@ -35,7 +35,13 @@ namespace _4thof4th
         string LastError { get; }
         float Volume { get; set; }
         bool IsMuted { get; set; }
+        bool FmSynthAvailable { get; }
+        string FmSynthDiagnostic { get; }
+        float FmVolume { get; set; }
+        bool FmMuted { get; set; }
         void PlayNotes(int[,] sheet);
+        void PlayFmClip(FmClip clip);
+        void StopFm();
         void Stop();
     }
 
@@ -421,7 +427,13 @@ namespace _4thof4th
         public string LastError { get { return null; } }
         public float Volume { get; set; }
         public bool IsMuted { get; set; }
+        public bool FmSynthAvailable { get { return false; } }
+        public string FmSynthDiagnostic { get { return "FM synthesis stubbed (silent) on this host."; } }
+        public float FmVolume { get; set; }
+        public bool FmMuted { get; set; }
         public void PlayNotes(int[,] sheet) { }
+        public void PlayFmClip(FmClip clip) { }
+        public void StopFm() { }
         public void Stop() { }
         public void Dispose() { }
     }

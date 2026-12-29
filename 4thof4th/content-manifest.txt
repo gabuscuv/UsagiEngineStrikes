@@ -1,6 +1,6 @@
 # Authoritative content and packaging manifest for 4thof4th.
 # Format: category|path (relative to 4thof4th/)|runtime-logical-name|notes
-# Categories: runtime-content, runtime-map, source-only (experimental is accepted for future entries)
+# Categories: runtime-content, runtime-audio, runtime-map, source-only (experimental is accepted for future entries)
 # Content.mgcb is build configuration, not a packaged asset.
 runtime-content|Content/Background/background_battle.png|Background/background_battle|Battle background
 runtime-content|Content/Fonts/FontDOS.spritefont|Fonts/FontDOS|BIOS/dialogue font
@@ -11,6 +11,7 @@ runtime-content|Content/Sprites/characters/player.png|Sprites/characters/player|
 runtime-content|Content/Sprites/misc/dcircule.png|Sprites/misc/dcircule|Emitter sprite
 runtime-content|Content/Sprites/misc/scircle.png|Sprites/misc/scircle|Projectile/player bullet sprite
 runtime-content|Content/Sprites/misc/star.png|Sprites/misc/star|Menu star sprite
+runtime-audio|Content/audio/synth_clip.fmclip|audio/synth_clip.fmclip|USAGIFM runtime clip copied as text (FM host)
 runtime-map|maps/scenetest.ubm|maps/scenetest.ubm|Primary demo runtime map
 source-only|Content/Background/ori_background_battle.png||Unused background source; excluded from build/output
 source-only|Content/Fonts/DOS_font_win.ttf||Font source input; not packaged directly

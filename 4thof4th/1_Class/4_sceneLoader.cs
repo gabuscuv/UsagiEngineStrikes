@@ -42,7 +42,8 @@ namespace _4thof4th{
             if (result.Succeeded)
             {
                 Scene = result.Document;
-                featureDiagnostics = FeatureSupport.GetUnsupportedMapDiagnostics(Scene);
+                featureDiagnostics = FeatureSupport.GetUnsupportedMapDiagnostics(
+                    Scene, NeoRetroAudioEngine.GetHostCapabilities());
             }
             else
             {
@@ -109,7 +110,39 @@ namespace _4thof4th{
                 return;
             }
 
+            StartSceneSynthMusic(content);
             inputmode = s != null ? inputmodes.Talking : inputmodes.Battle;
+        }
+
+        private void StartSceneSynthMusic(ContentManager content)
+        {
+            if (Scene == null || !Scene.Scene.Synth_bgm) return;
+            string contentRoot = content != null && !string.IsNullOrEmpty(content.RootDirectory)
+                ? content.RootDirectory
+                : "Content";
+            FmClip clip;
+            string error;
+            if (!FmClipAssetLoader.TryLoadFile(contentRoot, Scene.SynthClipPath, out clip, out error))
+            {
+                AppendFeatureDiagnostic("synth_bgm clip unavailable: " + error);
+                return;
+            }
+            if (!NeoRetroAudioEngine.GetHostCapabilities().FmSynthAvailable)
+            {
+                return;
+            }
+            NeoRetroAudioEngine.synthengine(clip);
+        }
+
+        private void AppendFeatureDiagnostic(string message)
+        {
+            string[] next = new string[featureDiagnostics.Length + 1];
+            for (int i = 0; i < featureDiagnostics.Length; i++)
+            {
+                next[i] = featureDiagnostics[i];
+            }
+            next[featureDiagnostics.Length] = message;
+            featureDiagnostics = next;
         }
 
         private static string BuildLoadErrorText(SceneMapLoadResult result) {

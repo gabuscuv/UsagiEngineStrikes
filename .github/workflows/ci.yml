@@ -78,6 +78,9 @@ jobs:
           dotnet tests/PlatformAdapterSmoke/bin/Debug/net10.0/PlatformAdapterSmoke.dll
           mono tests/PlatformAdapterSmoke/bin/Debug/net48/PlatformAdapterSmoke.exe
 
+      - name: Run Nuked FM adapter tests (net10.0)
+        run: dotnet run --project tests/FmAdapterTests/FmAdapterTests.csproj -v:q
+
       - name: Build Debug
         run: |
           dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Debug --nologo -v:q

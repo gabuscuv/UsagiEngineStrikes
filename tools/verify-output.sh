@@ -36,6 +36,7 @@ is_allowed_modern_managed() {
     System.Diagnostics.EventLog.dll|System.Diagnostics.PerformanceCounter.dll) return 0 ;;
     System.Management.dll|System.Security.Cryptography.ProtectedData.dll) return 0 ;;
     MonoGame.Framework.dll|NVorbis.dll) return 0 ;;
+    UsagiEngine.Fm.Nuked.dll|UsagiEngine.Fm.Nuked.pdb|NukedOPL3Sharp.dll) return 0 ;;
   esac
   return 1
 }
@@ -104,6 +105,9 @@ is_allowed() {
       runtime-content)
         if [ "$rel" = "Content/$logical.xnb" ]; then return 0; fi
         ;;
+      runtime-audio)
+        if [ "$rel" = "Content/$logical" ]; then return 0; fi
+        ;;
       runtime-map)
         if [ "$rel" = "$logical" ]; then return 0; fi
         ;;
@@ -119,6 +123,12 @@ while IFS='|' read -r category path logical notes; do
     runtime-content)
       if [ ! -f "$out/Content/$logical.xnb" ]; then
         echo "Missing runtime content: Content/$logical.xnb" >&2
+        missing=1
+      fi
+      ;;
+    runtime-audio)
+      if [ ! -f "$out/Content/$logical" ]; then
+        echo "Missing runtime audio: Content/$logical" >&2
         missing=1
       fi
       ;;
@@ -143,6 +153,7 @@ case "$profile" in
   modern)
     if [ ! -f "$out/4thof4th.dll" ] || [ ! -f "$out/4thof4th.deps.json" ] || [ ! -f "$out/4thof4th.runtimeconfig.json" ] \
       || [ ! -f "$out/UsagiEngine.Core.dll" ] || [ ! -f "$out/UsagiEngine.Platform.dll" ] \
+      || [ ! -f "$out/UsagiEngine.Fm.Nuked.dll" ] || [ ! -f "$out/NukedOPL3Sharp.dll" ] \
       || [ ! -f "$out/Hardware.Info.dll" ] || [ ! -f "$out/MonoGame.Framework.dll" ]; then
       echo "Missing core modern runtime assemblies in $out" >&2
       missing=1
@@ -151,7 +162,8 @@ case "$profile" in
   modern-linux)
     if [ ! -f "$out/4thof4th" ] || [ ! -f "$out/4thof4th.dll" ] || [ ! -f "$out/4thof4th.deps.json" ] \
       || [ ! -f "$out/4thof4th.runtimeconfig.json" ] || [ ! -f "$out/UsagiEngine.Core.dll" ] \
-      || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
+      || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/UsagiEngine.Fm.Nuked.dll" ] \
+      || [ ! -f "$out/NukedOPL3Sharp.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
       || [ ! -f "$out/MonoGame.Framework.dll" ] || [ ! -f "$out/libSDL2-2.0.so.0" ] \
       || [ ! -f "$out/libopenal.so" ]; then
       echo "Missing modern Linux publish assemblies or native libraries in $out" >&2
@@ -161,7 +173,8 @@ case "$profile" in
   modern-windows)
     if [ ! -f "$out/4thof4th.exe" ] || [ ! -f "$out/4thof4th.dll" ] || [ ! -f "$out/4thof4th.deps.json" ] \
       || [ ! -f "$out/4thof4th.runtimeconfig.json" ] || [ ! -f "$out/UsagiEngine.Core.dll" ] \
-      || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
+      || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/UsagiEngine.Fm.Nuked.dll" ] \
+      || [ ! -f "$out/NukedOPL3Sharp.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
       || [ ! -f "$out/MonoGame.Framework.dll" ] || [ ! -f "$out/SDL2.dll" ] \
       || [ ! -f "$out/openal.dll" ]; then
       echo "Missing modern Windows publish assemblies or native libraries in $out" >&2
@@ -171,7 +184,8 @@ case "$profile" in
   modern-macos)
     if [ ! -f "$out/4thof4th" ] || [ ! -f "$out/4thof4th.dll" ] || [ ! -f "$out/4thof4th.deps.json" ] \
       || [ ! -f "$out/4thof4th.runtimeconfig.json" ] || [ ! -f "$out/UsagiEngine.Core.dll" ] \
-      || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
+      || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/UsagiEngine.Fm.Nuked.dll" ] \
+      || [ ! -f "$out/NukedOPL3Sharp.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
       || [ ! -f "$out/MonoGame.Framework.dll" ] || [ ! -f "$out/libSDL2-2.0.0.dylib" ] \
       || [ ! -f "$out/libopenal.dylib" ]; then
       echo "Missing modern macOS publish assemblies or native libraries in $out" >&2

@@ -57,6 +57,7 @@
     <Compile Include="ContentManifestTests.cs" />
     <Compile Include="AudioContractTests.cs" />
     <Compile Include="AudioPlaybackTests.cs" />
+    <Compile Include="FmPlaybackTests.cs" />
     <Compile Include="EditorSessionTests.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -78,6 +79,8 @@
     <Compile Include="../../UsagiEngine.Core/HostServices.cs" />
     <Compile Include="../../UsagiEngine.Core/SystemInfoHardwareMapper.cs" />
     <Compile Include="../../UsagiEngine.Core/AudioContract.cs" />
+    <Compile Include="../../UsagiEngine.Core/FmSynth.cs" />
+    <Compile Include="../../UsagiEngine.Core/FmClipPlayback.cs" />
     <Compile Include="../../UsagiEngine.Core/SharedAudioMixer.cs" />
     <Compile Include="../../UsagiEngine.Core/EnginePorts.cs" />
     <Compile Include="../../UsagiEngine.Core/PlayerSimulation.cs" />

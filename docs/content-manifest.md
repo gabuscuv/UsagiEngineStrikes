@@ -1,6 +1,6 @@
 # Content and Output Manifest (P3.2 / KI-15)
 
-**Status:** Implemented on 2026-12-29. Authoritative machine-readable list: [`4thof4th/content-manifest.txt`](../4thof4th/content-manifest.txt).
+**Status:** Implemented on 2026-12-29; updated in P4.5 with the `runtime-audio` synth clip. Authoritative machine-readable list: [`4thof4th/content-manifest.txt`](../4thof4th/content-manifest.txt).
 
 ## Classification
 
@@ -9,20 +9,22 @@ The manifest classifies every tracked file under `4thof4th/Content`, `4thof4th/m
 | Category | Count | Examples | Pipeline/output |
 |---|---:|---|---|
 | `runtime-content` | 9 | fonts (`FontDOS`, `KTEGAKI`, `KTEGAKI_SMALL`, `debug`), battle background, player/emitter/projectile/star sprites | Must appear as `/build:` in `Content.mgcb`; built as `Content/<logical>.xnb` and packaged. |
+| `runtime-audio` | 1 | `Content/audio/synth_clip.fmclip` | Copied as a text asset to `Content/audio/synth_clip.fmclip` and packaged; loaded by the P4.5 `synth_bgm` clip loader (modern host plays it, legacy diagnoses stub). |
 | `runtime-map` | 1 | `maps/scenetest.ubm` | Copied to output and packaged as the fixed demo map. |
 | `source-only` | 19 | `scenetest2.ubm`/legacy `.wiml`/`.json` fixtures, `scircle_orig.png`, `ori_background_battle.png`, font source/duplicate files, historical `doc` material | Retained in repository for provenance/tests; not built, copied or packaged. |
 
-`ori_background_battle.png` was removed from `Content.mgcb`; historical doc entries were removed from project `Content` items, and the GPL `VHS.fx` shader was removed from the repository on 2026-12-29 by KI-17 owner decision (historical Git commits retain it). The runtime content build has **9** assets instead of the earlier 10. P4.2c adds a modern-host mirror under `4thof4th.Modern/Content` (same 9 runtime sources + `Content.mgcb`) rebuilt with MonoGame 3.8.6.1 into its own output; the legacy manifest/tests continue to govern the legacy 9-asset input list and both hosts output the same 9 logical `.xnb` names.
+`ori_background_battle.png` was removed from `Content.mgcb`; historical doc entries were removed from project `Content` items, and the GPL `VHS.fx` shader was removed from the repository on 2026-12-29 by KI-17 owner decision (historical Git commits retain it). The runtime content build has **9** XNB assets instead of the earlier 10, plus the P4.5 `runtime-audio` clip. P4.2c adds a modern-host mirror under `4thof4th.Modern/Content` (same 9 runtime sources + `Content.mgcb`) rebuilt with MonoGame 3.8.6.1 into its own output; both mirrors include `audio/synth_clip.fmclip`, and both hosts output the same 9 logical `.xnb` names plus the clip.
 
 ## Authoritative checks
 
 - `ContentManifestTests` parses the manifest and verifies:
   - every tracked asset file is classified exactly once and exists;
   - `Content.mgcb` contains exactly the 9 runtime `/build:` entries;
+  - `runtime-audio` loads the validated `audio/synth_clip` USAGIFM clip;
   - only `maps/scenetest.ubm` is copied as a runtime map in `4thof4th.csproj`;
   - source-only assets are neither built nor packaged, and `Content/FX/VHS.fx` is absent;
   - every runtime content logical name loads through the headless content smoke path.
-- `tools/verify-output.sh <output-dir>` is the release output allowlist: it requires core assemblies, all 9 built `.xnb` files and the demo map, allows only runtime assemblies/native libraries/content/map, and rejects unexpected files (including secondary maps, fixtures, removed shader, ClickOnce artifacts).
+- `tools/verify-output.sh <output-dir>` is the release output allowlist: it requires core assemblies, all 9 built `.xnb` files, the runtime `Content/audio/synth_clip.fmclip` and demo map, allows only runtime assemblies/native libraries/content/audio/map (plus modern-only Nuked adapter/assembly), and rejects unexpected files (including secondary maps, fixtures, removed shader, ClickOnce artifacts). Legacy allowlist rejects Nuked outputs.
 
 ## Third-party provenance (KI-17)
 

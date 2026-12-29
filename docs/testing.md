@@ -36,7 +36,7 @@ xbuild tests/CharacterizationTests/CharacterizationTests.csproj /nologo /verbosi
 mono tests/CharacterizationTests/bin/Debug/CharacterizationTests.exe
 ```
 
-An optional substring argument filters test names, e.g. `./tests/run-tests.sh Dialogue_auto_wrap`. The process exits non-zero if any test fails. On Windows, the same legacy `.csproj` builds with VS 2017 MSBuild and the resulting `.exe` runs directly on .NET Framework 4.8 (verified on the Stage 1 Windows VM at 124/124 tests before later 2026-12-29 regression tests; Windows has not been re-run for the current 138-test total here).
+An optional substring argument filters test names, e.g. `./tests/run-tests.sh Dialogue_auto_wrap`. The process exits non-zero if any test fails. On Windows, the same legacy `.csproj` builds with VS 2017 MSBuild and the resulting `.exe` runs directly on .NET Framework 4.8 (verified on the Stage 1 Windows VM at 124/124 tests before later 2026-12-29 regression tests; Windows has not been re-run for the current 146-test total here). Two modern-only net10.0 console runners are also run in CI: `PlatformAdapterSmoke` (Hardware.Info on net48/Mono + net10.0) and `FmAdapterTests` (Nuked FM golden/panning/4-op/scheduler tests).
 
 P4.3 also adds `tests/PlatformAdapterSmoke` (`net10.0;net48`), run separately from the headless console suite and in CI:
 
@@ -47,6 +47,14 @@ mono tests/PlatformAdapterSmoke/bin/Debug/net48/PlatformAdapterSmoke.exe
 ```
 
 This smoke verifies the real `Hardware.Info` 110.0.0.1 provider on Linux for both host dependency graphs (`net10.0` package graph and `net48`/Mono framework graph) and requires a successful non-zero-memory snapshot. Windows/macOS provider execution remains unverified.
+
+P4.5 adds the modern-only FM adapter test runner:
+
+```sh
+dotnet run --project tests/FmAdapterTests/FmAdapterTests.csproj -v:q
+```
+
+It exercises the real pinned `NukedOPL3Sharp.dll` through `UsagiEngine.Fm.Nuked` and Core's scheduler (deterministic golden PCM hashes, stereo panning, reset/note-off/pitch/4-op, loop continuation, bounded beeper+FM mixing).
 
 ## 4. Characterized behaviour
 
@@ -133,7 +141,7 @@ This smoke verifies the real `Hardware.Info` 110.0.0.1 provider on Linux for bot
 - `ClearScreens`/`UnloadContent` pops all entries and attempts every cleanup even when a middle screen throws; stack becomes empty with no repeated cleanup on later calls.
 - Failed `ChangeScreen` when old-screen cleanup throws cleans the newly created screen, empties the old stack and leaves no partial active screen.
 - Headless `Startup` lifecycle test (using the extended MonoGame shim) verifies `UnloadContent` disposes and nulls `spriteBatch` in `finally`, even when manager/state cleanup throws.
-- Full count: **128 tests total** = 124 prior tests + 4 cleanup tests; P4.3 added 3 tests (131), and P4.4 adds 8 tests for **138 total**.
+- Full count: **128 tests total** = 124 prior tests + 4 cleanup tests; P4.3 added 3 tests (131), P4.4 added 8 tests (138), and P4.5 adds 8 Core tests for **146 total in the headless suite**, plus 5 modern-only `FmAdapterTests`.
 
 ### Hardware.Info system-info migration (3 tests, P4.3)
 
@@ -142,6 +150,20 @@ This smoke verifies the real `Hardware.Info` 110.0.0.1 provider on Linux for bot
 - `Platform_GameSource_has_no_direct_SystemManagement_or_RefreshAll` scans production sources and projects for direct WMI/`RefreshAll` usage and verifies the Platform adapter's Hardware.Info pin and selective refresh calls.
 - Existing timeout/exception/null-result tests remain unchanged for the shared `SystemInfoLoader` boundary.
 - Live adapter smoke on Linux `net10.0` + `net48`/Mono returned live CPU/memory data through the pinned Hardware.Info package; Windows/macOS remain unverified.
+
+### FM synthesis contract/scheduler/adapter (8 Core + 5 modern tests, P4.5)
+
+- Core `Fm_StubFmSynth_is_silent_safe_and_capabilityless`: `StubFmSynth` reports unavailable/None, ignores null/invalid controls, zero-fills Render slices, stays silent after dispose and disposes idempotently.
+- `Fm_PatchTranslator_translates_reference_patch_and_rejects_invalid_registers`: translates the reference USAGIFM patch fields (2 ops, algorithm/feedback/pan/defaults) and rejects unsupported registers/more than four operators.
+- `Fm_Scheduler_events_timing_pitch_register_loop_and_voice_steal`: exact output-frame event timing, register writes, MIDI-note pitch frequencies, active-voice release/steal on re-note-on, non-loop end release, loop wrap event repetition/gain and Stop release using a register-log fake synth.
+- `Fm_Scheduler_skips_raw_registers_without_capability`: skips `reg` events with explicit LastDiagnostic when backend lacks `RawRegisters`.
+- `Fm_ClipAssetLoader_loads_and_rejects_missing_or_invalid_files`: loads runtime `audio/synth_clip` (extensionless/explicit), rejects missing/traversal/absolute/invalid files without partial clip.
+- `Fm_FeatureSupport_uses_host_capabilities`: modern capability suppresses the synth diagnostic; legacy/default capability emits stub diagnostic.
+- `Fm_SharedRetroAudioService_mixes_with_beeper_and_honors_volume_mute_stub`: FM channel + beeper share mixer/headroom, FM volume/mute/stop work, stub backend reports diagnostic and stays silent, pending request slot clears.
+- `Fm_SceneLoader_plays_loaded_clip_and_reports_missing_or_stubbed`: valid `synth_bgm` map loads/plays the clip on modern capability; missing clip and legacy stub append visible diagnostics and never call synth playback.
+- Modern `tests/FmAdapterTests` (5 PASS): deterministic direct Nuked PCM golden hash, panning 0/50/100 channel sums, reset/note-off/pitch/4-op output, reference-clip scheduler golden hash + loop continuation, and bounded beeper+FM `SharedRetroAudioService` pumping with the real Nuked adapter.
+- `ContentManifest` now classifies one `runtime-audio` asset (`Content/audio/synth_clip.fmclip`) in addition to 9 runtime-content XNB and 1 runtime map; `verify-output.sh` checks/packages it.
+- Live listening/FM character/device latency and Windows/macOS audio execution remain unverified; tests prove deterministic PCM/register/lifecycle behavior headlessly.
 
 ### PC Speaker audio and shared mixer (8 tests, P4.4)
 
@@ -232,10 +254,10 @@ This smoke verifies the real `Hardware.Info` 110.0.0.1 provider on Linux for bot
 
 ## 5. Limitations and unverified areas
 
-- Tests were executed with **Mono 6.8 on Linux** (Ubuntu 24.04: **138/138** after the 2026-12-29 P4.4 tests) and historically with **.NET Framework 4.8 on Windows** via VS 2017 MSBuild (124/124 before later tests; not re-run on Windows in this environment). `PlatformAdapterSmoke` passes on Linux `net10.0` and `net48`/Mono. Real MonoGame/GPU/audio-device integration was not verified; Windows-only host adapters (`user32`, Windows WMI binding inside Hardware.Info) and live PC Speaker listening/latency were not individually asserted by this headless suite.
+- Tests were executed with **Mono 6.8 on Linux** (Ubuntu 24.04: **146/146** after the 2026-12-29 P4.5 tests; plus **5/5** modern `FmAdapterTests`) and historically with **.NET Framework 4.8 on Windows** via VS 2017 MSBuild (124/124 before later tests; not re-run on Windows in this environment). `PlatformAdapterSmoke` passes on Linux `net10.0` and `net48`/Mono. Real MonoGame/GPU/audio-device integration was not verified; Windows-only host adapters (`user32`, Windows WMI binding inside Hardware.Info), live PC Speaker/FM listening and latency were not individually asserted by this headless suite.
 - After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 9 current runtime content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and the runtime map `maps/scenetest.ubm`; the legacy `.wiml` is fixture-only and not copied by the project, and legacy ClickOnce artifacts are no longer generated after their 2026-12-28 removal. On the Stage 1 Windows VM (VS Build Tools 2017/MSBuild 15.9), `4thof4th.sln` also builds Debug and Release with 0 errors, the same 9 content assets, `maps/scenetest.ubm` and native libraries, and the owner verified the Release executable in parity with Linux. macOS is explicitly skipped. `4thof4th.sln` itself was not modified, and the test project is standalone.
 - `MonoGameShim` implements minimal semantics only. Tests cover pure logic and value-type geometry, not rendering, content pipeline, graphics-device behavior or real input/audio devices.
 - Platform boundary/audio logic is tested on Linux/Mono; Windows WMI/user32 adapters were only covered indirectly by the historical Windows smoke run, and live PC Speaker/device playback/listening is not asserted headlessly. macOS is explicitly skipped. `Dialog` keyboard restoration is verified through the test double, not live OS LED state (KI-04, KI-13).
-- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser, KI-08 lifecycle call counts, KI-09 intro phase transitions, KI-10 geometry/viewport refresh, KI-11/KI-12 player/projectile input/motion, KI-18 utility gradients, KI-14 feature diagnostics/Game Over recovery/audio contract, KI-15 content manifest/allowlist and P3.4 editor document/session workflows are covered headlessly (including a Menu test stub, a shim Texture2D/draw recorder and an injected intro transition factory). Human interactive smoke on Linux and Windows passed (Windows Release verified in parity with Linux); macOS is skipped. Live GPU-memory profiling, actual ImGui editor overlay, audio listening, extreme aspect-ratio checks and real GamePad input remain unverified/unperformed; per-OS unsigned archive packaging/version validation is implemented via `tools/package-release.sh` and documented in [releasing.md](releasing.md). P3.5 Linux and Windows builds, output allowlist and the 124-test baseline gate are recorded in [release-candidate.md](release-candidate.md); the current Linux suite is **138 tests** after P4.4 PC Speaker/mixer/lifecycle tests, and GitHub Actions Linux CI (`.github/workflows/ci.yml`, `ubuntu-24.04`) runs tests, Hardware.Info adapter smoke, legacy `net48` Debug/Release builds/allowlists, modern `net10.0` + MonoGame 3.8.6.1 Debug/Release builds/allowlists, modern per-RID publishes (`linux-x64`/`win-x64`) and archive packaging/upload (primary modern archives are ELF/Windows builds; legacy Mono archives use `-legacy-` names; Windows/macOS runtime smoke is not automated). P4-scoped runtime audio/editor and Windows/macOS OS validation remain open.
+- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser, KI-08 lifecycle call counts, KI-09 intro phase transitions, KI-10 geometry/viewport refresh, KI-11/KI-12 player/projectile input/motion, KI-18 utility gradients, KI-14 feature diagnostics/Game Over recovery/audio contract, KI-15 content manifest/allowlist and P3.4 editor document/session workflows are covered headlessly (including a Menu test stub, a shim Texture2D/draw recorder and an injected intro transition factory). Human interactive smoke on Linux and Windows passed (Windows Release verified in parity with Linux); macOS is skipped. Live GPU-memory profiling, actual ImGui editor overlay, audio listening, extreme aspect-ratio checks and real GamePad input remain unverified/unperformed; per-OS unsigned archive packaging/version validation is implemented via `tools/package-release.sh` and documented in [releasing.md](releasing.md). P3.5 Linux and Windows builds, output allowlist and the 124-test baseline gate are recorded in [release-candidate.md](release-candidate.md); the current Linux suite is **146 tests** after P4.5 FM tests plus **5 modern FmAdapterTests**, and GitHub Actions Linux CI (`.github/workflows/ci.yml`, `ubuntu-24.04`) runs tests, Hardware.Info adapter smoke, Nuked FM adapter tests, legacy `net48` Debug/Release builds/allowlists, modern `net10.0` + MonoGame 3.8.6.1 Debug/Release builds/allowlists, modern per-RID publishes (`linux-x64`/`win-x64`) and archive packaging/upload (primary modern archives are ELF/Windows builds; legacy Mono archives use `-legacy-` names; Windows/macOS runtime smoke is not automated). P4-scoped runtime audio/editor and Windows/macOS OS validation remain open.
 - Map tests validate the two trusted repository fixtures and KI-03 reader/writer rules; no external map picker exists. Roadmap 1.5 now uses `GamePaths.MapPath`/`Path.Combine("maps", "scenetest.ubm")`; Linux and Windows builds produce the runtime map and human smoke runs passed on both platforms, while macOS is explicitly skipped. Legacy `BinaryFormatter` fixture tests are not a runtime loading path. KI-05/platform/lifecycle tests do not individually verify the human Windows/desktop smoke paths.
 - `Dialog` and related classes are internal with private fields; tests inspect private state via reflection where needed, which is intentional for characterization but couples tests to current field names.

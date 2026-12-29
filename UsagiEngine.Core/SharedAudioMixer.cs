@@ -487,20 +487,43 @@ namespace _4thof4th
         private readonly object sync = new object();
         private readonly SharedAudioMixer mixer = new SharedAudioMixer();
         private readonly IAudioOutput output;
+        private readonly IFmSynth fmSynth;
+        private readonly FmClipScheduler fmScheduler;
+        private readonly string fmUnavailableDiagnostic;
         private readonly float[] left;
         private readonly float[] right;
         private readonly int blockFrames;
         private PcSpeakerSequence pendingSequence;
+        private FmPreparedClip pendingFmClip;
         private bool disposed;
         private bool supported;
         private string lastError;
 
         public SharedRetroAudioService(IAudioOutput output)
-            : this(output, DefaultBlockFrames)
+            : this(output, new StubFmSynth(), null, DefaultBlockFrames)
         {
         }
 
         public SharedRetroAudioService(IAudioOutput output, int blockFrames)
+            : this(output, new StubFmSynth(), null, blockFrames)
+        {
+        }
+
+        public SharedRetroAudioService(IAudioOutput output, IFmSynth fmSynth)
+            : this(output, fmSynth, null, DefaultBlockFrames)
+        {
+        }
+
+        public SharedRetroAudioService(IAudioOutput output, IFmSynth fmSynth, string fmUnavailableDiagnostic)
+            : this(output, fmSynth, fmUnavailableDiagnostic, DefaultBlockFrames)
+        {
+        }
+
+        public SharedRetroAudioService(
+            IAudioOutput output,
+            IFmSynth fmSynth,
+            string fmUnavailableDiagnostic,
+            int blockFrames)
         {
             if (blockFrames <= 0)
             {
@@ -513,6 +536,13 @@ namespace _4thof4th
 
             this.output = output;
             this.blockFrames = blockFrames;
+            this.fmSynth = fmSynth ?? new StubFmSynth();
+            this.fmUnavailableDiagnostic = string.IsNullOrEmpty(fmUnavailableDiagnostic)
+                ? "synth_bgm unavailable: FM synthesis stubbed (silent) on this host."
+                : fmUnavailableDiagnostic;
+            fmScheduler = new FmClipScheduler(this.fmSynth);
+            mixer.SetChannelSource(RetroAudioChannel.Synth, fmScheduler);
+
             if (output == null)
             {
                 lastError = "No audio output is available.";
@@ -552,9 +582,50 @@ namespace _4thof4th
             set { lock (sync) { mixer.IsMuted = value; } }
         }
 
+        public bool FmSynthAvailable
+        {
+            get
+            {
+                lock (sync)
+                {
+                    return !disposed && supported && fmSynth != null && fmSynth.IsAvailable;
+                }
+            }
+        }
+
+        public string FmSynthDiagnostic
+        {
+            get
+            {
+                lock (sync)
+                {
+                    if (fmSynth == null || !fmSynth.IsAvailable) return fmUnavailableDiagnostic;
+                    if (!supported) return lastError ?? "Audio output is not available.";
+                    return null;
+                }
+            }
+        }
+
+        public float FmVolume
+        {
+            get { lock (sync) { return mixer.GetChannelVolume(RetroAudioChannel.Synth); } }
+            set { lock (sync) { mixer.SetChannelVolume(RetroAudioChannel.Synth, value); } }
+        }
+
+        public bool FmMuted
+        {
+            get { lock (sync) { return mixer.IsChannelMuted(RetroAudioChannel.Synth); } }
+            set { lock (sync) { mixer.SetChannelMuted(RetroAudioChannel.Synth, value); } }
+        }
+
         public int PendingRequestCount
         {
             get { lock (sync) { return pendingSequence == null ? 0 : 1; } }
+        }
+
+        public int PendingFmRequestCount
+        {
+            get { lock (sync) { return pendingFmClip == null ? 0 : 1; } }
         }
 
         public int BlockFrames { get { return blockFrames; } }
@@ -645,12 +716,73 @@ namespace _4thof4th
             }
         }
 
+        public void PlayFmClip(FmClip clip)
+        {
+            lock (sync)
+            {
+                if (disposed)
+                {
+                    lastError = "Audio service is disposed.";
+                    return;
+                }
+                if (clip == null)
+                {
+                    lastError = "FM clip is null.";
+                    return;
+                }
+                if (fmSynth == null || !fmSynth.IsAvailable)
+                {
+                    lastError = fmUnavailableDiagnostic;
+                    return;
+                }
+                if (!supported || output == null)
+                {
+                    lastError = lastError ?? "Audio output is not available.";
+                    return;
+                }
+
+                FmPreparedClip prepared;
+                string preparationError;
+                if (!FmClipScheduler.TryPrepare(
+                    clip, SharedAudioMixer.SampleRate, out prepared, out preparationError))
+                {
+                    lastError = preparationError;
+                    return;
+                }
+
+                pendingFmClip = prepared;
+                lastError = null;
+                try
+                {
+                    output.Start();
+                }
+                catch (Exception ex)
+                {
+                    pendingFmClip = null;
+                    supported = false;
+                    mixer.StopAll();
+                    lastError = "Audio playback failed: " + ex.Message;
+                }
+            }
+        }
+
+        public void StopFm()
+        {
+            lock (sync)
+            {
+                if (disposed) return;
+                pendingFmClip = null;
+                mixer.StopChannel(RetroAudioChannel.Synth);
+            }
+        }
+
         public void Stop()
         {
             lock (sync)
             {
                 if (disposed) return;
                 pendingSequence = null;
+                pendingFmClip = null;
                 mixer.StopAll();
                 if (output == null) return;
                 try
@@ -681,6 +813,19 @@ namespace _4thof4th
                     mixer.Beeper.Play(pendingSequence);
                     pendingSequence = null;
                 }
+                if (pendingFmClip != null)
+                {
+                    try
+                    {
+                        fmScheduler.Start(pendingFmClip);
+                    }
+                    catch (Exception ex)
+                    {
+                        lastError = "FM synth failed: " + ex.Message;
+                        fmScheduler.Stop();
+                    }
+                    pendingFmClip = null;
+                }
                 mixer.Render(left, right, 0, blockFrames);
                 try
                 {
@@ -705,23 +850,37 @@ namespace _4thof4th
                 disposed = true;
                 supported = false;
                 pendingSequence = null;
+                pendingFmClip = null;
                 mixer.StopAll();
-                if (output == null) return;
-                try
+                if (output != null)
                 {
-                    output.Stop();
+                    try
+                    {
+                        output.Stop();
+                    }
+                    catch (Exception)
+                    {
+                        // Shutdown must continue to release the output.
+                    }
+                    try
+                    {
+                        output.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        lastError = "Audio shutdown failed: " + ex.Message;
+                    }
                 }
-                catch (Exception)
+                if (fmSynth != null)
                 {
-                    // Shutdown must continue to release the output.
-                }
-                try
-                {
-                    output.Dispose();
-                }
-                catch (Exception ex)
-                {
-                    lastError = "Audio shutdown failed: " + ex.Message;
+                    try
+                    {
+                        fmSynth.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        lastError = "FM shutdown failed: " + ex.Message;
+                    }
                 }
             }
         }

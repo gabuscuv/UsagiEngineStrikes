@@ -27,13 +27,13 @@
 | `enemy` | Disabled / diagnostic | Accepted for compatibility; enemies are not implemented; diagnostic emitted. |
 | `enemylist` | Disabled / diagnostic | Legacy `ArrayList` data is preserved for fixture compatibility but not executed; non-empty list emits diagnostic. |
 | `beep_bgm`, `beep_path` | Disabled / no runtime loader | Flag emits diagnostic; path retained in safe schema. The shared PC Speaker engine is implemented (P4.4), and dialogue `_us_beep*`/intro sequences render through `IRetroAudioService`, but scene `beep_bgm` has no runtime sheet asset/loader. |
-| `synth_bgm`, `synth_path` | Disabled / scheduled 4.5 | Flag emits diagnostic; explicit synth reference remains in `SceneMapDocument`. |
+| `synth_bgm`, `synth_path` | Modern host: Implemented (P4.5); Legacy host: Disabled/stubbed | Modern host loads `Content/<synth_path>[.fmclip]` through `FmClipAssetLoader`, schedules/plays via Core + Nuked adapter, and appends a diagnostic for missing/invalid clips. Legacy `net48` reports the `StubFmSynth` silent/unavailable diagnostic and never claims playback. |
 | `pcm_bgm` | Disabled / no runtime | Flag emits diagnostic; module sample playback is not implemented. |
 | `notesbeeper` | Excluded placeholder | Unused class with no public contract; excluded from the editor/document model until audio data types exist. |
 
 Supported scenes (`scenetest.ubm`) produce no diagnostics. The secondary fixture (`scenetest2.ubm`) is valid map data but declares `Enemy=true`, so loading it exposes an explicit unsupported-enemy diagnostic instead of silently pretending enemies exist.
 
-**Planned P4.5 change (owner decision 2026-12-29 — NOT implemented):** `FeatureSupport` will take host-capability context rather than one static global list. On the modern `net10.0` host, `synth_bgm` becomes supported once the `NukedOPL3Sharp` adapter and scheduler pass verification. On the time-boxed legacy `net48` host, FM uses a silent stub (`IsAvailable=false`, no-op rendering) and `synth_bgm` remains **unavailable with an explicit diagnostic** explaining the stub/silent state. Today's runtime behavior is unchanged and still follows the table above. See [p4-migration-plan.md](p4-migration-plan.md) and [audio-contract.md](audio-contract.md).
+**P4.5 implementation status (2026-12-29):** host-aware `FeatureSupport` now takes `HostFeatureCapabilities` from `NeoRetroAudioEngine.GetHostCapabilities()`/`IRetroAudioService`. On modern `net10.0`, `synth_bgm` is supported only when the separate Nuked adapter loaded successfully (`UsagiEngine.Fm.Nuked` + `NukedOPL3Sharp.dll`); missing/invalid clips append a visible runtime diagnostic and skip playback safely. On legacy `net48`, FM uses the silent `StubFmSynth` and `synth_bgm` emits the legacy-stub diagnostic. See [p4-migration-plan.md](p4-migration-plan.md) and [audio-contract.md](audio-contract.md).
 
 ## 3. Gameplay and engine placeholders
 
@@ -41,10 +41,10 @@ Supported scenes (`scenetest.ubm`) produce no diagnostics. The secondary fixture
 |---|---|---|
 | Game Over | Implemented | Draws `GAME OVER` plus `Z: Reintentar  X: Menu`; Z resets life to 4 and returns to Battle, X returns to Menu. |
 | `Enemy.Update` | Disabled | Empty placeholder; enemy flag diagnostics cover it. |
-| `NeoRetroAudioEngine.PCMengine` / `SynthEngine` | Disabled placeholder | PCM/FM synthesis remain roadmap 4.5/undefined; no silent claims. The `beeperengine` path now uses the shared software PC Speaker/MonoGame streaming pipeline (P4.4). |
+| `NeoRetroAudioEngine.PCMengine` / `SynthEngine` | SynthEngine implemented modern (P4.5); PCM placeholder | `SynthEngine` now schedules `USAGIFM` clips through the Nuked-backed modern host and remains silent/diagnosed on legacy; PCM sample playback remains unimplemented and emits diagnostics. The `beeperengine` path uses the shared PC Speaker/MonoGame streaming pipeline (P4.4). |
 | `Content/FX/VHS.fx` | Removed from repository (KI-17, 2026-12-29) | Dormant GPL shader deleted from the working tree; historical Git commits retain it. Never compiled/loaded/packaged. |
 | `Sprites/misc/scircle_orig.png` | Source-only | Not referenced or built; retained as source history. |
-| Dialogue script commands | Implemented | `_us_kbr_en`, `_us_kbr_dis`, `_us_get_user`, `_us_get_files`, `_us_beep`, `_us_beep2` covered by dialogue tests; beep sequences now render via the shared PC Speaker mixer. |
+| Dialogue script commands | Implemented | `_us_kbr_en`, `_us_kbr_dis`, `_us_get_user`, `_us_get_files`, `_us_beep`, `_us_beep2` covered by dialogue tests; beep sequences render via the shared PC Speaker mixer. Scene `synth_bgm` clips are loaded/scheduled separately on the modern FM path. |
 
 ## 4. Validation
 
