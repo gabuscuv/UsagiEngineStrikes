@@ -6,10 +6,10 @@
 
 `Version.props` at the repository root is the single source of truth for the release version. Both `4thof4th` and `Structures` import it and generate `VersionInfo.g.cs` at build time.
 
-- **Release version (`<Version>`):** SemVer 2.0, currently `0.2.0-rc.1`.
-- **Release tag:** annotated Git tag `v<Version>`, e.g. `v0.2.0-rc.1`, placed on the commit that will be packaged.
+- **Release version (`<Version>`):** SemVer 2.0, currently `0.2.0-rc.2`.
+- **Release tag:** annotated Git tag `v<Version>`, e.g. `v0.2.0-rc.2`, placed on the commit that will be packaged.
 - **`AssemblyVersion`:** numeric core plus revision `0` — `0.2.0.0`.
-- **`FileVersion` and `AssemblyInformationalVersion`:** numeric four-part `0.2.0.0` and full SemVer `0.2.0-rc.1` respectively.
+- **`FileVersion` and `AssemblyInformationalVersion`:** numeric four-part `0.2.0.0` and full SemVer `0.2.0-rc.2` respectively.
 - **`Structures.dll` exception:** its `AssemblyVersion` stays **`1.0.0.0`** to keep the preserved legacy `.wiml` `BinaryFormatter` fixtures loadable; its `FileVersion` and `AssemblyInformationalVersion` still follow `Version.props`.
 - **Source commit:** recorded in each archive's `BUILD-INFO.txt`; `tools/package-release.sh` requires a clean tree and the `v<Version>` tag on `HEAD` (pass `--allow-untagged` only for local verification, which marks `SourceTag: untagged`).
 - **Historical tags:** `baseline-windows` is retained as historical Stage 1 evidence; it is not a SemVer release tag and is not changed by this policy.

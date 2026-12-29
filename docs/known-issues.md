@@ -95,11 +95,11 @@
 **Status:** Build impact confirmed on the Stage 1 Windows VM and mitigated by disabling manifest signing. **Owner decision (2026-12-26):** the old 2017 signing setup was a packaging mistake; drop ClickOnce and ship per-OS archives. On 2026-12-28 the legacy ClickOnce manifest/signing properties, temporary key item and bootstrapper prerequisite were removed from `4thof4th.csproj`; tests and Linux/Mono Debug/Release builds pass. The Stage 1 baseline artifacts in [baseline.md](baseline.md) remain historical evidence of the pre-decision build.
 
 **Resolved for P1–P3 (2026-12-29):** implemented the release policy in [releasing.md](releasing.md):
-- `Version.props` is the single SemVer source (`0.2.0-rc.1` current); builds generate `AssemblyVersion`/`FileVersion` (`0.2.0.0`) and `AssemblyInformationalVersion` (`0.2.0-rc.1`). `Structures.dll` keeps `AssemblyVersion 1.0.0.0` for preserved legacy `.wiml` fixture compatibility while following the product File/Informational versions.
+- `Version.props` is the single SemVer source (`0.2.0-rc.2` current); builds generate `AssemblyVersion`/`FileVersion` (`0.2.0.0`) and `AssemblyInformationalVersion` (`0.2.0-rc.2`). `Structures.dll` keeps `AssemblyVersion 1.0.0.0` for preserved legacy `.wiml` fixture compatibility while following the product File/Informational versions.
 - Release tags use annotated `v<Version>` on the packaged commit; historical `baseline-windows` is retained as historical evidence.
 - Signing/ClickOnce remains dropped; archives are explicitly unsigned.
 - `tools/package-release.sh` verifies version consistency, clean tree/tag (or explicit `--allow-untagged`), output allowlist and assembly versions, then creates `dist/4thof4th-<version>-windows.zip` / `-linux.tar.gz` (optional unverified `-macos.tar.gz`), each with `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `BUILD-INFO.txt` and `dist/SHA256SUMS`.
-- Windows and Linux archives were packaged and verified locally with `--allow-untagged` during development and with the local annotated `v0.2.0-rc.1` tag after commit; macOS continues to require explicit verification before support claims.
+- `v0.2.0-rc.1` remains the published tag before the cleanup fix; after the `Startup`/`GameStateManager` cleanup commit, the version was bumped to `0.2.0-rc.2` without rewriting the published rc.1 tag. Windows and Linux rc.2 archives are verified with `--allow-untagged` and the local annotated `v0.2.0-rc.2` tag; macOS continues to require explicit verification before support claims.
 - CI release packaging is handled by the GitHub Actions Linux workflow (KI-16); archive signing by an OS vendor remains an explicit future decision if ever needed.
 
 **Suggested investigation or fix**
