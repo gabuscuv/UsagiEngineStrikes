@@ -70,4 +70,4 @@ The script verifies:
 - The historical Windows baseline remains tagged `baseline-windows` and can be rebuilt from its original notes; new release archives are built from the `v<version>` tag recorded in `BUILD-INFO.txt`.
 - `tools/verify-output.sh` rejects unexpected build files before packaging.
 - Archive checksums are recorded in `dist/SHA256SUMS`; archive assembly metadata must match `Version.props` and the tag.
-- CI automation is still tracked separately (KI-16); local scripted packaging is implemented and verified here.
+- GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs the test suite, Debug/Release builds, output allowlists and this packaging script (strict on `v*` tags, `--allow-untagged` for non-tag verification), uploading archives as workflow artifacts.

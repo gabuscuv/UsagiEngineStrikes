@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29  
 **Branch:** `Stage2-P3` (source commit `d50ff3a` plus this check record)  
-**Disposition:** **P3.5 checklist passes for prototype distribution:** headless Linux/Mono build/test gate and human interactive smoke on Linux and Windows (Release, parity confirmed) pass; KI-17 notices/license texts and KI-02 version/archive policy and unsigned per-OS packaging are implemented and verified locally (2026-12-29). macOS is explicitly skipped and no macOS support claim is made. Remaining tracked work is CI automation (KI-16) and P4-scoped audio/editor/native validation; archives carry the documented limitations and are unsigned.
+**Disposition:** **P3.5 checklist passes for prototype distribution:** headless Linux/Mono build/test gate and human interactive smoke on Linux and Windows (Release, parity confirmed) pass; KI-17 notices/license texts, KI-02 version/archive policy and unsigned per-OS packaging are implemented and verified locally (2026-12-29), and KI-16 adds a GitHub Actions Linux CI workflow (`.github/workflows/ci.yml`) running tests, Debug/Release builds, allowlist checks and archive packaging. macOS is explicitly skipped and no macOS support claim is made. Remaining tracked work is P4-scoped audio/editor/native validation; archives carry the documented limitations and are unsigned.
 
 ## 1. Clean build, tests and content checks
 
@@ -42,7 +42,7 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 - Audio playback is the temporary Windows-only contained `Console.Beep` adapter; the audio contract/FM validator and fixtures are defined, but real beeper/FM/PCM engines remain roadmap 4.4/4.5. Audio listening is unverified.
 - The Structures editor document/session API is implemented and headless-tested; the in-game ImGui overlay/presentation/input capture remains roadmap 4.6.
 - WMI, `user32` keyboard LEDs and `Console.Beep` Windows adapters were exercised only as part of the human Windows smoke run, not individually instrumented/asserted; macOS is skipped and its fallbacks/builds are not smoke-tested.
-- Live GPU-memory profiling, real GamePad input, extreme aspect-ratio checks remain unperformed; normal gameplay, fullscreen and exit smoke are covered by the human Linux/Windows sessions above. Windows/Linux archive packaging and metadata/checksum validation are implemented via `tools/package-release.sh`; macOS packaging is optional/unverified and CI automation remains absent (KI-16).
+- Live GPU-memory profiling, real GamePad input, extreme aspect-ratio checks remain unperformed; normal gameplay, fullscreen and exit smoke are covered by the human Linux/Windows sessions above. Windows/Linux archive packaging and metadata/checksum validation are implemented via `tools/package-release.sh` and run in Linux GitHub Actions CI; macOS packaging is optional/unverified and Windows/macOS runtime smoke is not automated (KI-16).
 
 ## 5. Release gate checklist
 
@@ -51,4 +51,4 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 - [x] macOS explicitly skipped / excluded from the current smoke matrix and support claims.
 - [x] Complete third-party license texts/root license and KI-17 owner notice decisions (Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/`, updated notices, VHS removed; KTEGAKI P1–P3 limitation documented).
 - [x] Define release version identity and unsigned per-OS archive packaging/notices (KI-02; `Version.props`, `docs/releasing.md`, `tools/package-release.sh`; archives include `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, relevant `LICENSES/`, `BUILD-INFO.txt` and `SHA256SUMS`).
-- [x] Resolve or explicitly ship-with-limitations list above for the intended prototype audience (owner decisions and limitations documented in release notes/notices; CI automation remains KI-16).
+- [x] Resolve or explicitly ship-with-limitations list above for the intended prototype audience (owner decisions and limitations documented in release notes/notices; GitHub Actions Linux CI runs tests/builds/allowlist/archive packaging).

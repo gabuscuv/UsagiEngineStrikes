@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-build-test-package:
+    name: Linux build, tests and archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Mono and content-build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y multiverse
+          sudo apt-get update
+          echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates \
+            curl \
+            fontconfig \
+            libfreetype6 \
+            libgdiplus \
+            mono-complete \
+            mono-devel \
+            mono-xbuild \
+            python3 \
+            ttf-mscorefonts-installer
+
+      - name: Install MonoGame 3.6 SDK
+        run: |
+          curl -L --fail --silent --show-error \
+            https://github.com/MonoGame/MonoGame/releases/download/v3.6/monogame-sdk.run \
+            -o /tmp/monogame-sdk.run
+          echo "ab9a2bc8a40cb38b8970c5c09f3bb3f051d2dd8db199d7e8dba929823105cd7f  /tmp/monogame-sdk.run" | sha256sum -c -
+          rm -rf /tmp/monogame-sdk-extract
+          mkdir -p /tmp/monogame-sdk-extract
+          sh /tmp/monogame-sdk.run --noexec --target /tmp/monogame-sdk-extract
+          sudo rm -rf /usr/lib/mono/xbuild/MonoGame/v3.0
+          sudo mkdir -p /usr/lib/mono/xbuild/MonoGame/v3.0
+          sudo cp -R /tmp/monogame-sdk-extract/MonoGameSDK/. /usr/lib/mono/xbuild/MonoGame/v3.0/
+          sudo chmod +x \
+            /usr/lib/mono/xbuild/MonoGame/v3.0/Tools/MGCB.exe \
+            /usr/lib/mono/xbuild/MonoGame/v3.0/Tools/Pipeline.exe \
+            /usr/lib/mono/xbuild/MonoGame/v3.0/Tools/ffmpeg \
+            /usr/lib/mono/xbuild/MonoGame/v3.0/Tools/ffprobe
+          sudo ln -sfn /usr/lib/mono/xbuild/MonoGame/v3.0 /opt/MonoGameSDK
+
+      - name: Verify toolchain prerequisites
+        run: |
+          mono --version | head -n 1
+          xbuild /version | head -n 1
+          test -f /usr/lib/mono/xbuild/MonoGame/v3.0/MonoGame.Common.props
+          test -f /usr/lib/mono/xbuild/MonoGame/v3.0/MonoGame.Content.Builder.targets
+          fc-match Arial | grep -i Arial
+
+      - name: Run headless test suite
+        run: ./tests/run-tests.sh
+
+      - name: Build Debug
+        run: |
+          xbuild 4thof4th.sln /nologo /verbosity:minimal \
+            /p:Configuration=Debug "/p:Platform=Any CPU"
+
+      - name: Build Release
+        run: |
+          xbuild 4thof4th.sln /nologo /verbosity:minimal \
+            /p:Configuration=Release "/p:Platform=Any CPU"
+
+      - name: Verify Debug output allowlist
+        run: bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug
+
+      - name: Verify Release output allowlist
+        run: bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release
+
+      - name: Package unsigned Windows/Linux archives (tagged release)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: tools/package-release.sh --skip-build
+
+      - name: Package unsigned Windows/Linux archives (CI verification)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: tools/package-release.sh --skip-build --allow-untagged
+
+      - name: Upload release archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: 4thof4th-archives
+          path: dist/
+          if-no-files-found: error

@@ -2,7 +2,7 @@
 
 **Audit revision:** `5b08a95` (`0.1.0-alpha`)  
 **Audit date:** 2026-12-21
-**Stage 2 update (2026-12-28/29):** owner decisions from 2026-12-26 set cross-platform DesktopGL (Windows/Linux/macOS) with safe OS/audio fallbacks, dropped legacy ClickOnce/signing, and allowed prototype binary distribution with required third-party notices. The platform boundary, portable map paths, notices/version policy and scripted unsigned archives are implemented; CI automation remains open (KI-16), and macOS stays explicitly unverified.
+**Stage 2 update (2026-12-28/29):** owner decisions from 2026-12-26 set cross-platform DesktopGL (Windows/Linux/macOS) with safe OS/audio fallbacks, dropped legacy ClickOnce/signing, and allowed prototype binary distribution with required third-party notices. The platform boundary, portable map paths, notices/version policy, scripted unsigned archives and Linux GitHub Actions CI (KI-16) are implemented; Windows/macOS runtime smoke is not automated and macOS stays explicitly unverified.
 
 This document records what the repository declares and what was actually verified. It does not recommend an automatic upgrade; a working legacy baseline should be captured before selecting replacement versions.
 
@@ -17,7 +17,7 @@ This document records what the repository declares and what was actually verifie
 | `Structures` project | `AssemblyVersion` pinned `1.0.0.0`; FileVersion/InformationalVersion from `Version.props` | `ClassLibrary1/Structures.csproj`; `Version.props`; [releasing.md](releasing.md) | Project reference for map DTOs. AssemblyVersion remains pinned for preserved legacy `.wiml` `BinaryFormatter` fixtures; runtime `.ubm` maps are data-only and do not depend on it. |
 | MonoGame Content Pipeline | DesktopGL, Reach, uncompressed | `4thof4th/Content/Content.mgcb:4-9` | Builds source images/fonts into runtime content. Its output/intermediate paths use `$(Platform)`. |
 | Native SDL2 and OpenAL | Copied from the machine-wide MonoGame 3.x installation; x86/x64 Windows and Linux plus macOS dylibs | `4thof4th.csproj:107-149` | Runtime native dependencies. AnyCPU managed output still needs the correct native library architecture and loader configuration. |
-| ClickOnce/signing and release packaging | ClickOnce/signing removed 2026-12-28; version/archive policy implemented 2026-12-29 | Owner decision 2026-12-26; [releasing.md](releasing.md); `Version.props`; `tools/package-release.sh` | The 2017 ClickOnce/manifest-signing setup was a packaging mistake; archives are unsigned per-OS packages with required notices. Version identity (`Version.props` SemVer + `v<version>` tags) and archive script are defined; CI automation remains KI-16. |
+| ClickOnce/signing and release packaging | ClickOnce/signing removed 2026-12-28; version/archive policy implemented 2026-12-29 | Owner decision 2026-12-26; [releasing.md](releasing.md); `Version.props`; `tools/package-release.sh` | The 2017 ClickOnce/manifest-signing setup was a packaging mistake; archives are unsigned per-OS packages with required notices. Version identity (`Version.props` SemVer + `v<version>` tags), archive script and Linux GitHub Actions CI workflow are defined. |
 | System font | Arial | `4thof4th/Content/Fonts/debug.spritefont:14` | The content builder must be able to resolve Arial. This can vary by OS/font installation. |
 
 ### MonoGame version evidence
@@ -178,7 +178,7 @@ The two original map files were independently deserialized with the just-built `
 - No CI workflows, build scripts, release scripts, or reproducible environment definitions were found.
 - No code coverage, static analysis, or formatting configuration was found.
 - The only executable workflow is the interactive game itself.
-- The historical audit tag was `0.1.0-alpha`; assembly versions were originally fixed at `1.0.0.0` and ClickOnce configuration was present. Stage 2 removed ClickOnce, defined the version/tag/archive policy in [releasing.md](releasing.md) (`Version.props`, `v<version>` tags, `tools/package-release.sh`) and added a standalone test runner (see [testing.md](testing.md)); CI automation remains absent (KI-16).
+- The historical audit tag was `0.1.0-alpha`; assembly versions were originally fixed at `1.0.0.0` and ClickOnce configuration was present. Stage 2 removed ClickOnce, defined the version/tag/archive policy in [releasing.md](releasing.md) (`Version.props`, `v<version>` tags, `tools/package-release.sh`), added a standalone test runner (see [testing.md](testing.md)) and added the Linux GitHub Actions CI workflow (`.github/workflows/ci.yml`). Windows/macOS runtime smoke is not automated (KI-16).
 
 ### Minimum validation workflow to establish
 

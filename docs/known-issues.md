@@ -30,7 +30,7 @@
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Resolved for Stage 2 features: inventory + explicit diagnostics/UI decisions; audio/enemy/FX placeholders disabled with diagnostics (113 tests); scheduling remains 4.4/4.5 |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Resolved in Stage 2 headless validation: authoritative manifest, 9 runtime content +1 runtime map, output allowlist and smoke tests (115 total); real package smoke unverified |
-| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Standalone 124-test suite and output allowlist exist; CI/release automation remains open |
+| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Resolved 2026-12-29: 124-test suite, output allowlist and GitHub Actions Linux workflow build Debug/Release, run tests and package archives; Windows/macOS runtime smoke is not automated |
 | KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Resolved for P1–P3 by owner decisions (2026-12-29): Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and updated notices added; GPL VHS shader removed; KTEGAKI retention accepted as documented P1–P3 limitation (revisit P4) |
 | KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
@@ -100,7 +100,7 @@
 - Signing/ClickOnce remains dropped; archives are explicitly unsigned.
 - `tools/package-release.sh` verifies version consistency, clean tree/tag (or explicit `--allow-untagged`), output allowlist and assembly versions, then creates `dist/4thof4th-<version>-windows.zip` / `-linux.tar.gz` (optional unverified `-macos.tar.gz`), each with `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `BUILD-INFO.txt` and `dist/SHA256SUMS`.
 - Windows and Linux archives were packaged and verified locally with `--allow-untagged` during development and with the local annotated `v0.2.0-rc.1` tag after commit; macOS continues to require explicit verification before support claims.
-- CI/release automation remains separate under KI-16; archive signing by an OS vendor remains an explicit future decision if ever needed.
+- CI release packaging is handled by the GitHub Actions Linux workflow (KI-16); archive signing by an OS vendor remains an explicit future decision if ever needed.
 
 **Suggested investigation or fix**
 
@@ -571,7 +571,7 @@ Define the intended runtime asset manifest and distinguish source material, expe
 
 **Severity:** High for safe maintenance and any attempted upgrade.
 
-**Status:** Confirmed process gap.
+**Status:** Resolved for the Linux CI safety net (2026-12-29): the dependency-free 124-test characterization suite (`./tests/run-tests.sh`), 9-asset content smoke, output allowlist (`tools/verify-output.sh`), release archive script and `.github/workflows/ci.yml` (GitHub Actions `ubuntu-24.04`) are implemented. The workflow provisions Mono 6.8/xbuild, Arial via `ttf-mscorefonts-installer`, and the pinned MonoGame 3.6 SDK installer (SHA-256), then runs tests, Debug/Release builds, output allowlists and archive packaging (strict on `v*` tags, `--allow-untagged` on other refs), uploading archives as an artifact. Windows archives are produced from the Linux build; Windows/macOS runtime smoke is not automated.
 
 **Suggested investigation or fix**
 

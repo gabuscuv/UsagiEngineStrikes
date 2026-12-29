@@ -105,7 +105,7 @@ Current implementation highlights:
 - Central `Version.props` (`0.2.0-rc.1`) with generated assembly/file/informational versions and unsigned per-OS archive packaging (`tools/package-release.sh`).
 - A dependency-free headless test suite with **124 passing tests**.
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.1-*`). Remaining open items are CI automation (KI-16) and P4-scoped runtime audio/editor/native validation. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.1-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
 
 ---
 
@@ -119,8 +119,8 @@ Current implementation highlights:
 | Platform integration | DesktopGL Windows/Linux policy with `PlatformHostServices` (macOS skipped); Windows WMI/`user32`/`Console.Beep` adapters plus safe non-Windows fallbacks |
 | Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
 | Audio | Windows `Console.Beep` remains the temporary playback adapter; note-sheet/`USAGIFM 1` contracts are defined, but PC Speaker/FM engines are planned for P4.4/P4.5 |
-| Testing/CI | 124 headless tests and output allowlist verification; CI/release automation still absent (KI-16) |
-| Release readiness | ClickOnce removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and notices added (KI-17); version/tag policy and unsigned per-OS archive script implemented (`Version.props`, `docs/releasing.md`, KI-02). Human smoke passes on Linux and Windows; macOS skipped; CI absent (KI-16) |
+| Testing/CI | 124 headless tests, output allowlist verification and GitHub Actions Linux CI (`.github/workflows/ci.yml`) running tests, builds and archive packaging; Windows/macOS runtime smoke not automated (KI-16) |
+| Release readiness | ClickOnce removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and notices added (KI-17); version/tag policy and unsigned per-OS archive script implemented (`Version.props`, `docs/releasing.md`, KI-02). Human smoke passes on Linux and Windows; macOS skipped |
 
 The executable has been interactively smoke-tested on Linux and Windows (owner-verified Release parity); macOS is explicitly skipped and no macOS support claim is made.
 
@@ -139,7 +139,8 @@ The roadmap progresses from understanding and stabilising the legacy codebase to
 - [x] Bounds-safe dialogue parser and platform-path/service boundaries.
 - [x] ClickOnce metadata removed; safe runtime output rules and content manifest established.
 - [x] KI-17 license/notice decisions and KI-02 version/archive policy implemented with unsigned per-OS archive packaging.
-- [ ] Remaining release engineering: clean-environment/CI automation (KI-16); macOS remains explicitly out of scope; P4 validation deferred.
+- [x] GitHub Actions Linux CI (tests, Debug/Release builds, allowlist, archive packaging; Windows archives built from Linux).
+- [ ] Remaining: Windows/macOS interactive runtime smoke is not automated; macOS remains explicitly out of scope; P4 validation deferred.
 
 ### P2 — Gameplay consistency (merged)
 
@@ -180,7 +181,7 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 - **Toolchain:** legacy Visual Studio 2017-era solution; builds with `xbuild` + Mono 6.8 on Linux and MSBuild/MonoGame SDK on Windows
 - **Content pipeline:** MonoGame Content Builder (9 runtime `.xnb` content assets; 1 runtime map)
 - **Platform integrations:** WMI, Win32 keyboard LEDs, filesystem and `Console.Beep` behind host interfaces with portable fallbacks
-- **Tests:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 124 tests; no CI pipeline yet
+- **Tests/CI:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 124 tests; GitHub Actions Linux CI workflow (`ubuntu-24.04`, Mono 6.8/xbuild, MonoGame 3.6 SDK)
 
 ### Planned P4 stack (not yet dependencies)
 
