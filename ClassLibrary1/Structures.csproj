@@ -48,12 +48,26 @@
   <ItemGroup>
     <Compile Include="notesbeeper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="scene.cs" />
-    <Compile Include="SceneMapFormat.cs" />
-    <Compile Include="SceneMapReader.cs" />
-    <Compile Include="SceneMapWriter.cs" />
-    <Compile Include="SceneMapLoader.cs" />
-    <Compile Include="SceneEditorDocument.cs" />
+    <!-- Legacy Structures facade compiles the Core data/schema sources for
+         preserved .wiml fixture compatibility and legacy tools/tests. -->
+    <Compile Include="..\UsagiEngine.Core\scene.cs">
+      <Link>scene.cs</Link>
+    </Compile>
+    <Compile Include="..\UsagiEngine.Core\SceneMapFormat.cs">
+      <Link>SceneMapFormat.cs</Link>
+    </Compile>
+    <Compile Include="..\UsagiEngine.Core\SceneMapReader.cs">
+      <Link>SceneMapReader.cs</Link>
+    </Compile>
+    <Compile Include="..\UsagiEngine.Core\SceneMapWriter.cs">
+      <Link>SceneMapWriter.cs</Link>
+    </Compile>
+    <Compile Include="..\UsagiEngine.Core\SceneMapLoader.cs">
+      <Link>SceneMapLoader.cs</Link>
+    </Compile>
+    <Compile Include="..\UsagiEngine.Core\SceneEditorDocument.cs">
+      <Link>SceneEditorDocument.cs</Link>
+    </Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="GenerateVersionInfo" BeforeTargets="BeforeCompile">

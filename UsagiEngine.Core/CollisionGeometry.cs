@@ -1,8 +1,19 @@
 using System;
-using Microsoft.Xna.Framework;
 
 namespace _4thof4th.Utils
 {
+    public struct FloatPoint
+    {
+        public float X;
+        public float Y;
+
+        public FloatPoint(float x, float y)
+        {
+            X = x;
+            Y = y;
+        }
+    }
+
     public enum CollisionMode
     {
         Circle,
@@ -44,10 +55,10 @@ namespace _4thof4th.Utils
 
     public struct CollisionCircle
     {
-        public Vector2 Center;
+        public FloatPoint Center;
         public float Radius;
 
-        public CollisionCircle(Vector2 center, float radius)
+        public CollisionCircle(FloatPoint center, float radius)
         {
             Center = center;
             Radius = radius;
@@ -61,7 +72,7 @@ namespace _4thof4th.Utils
     /// </summary>
     public static class CollisionGeometry
     {
-        public static FloatRectangle GetRenderBounds(Vector2 position, int textureWidth, int textureHeight, float scale)
+        public static FloatRectangle GetRenderBounds(FloatPoint position, int textureWidth, int textureHeight, float scale)
         {
             if (scale < 0f) scale = 0f;
             return new FloatRectangle(
@@ -71,12 +82,12 @@ namespace _4thof4th.Utils
                 textureHeight * scale);
         }
 
-        public static CollisionCircle GetCircle(Vector2 position, int textureWidth, int textureHeight, float scale)
+        public static CollisionCircle GetCircle(FloatPoint position, int textureWidth, int textureHeight, float scale)
         {
             FloatRectangle bounds = GetRenderBounds(position, textureWidth, textureHeight, scale);
             float radius = Math.Min(bounds.Width, bounds.Height) * 0.5f;
             return new CollisionCircle(
-                new Vector2(bounds.CenterX, bounds.CenterY),
+                new FloatPoint(bounds.CenterX, bounds.CenterY),
                 radius);
         }
 

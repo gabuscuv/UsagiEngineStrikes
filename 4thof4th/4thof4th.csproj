@@ -14,7 +14,7 @@
     <AssemblyName>4thof4th</AssemblyName>
     <FileAlignment>512</FileAlignment>
     <MonoGamePlatform>DesktopGL</MonoGamePlatform>
-    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
     <DebugSymbols>true</DebugSymbols>
@@ -44,23 +44,18 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="1_Class\5_Dialog.cs" />
-    <Compile Include="1_Class\FeatureSupport.cs" />
-    <Compile Include="1_Class\DialogueParser.cs" />
     <Compile Include="2_CharacterStructure\character.cs" />
     <Compile Include="2_CharacterStructure\Enemy.cs" />
     <Compile Include="1_Class\3_Intro.cs" />
     <Compile Include="1_Class\2_Menu.cs" />
     <Compile Include="1_Class\1_Startup.cs" />
     <Compile Include="3_BulletStructure\PlayerBullet.cs" />
-    <Compile Include="5_OtherEngines\AudioContract.cs" />
     <Compile Include="5_OtherEngines\HostServices.cs" />
     <Compile Include="5_OtherEngines\NEIO.cs" />
     <Compile Include="5_OtherEngines\NeoRetroAudioEngine.cs" />
     <Compile Include="5_OtherEngines\PlatformHostServices.cs" />
     <Compile Include="5_OtherEngines\WindowsKeyboardLedService.cs" />
     <Compile Include="5_OtherEngines\WindowsSystemInfoProvider.cs" />
-    <Compile Include="6_Utils\CollisionGeometry.cs" />
-    <Compile Include="6_Utils\GamePaths.cs" />
     <Compile Include="6_Utils\InputEdges.cs" />
     <Compile Include="2_CharacterStructure\Player.cs" />
     <Compile Include="1_Class\4_sceneLoader.cs" />
@@ -76,6 +71,13 @@
   <ItemGroup>
     <Reference Include="MonoGame.Framework">
       <HintPath>$(MonoGameInstallDirectory)\MonoGame\v3.0\Assemblies\DesktopGL\MonoGame.Framework.dll</HintPath>
+    </Reference>
+    <Reference Include="UsagiEngine.Core">
+      <HintPath>..\UsagiEngine.Core\bin\$(Configuration)\netstandard2.0\UsagiEngine.Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="netstandard">
+      <HintPath>$(TargetFrameworkDirectory)Facades\netstandard.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Management" />
@@ -135,12 +137,6 @@
     <None Include="maps\scenetest.ubm">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\ClassLibrary1\Structures.csproj">
-      <Project>{624254c2-38c1-4159-951f-538fa269f3ca}</Project>
-      <Name>Structures</Name>
-    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="$(MSBuildExtensionsPath)\MonoGame\v3.0\MonoGame.Content.Builder.targets" />

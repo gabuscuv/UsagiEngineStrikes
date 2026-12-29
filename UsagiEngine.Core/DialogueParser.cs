@@ -2,13 +2,13 @@ using System;
 
 namespace _4thof4th
 {
-    internal enum DialogueTokenKind
+    public enum DialogueTokenKind
     {
         Text,
         Command
     }
 
-    internal struct DialogueToken
+    public struct DialogueToken
     {
         public DialogueTokenKind Kind;
         public string Value;
@@ -21,7 +21,7 @@ namespace _4thof4th
     /// surrogate pairs; script commands are complete _us_name_ tokens with
     /// internal underscores allowed in the name.
     /// </summary>
-    internal static class DialogueParser
+    public static class DialogueParser
     {
         public static bool TryReadToken(string segment, int position, out DialogueToken token)
         {

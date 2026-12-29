@@ -67,14 +67,14 @@ namespace CharacterizationTests
         private static void RenderBoundsAndCircles()
         {
             FloatRectangle bounds = CollisionGeometry.GetRenderBounds(
-                new Vector2(10f, 20f), 100, 50, 0.15f);
+                new FloatPoint(10f, 20f), 100, 50, 0.15f);
             AssertNear(10f, bounds.X, "bounds X");
             AssertNear(20f, bounds.Y, "bounds Y");
             AssertNear(15f, bounds.Width, "bounds Width");
             AssertNear(7.5f, bounds.Height, "bounds Height");
 
             CollisionCircle circle = CollisionGeometry.GetCircle(
-                new Vector2(10f, 20f), 100, 50, 0.15f);
+                new FloatPoint(10f, 20f), 100, 50, 0.15f);
             AssertNear(17.5f, circle.Center.X, "circle center X");
             AssertNear(23.75f, circle.Center.Y, "circle center Y");
             AssertNear(3.75f, circle.Radius, "circle radius");

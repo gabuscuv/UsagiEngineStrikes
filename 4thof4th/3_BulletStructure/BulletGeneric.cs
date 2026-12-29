@@ -94,7 +94,7 @@ namespace _4thof4th.BulletStructure
         public Color[] getTextureData() { return TextureData; }
         public CollisionCircle getHitboxCircle()
         {
-            return CollisionGeometry.GetCircle(pos, sprite.Width, sprite.Height, 1f);
+            return CollisionGeometry.GetCircle(new FloatPoint(pos.X, pos.Y), sprite.Width, sprite.Height, 1f);
         }
     }
 }

@@ -87,6 +87,7 @@ elif [ "$tag_commit" != "$commit" ]; then
 fi
 
 if [ "$skip_build" -eq 0 ]; then
+  dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Release --nologo -v:q >/dev/null
   xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU" >/dev/null
 fi
 
@@ -130,7 +131,7 @@ check_assembly() {
 }
 
 check_assembly "$out/4thof4th.exe" "$assembly_version"
-check_assembly "$out/Structures.dll" "1.0.0.0"
+check_assembly "$out/UsagiEngine.Core.dll" "$assembly_version"
 
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd)"
@@ -149,13 +150,13 @@ package_os() {
   stage="$stage_root/$folder"
   mkdir -p "$stage"
 
-  for f in 4thof4th.exe Structures.dll MonoGame.Framework.dll MonoGame.Framework.dll.config; do
+  for f in 4thof4th.exe UsagiEngine.Core.dll MonoGame.Framework.dll MonoGame.Framework.dll.config; do
     cp "$out/$f" "$stage/$f"
   done
   copy_optional "$out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
-  copy_optional "$out/Structures.dll.mdb" "$stage/Structures.dll.mdb"
+  copy_optional "$out/UsagiEngine.Core.dll.mdb" "$stage/UsagiEngine.Core.dll.mdb"
   copy_optional "$out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
-  copy_optional "$out/Structures.pdb" "$stage/Structures.pdb"
+  copy_optional "$out/UsagiEngine.Core.pdb" "$stage/UsagiEngine.Core.pdb"
   cp -R "$out/Content" "$stage/Content"
   cp -R "$out/maps" "$stage/maps"
 
@@ -186,7 +187,7 @@ package_os() {
 Product: 4thof4th
 Version: $version
 AssemblyVersion: $assembly_version
-StructuresAssemblyVersion: 1.0.0.0
+CoreAssemblyVersion: $assembly_version
 FileVersion: $file_version
 Configuration: Release
 TargetOS: $os

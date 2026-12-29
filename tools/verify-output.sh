@@ -19,7 +19,7 @@ is_allowed() {
   local rel="$1"
   case "$rel" in
     4thof4th.exe|4thof4th.exe.mdb|4thof4th.pdb) return 0 ;;
-    Structures.dll|Structures.dll.mdb|Structures.dll.pdb) return 0 ;;
+    UsagiEngine.Core.dll|UsagiEngine.Core.dll.mdb|UsagiEngine.Core.pdb) return 0 ;;
     MonoGame.Framework.dll|MonoGame.Framework.dll.config) return 0 ;;
     maps/scenetest.ubm) return 0 ;;
     libSDL2-2.0.0.dylib|libopenal.1.dylib) return 0 ;;
@@ -60,7 +60,7 @@ while IFS='|' read -r category path logical notes; do
   esac
 done < "$manifest"
 
-if [ ! -f "$out/4thof4th.exe" ] || [ ! -f "$out/Structures.dll" ] || [ ! -f "$out/MonoGame.Framework.dll" ]; then
+if [ ! -f "$out/4thof4th.exe" ] || [ ! -f "$out/UsagiEngine.Core.dll" ] || [ ! -f "$out/MonoGame.Framework.dll" ]; then
   echo "Missing core runtime assemblies in $out" >&2
   missing=1
 fi

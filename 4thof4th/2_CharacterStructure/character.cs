@@ -71,11 +71,11 @@ namespace _4thof4th.CharacterStructure{
         }
         public FloatRectangle getRenderBounds()
         {
-            return CollisionGeometry.GetRenderBounds(pos, sprite.Width, sprite.Height, scaling);
+            return CollisionGeometry.GetRenderBounds(new FloatPoint(pos.X, pos.Y), sprite.Width, sprite.Height, scaling);
         }
         public CollisionCircle getHitboxCircle()
         {
-            return CollisionGeometry.GetCircle(pos, sprite.Width, sprite.Height, scaling);
+            return CollisionGeometry.GetCircle(new FloatPoint(pos.X, pos.Y), sprite.Width, sprite.Height, scaling);
         }
         public abstract void Update(GameTime gameTime,bool debug);
         /// <summary>
