@@ -102,9 +102,10 @@ Current implementation highlights:
 - Retro-audio content/behavior contract, `USAGIFM 1` validator and reference fixtures.
 - Host-independent Structures editor document/session API (undo/redo, validation, atomic save/backup).
 - Authoritative content manifest, release output allowlist, root Apache-2.0 `LICENSE`/`NOTICE`, third-party license texts and notices.
+- Central `Version.props` (`0.2.0-rc.1`) with generated assembly/file/informational versions and unsigned per-OS archive packaging (`tools/package-release.sh`).
 - A dependency-free headless test suite with **124 passing tests**.
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation). The current release candidate is **not approved for distribution**: release version/archive policy, real audio playback and the in-game ImGui editor overlay remain open. See [docs/release-candidate.md](docs/release-candidate.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.1-*`). Remaining open items are CI automation (KI-16) and P4-scoped runtime audio/editor/native validation. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
 
 ---
 
@@ -119,7 +120,7 @@ Current implementation highlights:
 | Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
 | Audio | Windows `Console.Beep` remains the temporary playback adapter; note-sheet/`USAGIFM 1` contracts are defined, but PC Speaker/FM engines are planned for P4.4/P4.5 |
 | Testing/CI | 124 headless tests and output allowlist verification; CI/release automation still absent (KI-16) |
-| Release readiness | ClickOnce metadata removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and updated notices added (KI-17 owner decisions, VHS removed, KTEGAKI limitation documented); version identity/archives remain open (KI-02). Human smoke passes on Linux and Windows; macOS skipped |
+| Release readiness | ClickOnce removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and notices added (KI-17); version/tag policy and unsigned per-OS archive script implemented (`Version.props`, `docs/releasing.md`, KI-02). Human smoke passes on Linux and Windows; macOS skipped; CI absent (KI-16) |
 
 The executable has been interactively smoke-tested on Linux and Windows (owner-verified Release parity); macOS is explicitly skipped and no macOS support claim is made.
 
@@ -137,7 +138,8 @@ The roadmap progresses from understanding and stabilising the legacy codebase to
 - [x] Safe versioned `.ubm` maps, explicit scene-loading/error recovery, transactional screen lifecycle and deterministic battle updates.
 - [x] Bounds-safe dialogue parser and platform-path/service boundaries.
 - [x] ClickOnce metadata removed; safe runtime output rules and content manifest established.
-- [ ] Remaining release gates: clean-environment reproduction, release version/archive policy (macOS explicitly out of scope); KI-17 license/notice decisions recorded.
+- [x] KI-17 license/notice decisions and KI-02 version/archive policy implemented with unsigned per-OS archive packaging.
+- [ ] Remaining release engineering: clean-environment/CI automation (KI-16); macOS remains explicitly out of scope; P4 validation deferred.
 
 ### P2 — Gameplay consistency (merged)
 
@@ -208,9 +210,12 @@ xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Plat
 # Release output allowlist check
 bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug
 bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release
+
+# Build Release and package unsigned Windows/Linux archives (requires clean tree + v<version> tag)
+tools/package-release.sh
 ```
 
-Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 tests pass); package archives are not yet produced.
+Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 tests pass). Version/tag policy and unsigned archive packaging are documented in [docs/releasing.md](docs/releasing.md); macOS remains explicitly unverified.
 
 ---
 
@@ -247,6 +252,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `editor-scope.md` — Structures editor field scope, document/session API and in-game host workflow.
 - `release-candidate.md` — P3.5 release-candidate check results, limitations and open gates.
 - `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **Planned only, not implemented.**
+- `releasing.md` — version identity (`Version.props`), tag/signing policy and per-OS archive packaging.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 - Root `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/` — project and third-party licensing texts and owner KI-17 decisions.
 

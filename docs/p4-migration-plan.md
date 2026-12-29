@@ -18,7 +18,7 @@
 | 7 | Future OPNA compatibility | Keep the Core synth API usable by a future **OPNA (YM2608)** system on **both** runtimes without breaking callers: shared 4-op voice-patch model, note/pan control, `int` register addresses, capability flags, plain-array PCM buffers and optional extension interfaces. |
 | 8 | License posture for Usagi code | Usagi's own code and commissioned project artwork are licensed under **Apache-2.0** (`LICENSE`/`NOTICE` added 2026-12-29). LGPL (`NukedOPL3Sharp` `LGPL-2.1-only`) is acceptable **only via compliant dynamic linking of an unmodified separate DLL**. KI-17 owner decisions are recorded in [known-issues.md](known-issues.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md), including the owner-accepted KTEGAKI P1–P3 limitation. |
 
-Also confirmed earlier and unchanged: DesktopGL on Windows, Linux and macOS (1.5 decision); drop ClickOnce/signing metadata and ship per-OS archives with third-party notices (0.1 / 0.3 decisions). Archive formats and tag-to-assembly version mapping (KI-02) remain open and are not decided here.
+Also confirmed earlier and unchanged: DesktopGL on Windows, Linux and macOS (1.5 decision); drop ClickOnce/signing metadata and ship per-OS archives with third-party notices (0.1 / 0.3 decisions). KI-02 version/tag mapping and unsigned archive packaging are defined in [releasing.md](releasing.md) and implemented by `tools/package-release.sh`; P4 must extend the per-host/per-configuration output allowlists while preserving that version/archive policy.
 
 ---
 

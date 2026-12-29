@@ -16,7 +16,7 @@
 | ID | Issue | Severity | Status |
 |---|---|---:|---|
 | KI-01 | Full build is not reproducible on the audit host | High | Resolved on Stage 1 Windows VM: Debug and Release build after VC++ runtimes and disabling manifest signing; gameplay unverified |
-| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Owner decision 2026-12-26: drop legacy ClickOnce/signing, ship per-OS archives; metadata removed 2026-12-28; version numbering and archive packaging open |
+| KI-02 | Signing input is absent and release version identity is inconsistent | Medium | Resolved for P1–P3 (2026-12-29): ClickOnce removed 2026-12-28; `Version.props`/tag policy, `Structures` compatibility pin, unsigned per-OS archive script and verified Windows/Linux archives recorded in [releasing.md](releasing.md) |
 | KI-03 | Maps use unsafe/obsolete `BinaryFormatter` | High | Resolved on runtime path in Stage 2: validated `.ubm` v1 reader; legacy `.wiml` fixtures remain fixture-only, external picker absent |
 | KI-04 | DesktopGL/LINUX configuration conflicts with Windows-only implementation | High | Owner decision 2026-12-26: cross-platform DesktopGL (Windows/Linux/macOS); Stage 2 path/OS boundary implemented 2026-12-28; OS runtime matrix unverified |
 | KI-05 | Scene loading can enter null/invalid states and leaks failed-load streams | High | Resolved in Stage 2 headless validation: explicit result/states, stream disposal, error-dialogue menu recovery; runtime/Menu rendering and Windows unverified |
@@ -92,7 +92,15 @@
 
 **Severity:** Medium for build/release reproducibility; resolved for local Stage 1 builds, still relevant to publishing and release identity.
 
-**Status:** Build impact confirmed on the Stage 1 Windows VM and mitigated by disabling manifest signing. **Owner decision (2026-12-26):** the old 2017 signing setup was a packaging mistake; drop ClickOnce and ship per-OS archives. Version numbering remains open. On 2026-12-28 the legacy ClickOnce manifest/signing properties, temporary key item and bootstrapper prerequisite were removed from `4thof4th.csproj`; tests and Linux/Mono Debug/Release builds pass. The Stage 1 baseline artifacts in [baseline.md](baseline.md) remain historical evidence of the pre-decision build. Per-OS archive packaging and the version-identity policy (tags vs assembly/file versions) remain open.
+**Status:** Build impact confirmed on the Stage 1 Windows VM and mitigated by disabling manifest signing. **Owner decision (2026-12-26):** the old 2017 signing setup was a packaging mistake; drop ClickOnce and ship per-OS archives. On 2026-12-28 the legacy ClickOnce manifest/signing properties, temporary key item and bootstrapper prerequisite were removed from `4thof4th.csproj`; tests and Linux/Mono Debug/Release builds pass. The Stage 1 baseline artifacts in [baseline.md](baseline.md) remain historical evidence of the pre-decision build.
+
+**Resolved for P1–P3 (2026-12-29):** implemented the release policy in [releasing.md](releasing.md):
+- `Version.props` is the single SemVer source (`0.2.0-rc.1` current); builds generate `AssemblyVersion`/`FileVersion` (`0.2.0.0`) and `AssemblyInformationalVersion` (`0.2.0-rc.1`). `Structures.dll` keeps `AssemblyVersion 1.0.0.0` for preserved legacy `.wiml` fixture compatibility while following the product File/Informational versions.
+- Release tags use annotated `v<Version>` on the packaged commit; historical `baseline-windows` is retained as historical evidence.
+- Signing/ClickOnce remains dropped; archives are explicitly unsigned.
+- `tools/package-release.sh` verifies version consistency, clean tree/tag (or explicit `--allow-untagged`), output allowlist and assembly versions, then creates `dist/4thof4th-<version>-windows.zip` / `-linux.tar.gz` (optional unverified `-macos.tar.gz`), each with `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `BUILD-INFO.txt` and `dist/SHA256SUMS`.
+- Windows and Linux archives were packaged and verified locally with `--allow-untagged` during development and with the local annotated `v0.2.0-rc.1` tag after commit; macOS continues to require explicit verification before support claims.
+- CI/release automation remains separate under KI-16; archive signing by an OS vendor remains an explicit future decision if ever needed.
 
 **Suggested investigation or fix**
 

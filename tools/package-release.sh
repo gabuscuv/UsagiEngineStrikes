@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# Usage: tools/package-release.sh [--skip-build] [--allow-untagged] [--output-dir DIR] [--os windows|linux|macos|all]
+set -eu
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$repo_root"
+
+skip_build=0
+allow_untagged=0
+output_dir="dist"
+target_os="windows linux"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --skip-build) skip_build=1 ;;
+    --allow-untagged) allow_untagged=1 ;;
+    --output-dir)
+      shift
+      if [ "$#" -eq 0 ]; then echo "--output-dir requires a value" >&2; exit 2; fi
+      output_dir="$1"
+      ;;
+    --os)
+      shift
+      if [ "$#" -eq 0 ]; then echo "--os requires a value" >&2; exit 2; fi
+      case "$1" in
+        windows|linux|macos) target_os="$1" ;;
+        all) target_os="windows linux macos" ;;
+        *) echo "Unsupported --os value: $1 (expected windows, linux, macos or all)" >&2; exit 2 ;;
+      esac
+      ;;
+    -h|--help)
+      sed -n '1,80p' "$0" | sed -n '/^# Usage:/,/^$/p'
+      exit 0
+      ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+read_prop() {
+  sed -n "s:.*<$1>\([^<]*\)</$1>.*:\1:p" Version.props | head -n 1
+}
+
+version="$(read_prop Version)"
+assembly_version="$(read_prop AssemblyVersion)"
+file_version="$(read_prop FileVersion)"
+
+if [ -z "$version" ] || [ -z "$assembly_version" ] || [ -z "$file_version" ]; then
+  echo "Version.props must define Version, AssemblyVersion and FileVersion" >&2
+  exit 1
+fi
+case "$version" in
+  *[!0-9A-Za-z.-]*|"")
+    echo "Version is not a supported SemVer value: $version" >&2
+    exit 1
+    ;;
+esac
+
+core="${version%%-*}"
+expected_assembly="$core.0"
+if [ "$assembly_version" != "$expected_assembly" ] || [ "$file_version" != "$expected_assembly" ]; then
+  echo "Version.props mismatch: Version=$version expects AssemblyVersion/FileVersion=$expected_assembly (got $assembly_version / $file_version)" >&2
+  exit 1
+fi
+
+if [ "$allow_untagged" -eq 0 ] && [ -n "$(git status --porcelain)" ]; then
+  echo "Working tree is not clean; commit/stash changes before packaging (or use --allow-untagged for local verification)." >&2
+  exit 1
+fi
+
+commit="$(git rev-parse HEAD)"
+tag="v$version"
+tag_commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}" 2>/dev/null || true)"
+tag_label="$tag"
+if [ -z "$tag_commit" ]; then
+  if [ "$allow_untagged" -eq 0 ]; then
+    echo "Release tag $tag not found. Create it on HEAD or pass --allow-untagged for local verification." >&2
+    exit 1
+  fi
+  tag_label="untagged"
+elif [ "$tag_commit" != "$commit" ]; then
+  if [ "$allow_untagged" -eq 0 ]; then
+    echo "Release tag $tag points to $tag_commit, not HEAD $commit." >&2
+    exit 1
+  fi
+  tag_label="untagged (tag $tag points to $tag_commit)"
+fi
+
+if [ "$skip_build" -eq 0 ]; then
+  xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU" >/dev/null
+fi
+
+out="4thof4th/bin/DesktopGL/AnyCPU/Release"
+bash tools/verify-output.sh "$out"
+
+if ! command -v monodis >/dev/null 2>&1; then
+  echo "monodis is required to validate assembly versions" >&2
+  exit 1
+fi
+
+assembly_version_of() {
+  monodis --assembly "$1" | awk '/^Version:/{print $2; exit}'
+}
+custom_attr_value() {
+  monodis --customattr "$1" 2>/dev/null \
+    | grep "$2" \
+    | grep -o '\["[^"]*"\]' \
+    | head -n 1 \
+    | sed 's/^\["//; s/"\]$//'
+}
+
+check_assembly() {
+  file="$1"
+  expected_assembly="$2"
+  actual_assembly="$(assembly_version_of "$file")"
+  actual_file="$(custom_attr_value "$file" AssemblyFileVersionAttribute)"
+  actual_info="$(custom_attr_value "$file" AssemblyInformationalVersionAttribute)"
+  if [ "$actual_assembly" != "$expected_assembly" ]; then
+    echo "Unexpected AssemblyVersion for $file: expected $expected_assembly, got $actual_assembly" >&2
+    exit 1
+  fi
+  if [ "$actual_file" != "$file_version" ]; then
+    echo "Unexpected FileVersion for $file: expected $file_version, got $actual_file" >&2
+    exit 1
+  fi
+  if [ "$actual_info" != "$version" ]; then
+    echo "Unexpected InformationalVersion for $file: expected $version, got $actual_info" >&2
+    exit 1
+  fi
+}
+
+check_assembly "$out/4thof4th.exe" "$assembly_version"
+check_assembly "$out/Structures.dll" "1.0.0.0"
+
+mkdir -p "$output_dir"
+output_dir="$(cd "$output_dir" && pwd)"
+archives=()
+
+copy_optional() {
+  src="$1"
+  dst="$2"
+  if [ -f "$src" ]; then cp "$src" "$dst"; fi
+}
+
+package_os() {
+  os="$1"
+  folder="4thof4th-${version}-${os}"
+  stage_root="$(mktemp -d)"
+  stage="$stage_root/$folder"
+  mkdir -p "$stage"
+
+  for f in 4thof4th.exe Structures.dll MonoGame.Framework.dll MonoGame.Framework.dll.config; do
+    cp "$out/$f" "$stage/$f"
+  done
+  copy_optional "$out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
+  copy_optional "$out/Structures.dll.mdb" "$stage/Structures.dll.mdb"
+  copy_optional "$out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
+  copy_optional "$out/Structures.pdb" "$stage/Structures.pdb"
+  cp -R "$out/Content" "$stage/Content"
+  cp -R "$out/maps" "$stage/maps"
+
+  case "$os" in
+    windows)
+      mkdir -p "$stage/x86" "$stage/x64"
+      for dir in x86 x64; do
+        cp "$out/$dir/SDL2.dll" "$stage/$dir/SDL2.dll"
+        cp "$out/$dir/soft_oal.dll" "$stage/$dir/soft_oal.dll"
+      done
+      ;;
+    linux)
+      mkdir -p "$stage/x86" "$stage/x64"
+      for dir in x86 x64; do
+        cp "$out/$dir/libSDL2-2.0.so.0" "$stage/$dir/libSDL2-2.0.so.0"
+        cp "$out/$dir/libopenal.so.1" "$stage/$dir/libopenal.so.1"
+      done
+      ;;
+    macos)
+      cp "$out/libSDL2-2.0.0.dylib" "$stage/libSDL2-2.0.0.dylib"
+      cp "$out/libopenal.1.dylib" "$stage/libopenal.1.dylib"
+      ;;
+  esac
+
+  cp LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md "$stage/"
+  cp -R LICENSES "$stage/LICENSES"
+  cat > "$stage/BUILD-INFO.txt" <<EOF
+Product: 4thof4th
+Version: $version
+AssemblyVersion: $assembly_version
+StructuresAssemblyVersion: 1.0.0.0
+FileVersion: $file_version
+Configuration: Release
+TargetOS: $os
+SourceCommit: $commit
+SourceTag: $tag_label
+Signed: false (unsigned prototype release; ClickOnce/manifest signing removed 2026-12-26)
+EOF
+
+  if [ "$os" = "windows" ]; then
+    archive="$output_dir/${folder}.zip"
+    python3 - "$stage_root" "$folder" "$archive" <<'PY'
+import os, sys, zipfile
+root, folder, archive = sys.argv[1:4]
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+    for dirpath, dirnames, filenames in os.walk(os.path.join(root, folder)):
+        dirnames.sort()
+        filenames.sort()
+        for name in filenames:
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, root)
+            zf.write(full, rel)
+PY
+  else
+    archive="$output_dir/${folder}.tar.gz"
+    tar -czf "$archive" -C "$stage_root" "$folder"
+  fi
+  archives+=("$(basename "$archive")")
+  rm -rf "$stage_root"
+}
+
+for os in $target_os; do
+  package_os "$os"
+done
+
+(
+  cd "$output_dir"
+  rm -f SHA256SUMS
+  sha256sum "${archives[@]}" > SHA256SUMS
+)
+
+echo "Packaged release $version (source $commit, tag: $tag_label):"
+for os in $target_os; do
+  echo "  $output_dir/4thof4th-${version}-${os}.*"
+done
+echo "  $output_dir/SHA256SUMS"

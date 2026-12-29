@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29  
 **Branch:** `Stage2-P3` (source commit `d50ff3a` plus this check record)  
-**Disposition:** **Headless Linux/Mono build/test gate and human interactive smoke on Linux and Windows (Release, parity confirmed) pass; macOS explicitly skipped. KI-17 notices/license texts and owner decisions are recorded (2026-12-29). Not yet approved as a distributable release archive** because release-version/archive packaging gates remain open.
+**Disposition:** **P3.5 checklist passes for prototype distribution:** headless Linux/Mono build/test gate and human interactive smoke on Linux and Windows (Release, parity confirmed) pass; KI-17 notices/license texts and KI-02 version/archive policy and unsigned per-OS packaging are implemented and verified locally (2026-12-29). macOS is explicitly skipped and no macOS support claim is made. Remaining tracked work is CI automation (KI-16) and P4-scoped audio/editor/native validation; archives carry the documented limitations and are unsigned.
 
 ## 1. Clean build, tests and content checks
 
@@ -33,8 +33,8 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 
 - **Output contents:** match `4thof4th/content-manifest.txt` and `tools/verify-output.sh`; 9 runtime content assets + `maps/scenetest.ubm` only.
 - **Third-party notices (KI-17):** owner decisions recorded 2026-12-29; root Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts (MonoGame 3.6 MS-PL/MIT, SDL2 zlib, OpenAL Soft 1.17.1/1.17.2 LGPL-2.0-or-later) and updated `THIRD_PARTY_NOTICES.md` added; the GPL `Content/FX/VHS.fx` shader was removed from the repository. KTEGAKI is retained unchanged for P1–P3 historical fidelity per owner decision (documented redistribution-limitation risk to revisit P4); Perfect DOS relies on free listing+attribution, Arial remains a build requirement, project art is commissioned/paid with owner-confirmed rights. (Owner decision 2026-12-29 also defines conditional `LGPL-2.1-only` rules for future P4 `NukedOPL3Sharp` modern-host builds in [p4-migration-plan.md](p4-migration-plan.md); none of those P4 dependencies are present in this P3 candidate.) This is an owner decision record, not legal advice.
-- **Signing (KI-02):** ClickOnce/manifest signing was intentionally removed per the 2026-12-26 decision; output is unsigned and legacy artifacts are absent. No replacement code-signing process is configured.
-- **Version identity (KI-02):** only the historical `baseline-windows` tag exists; both assemblies report `1.0.0.0` (`git describe` at check time: `baseline-windows-9-gd50ff3a`). Release archive naming and tag/assembly/file-version mapping remain undefined; no release archive was built.
+- **Signing (KI-02):** ClickOnce/manifest signing was intentionally removed per the 2026-12-26 decision; archives are explicitly unsigned and legacy artifacts are absent. No replacement code-signing process is configured; any future OS signing is a separate documented decision.
+- **Version identity and archives (KI-02):** implemented in [releasing.md](releasing.md). `Version.props` defines `0.2.0-rc.1` (SemVer), generated assembly/file versions `0.2.0.0` for the game, `AssemblyInformationalVersion` `0.2.0-rc.1`; `Structures.dll` pins `AssemblyVersion 1.0.0.0` for legacy fixture compatibility while matching file/informational version. Release tags use annotated `v<version>`; historical `baseline-windows` is retained. `tools/package-release.sh` validates build allowlist and assembly metadata and produces unsigned `dist/4thof4th-0.2.0-rc.1-windows.zip` and `-linux.tar.gz` with legal notices, `BUILD-INFO.txt` and `SHA256SUMS` (macOS archive optional and unverified).
 
 ## 4. Known limitations carried into the candidate
 
@@ -42,8 +42,7 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 - Audio playback is the temporary Windows-only contained `Console.Beep` adapter; the audio contract/FM validator and fixtures are defined, but real beeper/FM/PCM engines remain roadmap 4.4/4.5. Audio listening is unverified.
 - The Structures editor document/session API is implemented and headless-tested; the in-game ImGui overlay/presentation/input capture remains roadmap 4.6.
 - WMI, `user32` keyboard LEDs and `Console.Beep` Windows adapters were exercised only as part of the human Windows smoke run, not individually instrumented/asserted; macOS is skipped and its fallbacks/builds are not smoke-tested.
-- Live GPU-memory profiling, real GamePad input, extreme aspect-ratio checks and packaging per OS archive remain unperformed; normal gameplay, fullscreen and exit smoke are covered by the human Linux/Windows sessions above.
-- Automated tests are extensive but there is no CI workflow/release automation yet (KI-16).
+- Live GPU-memory profiling, real GamePad input, extreme aspect-ratio checks remain unperformed; normal gameplay, fullscreen and exit smoke are covered by the human Linux/Windows sessions above. Windows/Linux archive packaging and metadata/checksum validation are implemented via `tools/package-release.sh`; macOS packaging is optional/unverified and CI automation remains absent (KI-16).
 
 ## 5. Release gate checklist
 
@@ -51,5 +50,5 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 - [x] Human Windows and Linux interactive smoke runs on the current candidate (Windows Release verified in parity with Linux).
 - [x] macOS explicitly skipped / excluded from the current smoke matrix and support claims.
 - [x] Complete third-party license texts/root license and KI-17 owner notice decisions (Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/`, updated notices, VHS removed; KTEGAKI P1–P3 limitation documented).
-- [ ] Define release version identity and per-OS archive packaging/notices (KI-02, roadmap 4.2/3.5; archives must include `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and relevant `LICENSES/` files).
-- [ ] Resolve or explicitly ship-with-limitations list above for the intended prototype audience.
+- [x] Define release version identity and unsigned per-OS archive packaging/notices (KI-02; `Version.props`, `docs/releasing.md`, `tools/package-release.sh`; archives include `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, relevant `LICENSES/`, `BUILD-INFO.txt` and `SHA256SUMS`).
+- [x] Resolve or explicitly ship-with-limitations list above for the intended prototype audience (owner decisions and limitations documented in release notes/notices; CI automation remains KI-16).

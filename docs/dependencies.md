@@ -2,7 +2,7 @@
 
 **Audit revision:** `5b08a95` (`0.1.0-alpha`)  
 **Audit date:** 2026-12-21
-**Stage 2 update (2026-12-28):** owner decisions from 2026-12-26 set cross-platform DesktopGL (Windows/Linux/macOS) with safe OS/audio fallbacks, dropped legacy ClickOnce/signing, and allowed prototype binary distribution with required third-party notices. The platform boundary and portable map paths are implemented; release archives, notices and version numbering remain open.
+**Stage 2 update (2026-12-28/29):** owner decisions from 2026-12-26 set cross-platform DesktopGL (Windows/Linux/macOS) with safe OS/audio fallbacks, dropped legacy ClickOnce/signing, and allowed prototype binary distribution with required third-party notices. The platform boundary, portable map paths, notices/version policy and scripted unsigned archives are implemented; CI automation remains open (KI-16), and macOS stays explicitly unverified.
 
 This document records what the repository declares and what was actually verified. It does not recommend an automatic upgrade; a working legacy baseline should be captured before selecting replacement versions.
 
@@ -14,10 +14,10 @@ This document records what the repository declares and what was actually verifie
 | MonoGame | **3.x**, **DesktopGL**; exact original version not recorded (Stage 1 baseline uses **3.6.0.1625**) | `4thof4th.csproj:3,15,94-96,178`; `Content/Content.mgcb:6` | Framework assembly, common props, and content-builder targets are loaded from a machine-wide MonoGame installation, not NuGet. The `v3.0` path is installer layout, not version evidence. The content targets import is mandatory. |
 | Visual Studio/MSBuild | Solution saved by **Visual Studio 15** (2017); main project `ToolsVersion=4.0`, library `15.0` | `4thof4th.sln:2-5`; both `.csproj` files | The safest historical baseline is Visual Studio 2017 with the required targeting pack and MonoGame 3.x integration (Stage 1 VM: MonoGame SDK 3.6.0.1625). The solution's minimum VS version is not sufficient evidence that VS2010 can compile this source; the library uses C# 6 expression-bodied properties. |
 | C# compiler | C# 6-compatible compiler required | `ClassLibrary1/scene.cs:29-38` | Expression-bodied property accessors require a newer compiler than the original .NET 4.5 era might suggest. |
-| `Structures` project | Assembly version `1.0.0.0` | `4thof4th.csproj:164-168`; `ClassLibrary1/Properties/AssemblyInfo.cs:35-36` | Project reference for map DTOs. Existing binary maps name this assembly and version. |
+| `Structures` project | `AssemblyVersion` pinned `1.0.0.0`; FileVersion/InformationalVersion from `Version.props` | `ClassLibrary1/Structures.csproj`; `Version.props`; [releasing.md](releasing.md) | Project reference for map DTOs. AssemblyVersion remains pinned for preserved legacy `.wiml` `BinaryFormatter` fixtures; runtime `.ubm` maps are data-only and do not depend on it. |
 | MonoGame Content Pipeline | DesktopGL, Reach, uncompressed | `4thof4th/Content/Content.mgcb:4-9` | Builds source images/fonts into runtime content. Its output/intermediate paths use `$(Platform)`. |
 | Native SDL2 and OpenAL | Copied from the machine-wide MonoGame 3.x installation; x86/x64 Windows and Linux plus macOS dylibs | `4thof4th.csproj:107-149` | Runtime native dependencies. AnyCPU managed output still needs the correct native library architecture and loader configuration. |
-| ClickOnce/signing tools | Removed from `4thof4th.csproj` on 2026-12-28 | Owner decision 2026-12-26; Stage 1 build evidence in `baseline.md` | The 2017 ClickOnce/manifest-signing setup was a packaging mistake and is dropped; ship per-OS archives instead, with required third-party notices. Stage 1 had disabled manifest signing (`SignManifests=false`) because the named temporary PFX/certificate were absent; those properties and the temporary key item have now been removed. Version numbering and archive packaging remain open; see KI-02. |
+| ClickOnce/signing and release packaging | ClickOnce/signing removed 2026-12-28; version/archive policy implemented 2026-12-29 | Owner decision 2026-12-26; [releasing.md](releasing.md); `Version.props`; `tools/package-release.sh` | The 2017 ClickOnce/manifest-signing setup was a packaging mistake; archives are unsigned per-OS packages with required notices. Version identity (`Version.props` SemVer + `v<version>` tags) and archive script are defined; CI automation remains KI-16. |
 | System font | Arial | `4thof4th/Content/Fonts/debug.spritefont:14` | The content builder must be able to resolve Arial. This can vary by OS/font installation. |
 
 ### MonoGame version evidence
@@ -96,7 +96,7 @@ No remote service integration was found. “External” here primarily means the
 2. Install .NET Framework 4.5 targeting/reference assemblies.
 3. Install MonoGame 3.x with DesktopGL assemblies and content-builder targets in the location expected by `MonoGameInstallDirectory`/`MSBuildExtensionsPath` (Stage 1 VM: MonoGame SDK 3.6.0.1625; see "MonoGame version evidence"). Ensure any VC++ runtimes imported by the installed MonoGame content-tool native DLLs are present (see "Visual C++ Redistributable requirements").
 4. Ensure required fonts and native content-build dependencies are available.
-5. Signing/packaging: ClickOnce and manifest signing have been removed per the 2026-12-26 owner decision; do not assume the original 2017 signing identity can be reproduced. Per-OS archive packaging and version numbering remain open (KI-02, roadmap 3.5).
+5. Signing/packaging: ClickOnce and manifest signing have been removed per the 2026-12-26 owner decision; do not assume the original 2017 signing identity can be reproduced. Version identity, tag mapping and unsigned per-OS archive packaging are defined in [releasing.md](releasing.md) and implemented by `tools/package-release.sh` (KI-02 resolved).
 6. Open `4thof4th.sln`, select `Debug` or `Release`, `Any CPU`, and build both projects.
 7. Run the generated `4thof4th` executable from its output directory so relative `Content` and `maps` paths resolve. The configured output pattern is `4thof4th/bin/DesktopGL/AnyCPU/<Configuration>/` for the executable project.
 
@@ -178,7 +178,7 @@ The two original map files were independently deserialized with the just-built `
 - No CI workflows, build scripts, release scripts, or reproducible environment definitions were found.
 - No code coverage, static analysis, or formatting configuration was found.
 - The only executable workflow is the interactive game itself.
-- Git tags identify `0.1.0-alpha`; assembly versions remain `1.0.0.0`. ClickOnce configuration has been removed, but no policy yet maps Git tags to assembly/file/archive versions (KI-02). Stage 2 has added a standalone test runner (see [testing.md](testing.md)); CI and release automation remain absent.
+- The historical audit tag was `0.1.0-alpha`; assembly versions were originally fixed at `1.0.0.0` and ClickOnce configuration was present. Stage 2 removed ClickOnce, defined the version/tag/archive policy in [releasing.md](releasing.md) (`Version.props`, `v<version>` tags, `tools/package-release.sh`) and added a standalone test runner (see [testing.md](testing.md)); CI automation remains absent (KI-16).
 
 ### Minimum validation workflow to establish
 
