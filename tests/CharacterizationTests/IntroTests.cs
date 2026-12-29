@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Text;
 using Microsoft.Xna.Framework;
@@ -314,10 +315,64 @@ namespace CharacterizationTests
             Keyboard.Current = new KeyboardState();
         }
 
+        private static int ParseCharacterReference(string value)
+        {
+            string trimmed = value.Trim();
+            if (trimmed.StartsWith("&#", StringComparison.Ordinal) && trimmed.EndsWith(";", StringComparison.Ordinal))
+            {
+                return int.Parse(trimmed.Substring(2, trimmed.Length - 3));
+            }
+            if (trimmed.Length == 1) return trimmed[0];
+            throw new AssertionException("Unsupported character reference: " + trimmed);
+        }
+
+        private static void AssertCreditsCoveredByFont(Intro intro)
+        {
+            string[] defaultCredits = GetPrivateField<string[]>(intro, "credits");
+            string fontPath = Path.Combine(
+                RepositoryFixtures.FindRepoRoot(), "4thof4th", "Content", "Fonts", "FontDOS.spritefont");
+            string xml = File.ReadAllText(fontPath);
+            Assert.True(xml.Contains("<DefaultCharacter>?</DefaultCharacter>"), "FontDOS needs a default fallback character");
+
+            List<int[]> ranges = new List<int[]>();
+            int position = 0;
+            while ((position = xml.IndexOf("<CharacterRegion>", position, StringComparison.Ordinal)) >= 0)
+            {
+                int startIndex = xml.IndexOf("<Start>", position, StringComparison.Ordinal);
+                int startEnd = xml.IndexOf("</Start>", startIndex, StringComparison.Ordinal);
+                int endIndex = xml.IndexOf("<End>", startEnd, StringComparison.Ordinal);
+                int endEnd = xml.IndexOf("</End>", endIndex, StringComparison.Ordinal);
+                Assert.True(startIndex >= 0 && endIndex >= 0 && endEnd >= 0, "Malformed FontDOS character region");
+                int start = ParseCharacterReference(xml.Substring(startIndex + 7, startEnd - startIndex - 7));
+                int end = ParseCharacterReference(xml.Substring(endIndex + 5, endEnd - endIndex - 5));
+                ranges.Add(new int[] { start, end });
+                position = endEnd;
+            }
+
+            foreach (string credit in defaultCredits)
+            {
+                foreach (char character in credit)
+                {
+                    int code = character;
+                    bool covered = false;
+                    foreach (int[] range in ranges)
+                    {
+                        if (code >= range[0] && code <= range[1])
+                        {
+                            covered = true;
+                            break;
+                        }
+                    }
+                    Assert.True(covered, "FontDOS does not declare character U+" + code.ToString("X4") + " used in intro credits");
+                }
+            }
+        }
+
         private static void CreditsShowEachEntry()
         {
             ContentManager content = new ContentManager();
             Intro intro = CreateIntro(content);
+            AssertCreditsCoveredByFont(intro);
             SetPrivateField(intro, "credits", new string[] { "credit-one", "credit-two", "credit-three" });
             DriveToPhase(intro, "phase5");
             Assert.Equal("phase5", Phase(intro));
