@@ -92,8 +92,8 @@ if [ "$skip_build" -eq 0 ]; then
   xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU" >/dev/null
 fi
 
-out="4thof4th/bin/DesktopGL/AnyCPU/Release"
-bash tools/verify-output.sh "$out"
+legacy_out="4thof4th/bin/DesktopGL/AnyCPU/Release"
+bash tools/verify-output.sh "$legacy_out" legacy
 
 if ! command -v monodis >/dev/null 2>&1; then
   echo "monodis is required to validate assembly versions" >&2
@@ -131,8 +131,40 @@ check_assembly() {
   fi
 }
 
-check_assembly "$out/4thof4th.exe" "$assembly_version"
-check_assembly "$out/UsagiEngine.Core.dll" "$assembly_version"
+check_assembly "$legacy_out/4thof4th.exe" "$assembly_version"
+check_assembly "$legacy_out/UsagiEngine.Core.dll" "$assembly_version"
+check_assembly "$legacy_out/UsagiEngine.Platform.dll" "$assembly_version"
+
+modern_rid_for_os() {
+  case "$1" in
+    windows) echo "win-x64" ;;
+    linux) echo "linux-x64" ;;
+    macos) echo "osx-x64" ;;
+    *) echo "Unsupported OS: $1" >&2; exit 2 ;;
+  esac
+}
+
+modern_publish_dir() {
+  os="$1"
+  rid="$(modern_rid_for_os "$os")"
+  echo "4thof4th.Modern/bin/Release/net10.0/$rid/publish"
+}
+
+for os in $target_os; do
+  rid="$(modern_rid_for_os "$os")"
+  publish_dir="$(modern_publish_dir "$os")"
+  if [ "$skip_build" -eq 0 ]; then
+    dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r "$rid" \
+      --self-contained false --nologo -v:q >/dev/null
+  fi
+  if [ ! -d "$publish_dir" ]; then
+    echo "Missing modern publish output for $os ($publish_dir). Build it with: dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r $rid --self-contained false" >&2
+    exit 1
+  fi
+  bash tools/verify-output.sh "$publish_dir" "modern-$os"
+  check_assembly "$publish_dir/4thof4th.dll" "$assembly_version"
+  check_assembly "$publish_dir/UsagiEngine.Platform.dll" "$assembly_version"
+done
 
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd)"
@@ -144,9 +176,74 @@ copy_optional() {
   if [ -f "$src" ]; then cp "$src" "$dst"; fi
 }
 
-package_os() {
+copy_legal_and_build_info() {
+  stage="$1"
+  host_label="$2"
+  runtime_label="$3"
+  os="$4"
+  cp LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md "$stage/"
+  cp -R LICENSES "$stage/LICENSES"
+  cat > "$stage/BUILD-INFO.txt" <<EOF
+Product: 4thof4th
+Version: $version
+AssemblyVersion: $assembly_version
+CoreAssemblyVersion: $assembly_version
+FileVersion: $file_version
+Configuration: Release
+Host: $host_label
+Runtime: $runtime_label
+TargetOS: $os
+SourceCommit: $commit
+SourceTag: $tag_label
+Signed: false (unsigned prototype release; ClickOnce/manifest signing removed 2026-12-26)
+EOF
+}
+
+archive_stage() {
+  stage_root="$1"
+  folder="$2"
+  os="$3"
+  if [ "$os" = "windows" ]; then
+    archive="$output_dir/${folder}.zip"
+    python3 - "$stage_root" "$folder" "$archive" <<'PY'
+import os, sys, zipfile
+root, folder, archive = sys.argv[1:4]
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+    for dirpath, dirnames, filenames in os.walk(os.path.join(root, folder)):
+        dirnames.sort()
+        filenames.sort()
+        for name in filenames:
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, root)
+            zf.write(full, rel)
+PY
+  else
+    archive="$output_dir/${folder}.tar.gz"
+    tar -czf "$archive" -C "$stage_root" "$folder"
+  fi
+  archives+=("$(basename "$archive")")
+}
+
+package_modern_os() {
   os="$1"
+  rid="$(modern_rid_for_os "$os")"
+  publish_dir="$(modern_publish_dir "$os")"
   folder="4thof4th-${version}-${os}"
+  stage_root="$(mktemp -d)"
+  stage="$stage_root/$folder"
+  mkdir -p "$stage"
+  cp -R "$publish_dir/." "$stage/"
+  copy_legal_and_build_info "$stage" \
+    "modern net10.0 + MonoGame 3.8.6.1" \
+    "$rid framework-dependent (requires .NET 10 runtime)" \
+    "$os"
+  archive_stage "$stage_root" "$folder" "$os"
+  rm -rf "$stage_root"
+}
+
+package_legacy_os() {
+  os="$1"
+  folder="4thof4th-${version}-legacy-${os}"
   stage_root="$(mktemp -d)"
   stage="$stage_root/$folder"
   mkdir -p "$stage"
@@ -172,76 +269,48 @@ package_os() {
     System.Threading.Tasks.Extensions.dll \
     MonoGame.Framework.dll \
     MonoGame.Framework.dll.config; do
-    cp "$out/$f" "$stage/$f"
+    cp "$legacy_out/$f" "$stage/$f"
   done
-  copy_optional "$out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
-  copy_optional "$out/UsagiEngine.Core.dll.mdb" "$stage/UsagiEngine.Core.dll.mdb"
-  copy_optional "$out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
-  copy_optional "$out/UsagiEngine.Core.pdb" "$stage/UsagiEngine.Core.pdb"
-  copy_optional "$out/UsagiEngine.Platform.pdb" "$stage/UsagiEngine.Platform.pdb"
-  cp -R "$out/Content" "$stage/Content"
-  cp -R "$out/maps" "$stage/maps"
+  copy_optional "$legacy_out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
+  copy_optional "$legacy_out/UsagiEngine.Core.dll.mdb" "$stage/UsagiEngine.Core.dll.mdb"
+  copy_optional "$legacy_out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
+  copy_optional "$legacy_out/UsagiEngine.Core.pdb" "$stage/UsagiEngine.Core.pdb"
+  copy_optional "$legacy_out/UsagiEngine.Platform.pdb" "$stage/UsagiEngine.Platform.pdb"
+  cp -R "$legacy_out/Content" "$stage/Content"
+  cp -R "$legacy_out/maps" "$stage/maps"
 
   case "$os" in
     windows)
       mkdir -p "$stage/x86" "$stage/x64"
       for dir in x86 x64; do
-        cp "$out/$dir/SDL2.dll" "$stage/$dir/SDL2.dll"
-        cp "$out/$dir/soft_oal.dll" "$stage/$dir/soft_oal.dll"
+        cp "$legacy_out/$dir/SDL2.dll" "$stage/$dir/SDL2.dll"
+        cp "$legacy_out/$dir/soft_oal.dll" "$stage/$dir/soft_oal.dll"
       done
       ;;
     linux)
       mkdir -p "$stage/x86" "$stage/x64"
       for dir in x86 x64; do
-        cp "$out/$dir/libSDL2-2.0.so.0" "$stage/$dir/libSDL2-2.0.so.0"
-        cp "$out/$dir/libopenal.so.1" "$stage/$dir/libopenal.so.1"
+        cp "$legacy_out/$dir/libSDL2-2.0.so.0" "$stage/$dir/libSDL2-2.0.so.0"
+        cp "$legacy_out/$dir/libopenal.so.1" "$stage/$dir/libopenal.so.1"
       done
       ;;
     macos)
-      cp "$out/libSDL2-2.0.0.dylib" "$stage/libSDL2-2.0.0.dylib"
-      cp "$out/libopenal.1.dylib" "$stage/libopenal.1.dylib"
+      cp "$legacy_out/libSDL2-2.0.0.dylib" "$stage/libSDL2-2.0.0.dylib"
+      cp "$legacy_out/libopenal.1.dylib" "$stage/libopenal.1.dylib"
       ;;
   esac
 
-  cp LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md "$stage/"
-  cp -R LICENSES "$stage/LICENSES"
-  cat > "$stage/BUILD-INFO.txt" <<EOF
-Product: 4thof4th
-Version: $version
-AssemblyVersion: $assembly_version
-CoreAssemblyVersion: $assembly_version
-FileVersion: $file_version
-Configuration: Release
-TargetOS: $os
-SourceCommit: $commit
-SourceTag: $tag_label
-Signed: false (unsigned prototype release; ClickOnce/manifest signing removed 2026-12-26)
-EOF
-
-  if [ "$os" = "windows" ]; then
-    archive="$output_dir/${folder}.zip"
-    python3 - "$stage_root" "$folder" "$archive" <<'PY'
-import os, sys, zipfile
-root, folder, archive = sys.argv[1:4]
-with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
-    for dirpath, dirnames, filenames in os.walk(os.path.join(root, folder)):
-        dirnames.sort()
-        filenames.sort()
-        for name in filenames:
-            full = os.path.join(dirpath, name)
-            rel = os.path.relpath(full, root)
-            zf.write(full, rel)
-PY
-  else
-    archive="$output_dir/${folder}.tar.gz"
-    tar -czf "$archive" -C "$stage_root" "$folder"
-  fi
-  archives+=("$(basename "$archive")")
+  copy_legal_and_build_info "$stage" \
+    "legacy net48 + MonoGame 3.6 (time-boxed parity/rollback)" \
+    "Mono on Linux/macOS or .NET Framework 4.8 on Windows" \
+    "$os"
+  archive_stage "$stage_root" "$folder" "$os"
   rm -rf "$stage_root"
 }
 
 for os in $target_os; do
-  package_os "$os"
+  package_modern_os "$os"
+  package_legacy_os "$os"
 done
 
 (
@@ -253,5 +322,6 @@ done
 echo "Packaged release $version (source $commit, tag: $tag_label):"
 for os in $target_os; do
   echo "  $output_dir/4thof4th-${version}-${os}.*"
+  echo "  $output_dir/4thof4th-${version}-legacy-${os}.*"
 done
 echo "  $output_dir/SHA256SUMS"

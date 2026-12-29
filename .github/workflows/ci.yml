@@ -110,6 +110,18 @@ jobs:
       - name: Verify modern Release output allowlist
         run: bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0 modern
 
+      - name: Publish modern host Release (Windows/Linux)
+        run: |
+          dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r linux-x64 \
+            --self-contained false --nologo -v:q
+          dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r win-x64 \
+            --self-contained false --nologo -v:q
+
+      - name: Verify modern publish allowlists
+        run: |
+          bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0/linux-x64/publish modern-linux
+          bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0/win-x64/publish modern-windows
+
       - name: Package unsigned Windows/Linux archives (tagged release)
         if: startsWith(github.ref, 'refs/tags/v')
         run: tools/package-release.sh --skip-build

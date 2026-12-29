@@ -1,6 +1,6 @@
 # Release Versioning, Signing and Archive Policy (KI-02)
 
-**Status:** Implemented 2026-12-29 for the Stage 2 / P3 prototype release line.
+**Status:** Implemented 2026-12-29; updated in P4 so primary per-OS archives use the modern `net10.0` + MonoGame 3.8.6.1 host and legacy Mono archives carry explicit `-legacy-` names.
 
 ## 1. Version identity
 
@@ -25,45 +25,53 @@ When cutting a new release: update `Version.props`, run tests/builds, commit, th
 
 ## 3. Per-OS archive naming and contents
 
-Built output remains under `4thof4th/bin/DesktopGL/AnyCPU/Release/` and is validated by `tools/verify-output.sh`. The packaging script wraps it into per-OS archives named:
+Primary archives use the modern `net10.0` + MonoGame 3.8.6.1 host published framework-dependent per RID (`win-x64`, `linux-x64`; optional unverified `osx-x64`). Legacy `net48` + MonoGame 3.6 parity/rollback archives carry an explicit `-legacy-` suffix so a Mono-hosted `4thof4th.exe` can never be mistaken for the primary Linux/macOS executable:
 
-| OS | Archive | Notes |
+| Host/OS | Archive | Notes |
 |---|---|---|
-| Windows (`windows`) | `4thof4th-<version>-windows.zip` | x86 + x64 Windows native DLLs (`SDL2.dll`, `soft_oal.dll`); Linux/macOS native libraries excluded. |
-| Linux (`linux`) | `4thof4th-<version>-linux.tar.gz` | x86 + x64 Linux native libraries (`libSDL2-2.0.so.0`, `libopenal.so.1`). |
-| macOS (`macos`) | `4thof4th-<version>-macos.tar.gz` | Root `libSDL2-2.0.0.dylib`, `libopenal.1.dylib`; **macOS is explicitly skipped from current smoke/support claims** and must be verified before distribution claims. |
+| Modern Windows (`windows`) | `4thof4th-<version>-windows.zip` | `win-x64` publish output: `4thof4th.exe`, `SDL2.dll`, `openal.dll`; requires the .NET 10 runtime. |
+| Modern Linux (`linux`) | `4thof4th-<version>-linux.tar.gz` | `linux-x64` publish output: ELF executable `4thof4th`, root `libSDL2-2.0.so.0`, `libopenal.so`; requires the .NET 10 runtime. |
+| Modern macOS (`macos`, optional) | `4thof4th-<version>-macos.tar.gz` | `osx-x64` publish output: `4thof4th` apphost + root dylibs; **macOS is explicitly skipped from current smoke/support claims** and must be verified before distribution claims. |
+| Legacy Windows | `4thof4th-<version>-legacy-windows.zip` | Time-boxed `net48` + MonoGame 3.6 Mono build (`4thof4th.exe`, x86/x64 `SDL2.dll`/`soft_oal.dll`); requires .NET Framework 4.8. |
+| Legacy Linux | `4thof4th-<version>-legacy-linux.tar.gz` | Time-boxed `net48` + MonoGame 3.6 managed `4thof4th.exe`, x86/x64 Linux native libraries; requires Mono. |
+| Legacy macOS | `4thof4th-<version>-legacy-macos.tar.gz` | Time-boxed `net48` build + root dylibs; requires Mono; unverified/skipped. |
 
-Each archive extracts into a top-level folder `4thof4th-<version>-<os>/` containing:
+Primary modern archives extract to `4thof4th-<version>-<os>/` and contain the host launcher (`4thof4th` on Linux/macOS, `4thof4th.exe` on Windows), `4thof4th.dll`, `.deps.json`, `.runtimeconfig.json`, `UsagiEngine.Core.dll`, `UsagiEngine.Platform.dll`, `MonoGame.Framework.dll`, `NVorbis.dll`, the Hardware.Info graph DLLs, available PDBs, the root native libraries listed above, `Content/**/*.xnb`, `maps/scenetest.ubm`, legal notices and `BUILD-INFO.txt`.
 
-- `4thof4th.exe`, `UsagiEngine.Core.dll`, `UsagiEngine.Platform.dll`, `MonoGame.Framework.dll`, `MonoGame.Framework.dll.config`, Hardware.Info and its resolved `net48` transitive dependency DLLs (see `tools/verify-output.sh`/`tools/package-release.sh`), plus available symbol files (`.mdb`/`.pdb`);
-- `Content/**/*.xnb` and `maps/scenetest.ubm` (the 9 runtime content assets + demo map);
-- the OS-specific native libraries listed above;
-- `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` and `README.md`;
-- `BUILD-INFO.txt` with `Version`, `AssemblyVersion`, `CoreAssemblyVersion`, `FileVersion`, `Configuration`, `TargetOS`, `SourceCommit`, `SourceTag` and `Signed: false`.
+Legacy archives extract to `4thof4th-<version>-legacy-<os>/` and contain `4thof4th.exe` (managed entry point requiring Mono on Linux/macOS), `UsagiEngine.Core.dll`, `UsagiEngine.Platform.dll`, `MonoGame.Framework.dll(.config)`, the resolved `net48` Hardware.Info dependency graph (framework `System.Management`, no copied `System.Management.dll`), x86/x64 native libraries, content/map, notices and `BUILD-INFO.txt`. Linux/macOS legacy archives intentionally keep the `.exe` name because Mono executes that managed assembly.
 
-`dist/SHA256SUMS` lists the SHA-256 of each produced archive. `dist/` is ignored by Git and is not committed.
+All archives include `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `README.md` and `BUILD-INFO.txt` with `Version`, `AssemblyVersion`, `CoreAssemblyVersion`, `FileVersion`, `Configuration`, `Host`, `Runtime`, `TargetOS`, `SourceCommit`, `SourceTag` and `Signed: false`.
+
+`dist/SHA256SUMS` lists the SHA-256 of every produced archive. `dist/` is ignored by Git and is not committed.
 
 ## 4. Packaging command
 
-On a clean checkout with the tag present and Mono/xbuild available:
+On a clean checkout with the tag present, .NET SDK 10 and Mono/xbuild available:
 
 ```sh
-# Build Release, verify output allowlist/versions and package Windows + Linux
+# Build Release, publish modern per-RID outputs, verify allowlists/versions and package
 tools/package-release.sh
 
 # Other options
-tools/package-release.sh --skip-build       # package existing verified Release output
-tools/package-release.sh --os all            # also produce the unverified macOS archive
-tools/package-release.sh --os linux          # only one OS
+tools/package-release.sh --skip-build       # package existing Release/publish outputs
+tools/package-release.sh --os all            # also produce the unverified macOS archives
+tools/package-release.sh --os linux          # only one OS (both modern + legacy archives)
 tools/package-release.sh --allow-untagged    # local verification only (SourceTag: untagged)
+```
+
+With `--skip-build`, the legacy Release output and modern RID publish outputs must already exist. CI runs these publishes before packaging:
+
+```sh
+dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r linux-x64 --self-contained false --nologo -v:q
+dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r win-x64 --self-contained false --nologo -v:q
 ```
 
 The script verifies:
 
-1. `Version.props` values are internally consistent (`AssemblyVersion`/`FileVersion` = SemVer core + `.0`); the script builds `UsagiEngine.Core` and `UsagiEngine.Platform` with `dotnet` before the legacy host project.
+1. `Version.props` values are internally consistent (`AssemblyVersion`/`FileVersion` = SemVer core + `.0`); unless `--skip-build` is set, it builds `UsagiEngine.Core`, `UsagiEngine.Platform` and the legacy host and publishes the modern host for each target OS.
 2. Working tree is clean (unless explicitly allowed for local iteration) and the release tag matches `HEAD` unless `--allow-untagged` is given.
-3. `tools/verify-output.sh` passes for the Release output.
-4. `4thof4th.exe` and `UsagiEngine.Core.dll` have the expected assembly, file and informational versions (via `monodis`). `4thof4th.Modern` (`net10.0` + MonoGame 3.8.6.1) is built and verified by the `tools/verify-output.sh ... modern` profile in CI; modern archive packaging remains to be added after its runtime smoke/allowlist profiles settle.
+3. `tools/verify-output.sh` passes for the legacy Release output (`legacy`) and each modern publish output (`modern-windows`, `modern-linux`, optional `modern-macos`).
+4. Legacy `4thof4th.exe`/`UsagiEngine.Core.dll`/`UsagiEngine.Platform.dll` and modern `4thof4th.dll`/`UsagiEngine.Platform.dll` have the expected assembly, file and informational versions (via `monodis`).
 5. Archives contain only allowed files and include the legal notices and `BUILD-INFO.txt`.
 
 ## 5. Validation and rollback
@@ -71,4 +79,4 @@ The script verifies:
 - The historical Windows baseline remains tagged `baseline-windows` and can be rebuilt from its original notes; new release archives are built from the `v<version>` tag recorded in `BUILD-INFO.txt`.
 - `tools/verify-output.sh` rejects unexpected build files before packaging.
 - Archive checksums are recorded in `dist/SHA256SUMS`; archive assembly metadata must match `Version.props` and the tag.
-- GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs the test suite, Hardware.Info adapter smoke, Debug/Release builds, per-host output allowlists and this packaging script (strict on `v*` tags, `--allow-untagged` for non-tag verification), uploading archives as workflow artifacts.
+- GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs the test suite, Hardware.Info adapter smoke, Debug/Release builds, per-host output allowlists, modern Windows/Linux publishes and this packaging script (strict on `v*` tags, `--allow-untagged` for non-tag verification), uploading all primary and `-legacy-` archives as workflow artifacts.
