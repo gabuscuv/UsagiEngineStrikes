@@ -164,8 +164,8 @@ An optional substring argument filters test names, e.g. `./tests/run-tests.sh Di
 
 ### Content manifest and output allowlist (2 tests, KI-15)
 
-- Manifest classifies every tracked asset file exactly once: 9 runtime content, 1 runtime map, 19 source-only, 1 experimental; all paths exist.
-- `Content.mgcb` contains exactly the 9 runtime `/build:` entries; source-only/experimental files are excluded; csproj copies only `maps/scenetest.ubm` and excludes `scenetest2`/VHS.
+- Manifest classifies every tracked asset file exactly once: 9 runtime content, 1 runtime map, 19 source-only (no experimental entries; removed VHS shader is absent); all paths exist.
+- `Content.mgcb` contains exactly the 9 runtime `/build:` entries; source-only files are excluded; csproj copies only `maps/scenetest.ubm` and excludes `scenetest2`/removed VHS shader.
 - Smoke test loads all 9 runtime content logical names through the headless content path.
 - `tools/verify-output.sh` provides the release output allowlist (run during roadmap 3.5).
 - Full count at KI-15: **115 tests total** = 113 prior tests + 2 content-manifest tests.

@@ -16,7 +16,7 @@
 | 5 | Feature scope on hosts | Hardware info (4.3), FM audio (4.5) and the ImGui editor (4.6) are wanted on **both** hosts, subject to decision 1's time-box and the FM stub rule below. |
 | 6 | FM backend split (Option B) | **Modern `net10.0` host:** `NukedOPL3Sharp` through a separate dynamically linked adapter. **Legacy `net48` host:** a **simple silent stub** (`StubFmSynth`), explicitly **not** a second FM synthesizer implementation. |
 | 7 | Future OPNA compatibility | Keep the Core synth API usable by a future **OPNA (YM2608)** system on **both** runtimes without breaking callers: shared 4-op voice-patch model, note/pan control, `int` register addresses, capability flags, plain-array PCM buffers and optional extension interfaces. |
-| 8 | License posture for Usagi code | Usagi's own code is intended to be licensed under **Apache-2.0**. LGPL (`NukedOPL3Sharp` `LGPL-2.1-only`) is acceptable **only via compliant dynamic linking of an unmodified separate DLL**. Root Apache-2.0 licensing does **not** clear historical font/art provenance (KI-17 remains open). |
+| 8 | License posture for Usagi code | Usagi's own code and commissioned project artwork are licensed under **Apache-2.0** (`LICENSE`/`NOTICE` added 2026-12-29). LGPL (`NukedOPL3Sharp` `LGPL-2.1-only`) is acceptable **only via compliant dynamic linking of an unmodified separate DLL**. KI-17 owner decisions are recorded in [known-issues.md](known-issues.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md), including the owner-accepted KTEGAKI P1–P3 limitation. |
 
 Also confirmed earlier and unchanged: DesktopGL on Windows, Linux and macOS (1.5 decision); drop ClickOnce/signing metadata and ship per-OS archives with third-party notices (0.1 / 0.3 decisions). Archive formats and tag-to-assembly version mapping (KI-02) remain open and are not decided here.
 
@@ -162,7 +162,7 @@ Design rationale:
 
 ## 6. Apache-2.0 + LGPL-2.1-only policy (NukedOPL3Sharp)
 
-**Scope of this section:** engineering rules for combining Usagi's Apache-2.0 code with `NukedOPL3Sharp` `LGPL-2.1-only`. This is not formal legal advice; KI-17 legal clearance remains an open release gate. Note that Nuked's license is **`LGPL-2.1-only`**, so it **cannot** be upgraded to LGPL-3.0 (which is broadly compatible with Apache-2.0). Compliance therefore relies on **LGPL-2.1 Sections 5–6** (works that use the Library via dynamic linking).
+**Scope of this section:** engineering rules for combining Usagi's Apache-2.0 code with `NukedOPL3Sharp` `LGPL-2.1-only`. This is not formal legal advice; KI-17 owner license/notice decisions were recorded on 2026-12-29 for P1–P3, while legal review of future P4 dependencies remains part of the package gate. Note that Nuked's license is **`LGPL-2.1-only`**, so it **cannot** be upgraded to LGPL-3.0 (which is broadly compatible with Apache-2.0). Compliance therefore relies on **LGPL-2.1 Sections 5–6** (works that use the Library via dynamic linking).
 
 ### Allowed
 - Shipping `NukedOPL3Sharp.dll` as an **unmodified, separate file** dynamically loaded by the `net10.0` host, called through its public API by an Apache-2.0 adapter wrapper using composition.
@@ -183,7 +183,7 @@ Design rationale:
    - `RELINKING.md` explaining that users may replace `NukedOPL3Sharp.dll` with an interface-compatible modified build (and any binding redirect considerations).
 5. Only modern archives/tools configurations that actually load Nuked include it; Core packages and the legacy `net48` archive do not ship `NukedOPL3Sharp.dll` at all.
 
-`Hardware.Info` (`MIT`), `ImGui.NET` / `cimgui` / Dear ImGui notices, MonoGame `MS-PL` and native library notices must likewise be added to third-party notices and per-host archive manifests once pinned and shipped. Historical font provenance and project root license file creation remain separate KI-17 gates.
+`Hardware.Info` (`MIT`), `ImGui.NET` / `cimgui` / Dear ImGui notices, MonoGame `MS-PL` and native library notices must likewise be added to third-party notices and per-host archive manifests once pinned and shipped. Root `LICENSE`/`NOTICE`, current `LICENSES/` texts and KI-17 owner decisions (including the retained KTEGAKI limitation to revisit in P4) are recorded in the repository; any P4 package graph still requires its own license/notices review before shipping.
 
 ---
 

@@ -66,14 +66,14 @@ The project references `System`, `System.Core`, `System.Xml.Linq`, `System.Data.
 
 | Asset/dependency | Source/use | Status |
 |---|---|---|
-| KTEGAKI font files | Menu fonts; files under `Content/Fonts` | Included in repository; license URL noted in historical `doc (obsoleto e inutil)/LICENSE.txt`. |
-| DOS/Perfect DOS VGA fonts | BIOS/dialog font content | Included in content/historical font folders; historical notes identify Zeh Fernando. Exact redistribution terms need review. |
-| Arial | Debug sprite font | Referenced by installed font name, not included as a redistributable font file. |
-| Player, circle, star, and background PNGs | Gameplay/menu rendering | Included and mostly listed in `Content.mgcb`. `scircle_orig.png` is present but not built/referenced. |
-| CRT/VHS shader | `Content/FX/VHS.fx` | Dormant: not in `Content.mgcb` and not loaded by C#. Headers contain GPL notices and attribution; distribution obligations need review. |
-| `.ubm` maps | Runtime binary scene maps (v1) | Migrated `scenetest.ubm` is copied to output; `scenetest2.ubm` is a migrated repository fixture (KI-15 packaging drift remains). Original `.wiml` and Stage 1 `.json` exports are preserved as fixtures/migration inputs. See [map-format.md](map-format.md). |
+| KTEGAKI font files | Menu fonts; files under `Content/Fonts` | Included in repository; copyright spicy-sweet, <https://font.spicy-sweet.com/>. Official terms allow free personal/commercial use but ask not to modify/distribute/sell the font file itself. Owner decision (2026-12-29): retain unchanged for P1–P3 historical fidelity (no standalone mirror); documented limitation to revisit in P4 or before external redistribution if required. |
+| DOS/Perfect DOS VGA fonts | BIOS/dialog font content | Included in content/historical font folders; by Zeh Fernando, listed `100% Free` on DaFont with historical repository attribution notes. Owner decision (2026-12-29): rely on free listing + attribution in `THIRD_PARTY_NOTICES.md`. |
+| Arial | Debug sprite font | Explicit build requirement: `Content/Fonts/debug.spritefont` loads installed Arial to build `debug.xnb`; Arial TTF is not in the repository/output. Owner decision (2026-12-29): keep as build requirement. |
+| Player, circle, star, and background PNGs | Gameplay/menu rendering | Project artwork credited to Carlos Ruiz Santiago; owner confirms commissioned/paid rights to use and distribute under the project's Apache-2.0 license. `scircle_orig.png` is source-only/not built. |
+| CRT/VHS shader | `Content/FX/VHS.fx` | **Removed from repository on 2026-12-29** by owner decision (KI-17); historical Git commits retain the GPL file. No shader is built, loaded or packaged. |
+| `.ubm` maps | Runtime binary scene maps (v1) | Migrated `scenetest.ubm` is copied to output; `scenetest2.ubm` is a migrated repository fixture. Original `.wiml` and Stage 1 `.json` exports are preserved as fixtures/migration inputs. See [map-format.md](map-format.md). |
 
-There is no root license or consolidated third-party notices file. This is a release-review item (**KI-17**), not a conclusion that the project necessarily violates a license. **Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices; the notices/license inventory and project license remain required before release.
+**KI-17 decisions/status (2026-12-29):** the root [LICENSE](../LICENSE) (Apache-2.0) and [NOTICE](../NOTICE) were added, along with [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and [LICENSES/](../LICENSES) texts for MonoGame 3.6 (MS-PL/MIT), SDL2 (zlib) and OpenAL Soft 1.17.1/1.17.2 (LGPL-2.0-or-later, with source/relink note). The GPL VHS shader was removed. The KTEGAKI retention decision is an accepted prototype limitation, not a claim of full legal clearance; no legal advice is provided here.
 
 ## 4. External integrations and trust boundaries
 

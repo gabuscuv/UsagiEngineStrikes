@@ -1,6 +1,6 @@
 # Authoritative content and packaging manifest for 4thof4th.
 # Format: category|path (relative to 4thof4th/)|runtime-logical-name|notes
-# Categories: runtime-content, runtime-map, source-only, experimental
+# Categories: runtime-content, runtime-map, source-only (experimental is accepted for future entries)
 # Content.mgcb is build configuration, not a packaged asset.
 runtime-content|Content/Background/background_battle.png|Background/background_battle|Battle background
 runtime-content|Content/Fonts/FontDOS.spritefont|Fonts/FontDOS|BIOS/dialogue font
@@ -31,4 +31,3 @@ source-only|doc (obsoleto e inutil)/fonts/Perfect DOS VGA 437 Win.ttf||Historica
 source-only|doc (obsoleto e inutil)/fonts/Perfect DOS VGA 437.ttf||Historical font copy; not packaged
 source-only|doc (obsoleto e inutil)/fonts/dos437.txt||Historical font provenance/readme
 source-only|doc (obsoleto e inutil)/how-works-monogame.txt||Historical engine notes
-experimental|Content/FX/VHS.fx||GPL-licensed shader; not compiled/loaded or packaged pending implementation/license review

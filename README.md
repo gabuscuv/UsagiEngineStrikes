@@ -101,10 +101,10 @@ Current implementation highlights:
 - Explicit scene-flag feature diagnostics and honest disabled/removed UI behavior.
 - Retro-audio content/behavior contract, `USAGIFM 1` validator and reference fixtures.
 - Host-independent Structures editor document/session API (undo/redo, validation, atomic save/backup).
-- Authoritative content manifest, release output allowlist and draft third-party notices.
+- Authoritative content manifest, release output allowlist, root Apache-2.0 `LICENSE`/`NOTICE`, third-party license texts and notices.
 - A dependency-free headless test suite with **124 passing tests**.
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. The current release candidate is **not approved for distribution**: legal/notice clearance, release version/archive policy, real audio playback and the in-game ImGui editor overlay remain open. See [docs/release-candidate.md](docs/release-candidate.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation). The current release candidate is **not approved for distribution**: release version/archive policy, real audio playback and the in-game ImGui editor overlay remain open. See [docs/release-candidate.md](docs/release-candidate.md).
 
 ---
 
@@ -119,7 +119,7 @@ Current implementation highlights:
 | Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
 | Audio | Windows `Console.Beep` remains the temporary playback adapter; note-sheet/`USAGIFM 1` contracts are defined, but PC Speaker/FM engines are planned for P4.4/P4.5 |
 | Testing/CI | 124 headless tests and output allowlist verification; CI/release automation still absent (KI-16) |
-| Release readiness | ClickOnce metadata removed; notices drafted, but root license/legal clearance, version identity/archives and packaging remain open (KI-02, KI-17). Human smoke passes on Linux and Windows; macOS skipped |
+| Release readiness | ClickOnce metadata removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and updated notices added (KI-17 owner decisions, VHS removed, KTEGAKI limitation documented); version identity/archives remain open (KI-02). Human smoke passes on Linux and Windows; macOS skipped |
 
 The executable has been interactively smoke-tested on Linux and Windows (owner-verified Release parity); macOS is explicitly skipped and no macOS support claim is made.
 
@@ -137,7 +137,7 @@ The roadmap progresses from understanding and stabilising the legacy codebase to
 - [x] Safe versioned `.ubm` maps, explicit scene-loading/error recovery, transactional screen lifecycle and deterministic battle updates.
 - [x] Bounds-safe dialogue parser and platform-path/service boundaries.
 - [x] ClickOnce metadata removed; safe runtime output rules and content manifest established.
-- [ ] Remaining release gates: clean-environment reproduction, root license/legal clearance, release version/archive policy (macOS explicitly out of scope).
+- [ ] Remaining release gates: clean-environment reproduction, release version/archive policy (macOS explicitly out of scope); KI-17 license/notice decisions recorded.
 
 ### P2 — Gameplay consistency (merged)
 
@@ -149,7 +149,7 @@ The roadmap progresses from understanding and stabilising the legacy codebase to
 ### P3 — Feature/content completion and prototype release candidate (merged)
 
 - [x] Feature-support diagnostics and honest menu/Game Over behavior.
-- [x] Authoritative content manifest, output allowlist and draft third-party notices.
+- [x] Authoritative content manifest, output allowlist, root license and third-party notices/license texts.
 - [x] Retro-audio note-sheet/`USAGIFM 1` contract validators and reference fixtures.
 - [x] Host-independent Structures editor document/session API.
 - [x] Clean build/test/output allowlist validation recorded as P3.5 release candidate (explicitly **not approved for distribution**).
@@ -189,7 +189,7 @@ The following stacks and roles were selected for P4 (recorded 2026-12-29, **plan
 - **NukedOPL3Sharp** — selected OPL3-like FM chip (`1.3.1` candidate, `LGPL-2.1-only`) on the modern `net10.0` host via a separate dynamically linked adapter; legacy `net48` host uses a silent FM stub and reports `synth_bgm` unavailable. `IFmSynth` is designed to stay OPNA-compatible for a future backend on both runtimes.
 - **ImGui.NET** — selected editor binding (candidate `1.91.6.1` with `netstandard2.0` target) for dev/tools overlays on both hosts, with shared editor UI and separate per-MonoGame-version renderers.
 - **Spice86 components / Spice86.Audio** — earlier PC Speaker/PIT/mixer research candidates; P4.4 prefers a managed square-wave renderer with MonoGame `DynamicSoundEffectInstance` streaming where equivalent, verified in P4.1.
-- **Licensing posture:** Usagi's own code is intended to be Apache-2.0; `NukedOPL3Sharp` remains `LGPL-2.1-only` via unmodified separate-DLL dynamic linking only. Root license/legal clearance and historical font provenance remain open KI-17 gates.
+- **Licensing posture:** Usagi's own code and commissioned artwork are Apache-2.0 (`LICENSE`/`NOTICE`). KI-17 owner decisions are recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/known-issues.md](docs/known-issues.md); KTEGAKI retention is a documented P1–P3 limitation to revisit in P4. `NukedOPL3Sharp` remains `LGPL-2.1-only` via unmodified separate-DLL dynamic linking only.
 
 ---
 
@@ -248,6 +248,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `release-candidate.md` — P3.5 release-candidate check results, limitations and open gates.
 - `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **Planned only, not implemented.**
 - `scene-loading.md` — scene-loading result contract, states and recovery.
+- Root `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/` — project and third-party licensing texts and owner KI-17 decisions.
 
 ---
 

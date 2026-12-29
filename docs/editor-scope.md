@@ -18,7 +18,7 @@ The first editor edits the safe `Structures` document model only, never live `Pl
 | `pcm_bgm` | `PcmBgm` | Flag only; no runtime implementation yet. |
 | `text` | `string Text` | Multiline dialogue/script text; command side effects are not executed in preview. |
 
-`note`/FM clip *content* editors are not in the first editor until the 3.3 contract types are wired into asset editing; `notesbeeper` remains excluded because it is unused and has no public document contract. `Content/FX/VHS.fx` is excluded from the editor asset picker (experimental/source-only).
+`note`/FM clip *content* editors are not in the first editor until the 3.3 contract types are wired into asset editing; `notesbeeper` remains excluded because it is unused and has no public document contract. The dormant `Content/FX/VHS.fx` shader was removed from the repository on 2026-12-29 (KI-17), so no VHS asset remains for the picker.
 
 ## 2. Host-independent document/session API
 

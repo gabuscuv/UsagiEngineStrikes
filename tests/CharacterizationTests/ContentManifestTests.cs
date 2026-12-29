@@ -154,7 +154,9 @@ namespace CharacterizationTests
             Assert.True(csproj.IndexOf("scenetest2", StringComparison.OrdinalIgnoreCase) < 0,
                 "secondary fixture map must not be packaged");
             Assert.True(csproj.IndexOf("VHS.fx", StringComparison.OrdinalIgnoreCase) < 0,
-                "experimental shader must not be a project content item");
+                "removed VHS shader must not be a project content item");
+            Assert.False(File.Exists(Path.Combine(RepoRoot(), "4thof4th", "Content", "FX", "VHS.fx")),
+                "removed VHS shader must not remain in Content");
         }
 
         private static void RuntimeAssetsLoadByLogicalName()
