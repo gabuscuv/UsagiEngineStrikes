@@ -101,11 +101,12 @@ Current implementation highlights:
 - Explicit scene-flag feature diagnostics and honest disabled/removed UI behavior, including host-aware `synth_bgm` capability reporting and visible missing/invalid clip diagnostics.
 - Retro-audio content/behavior contract, `USAGIFM 1` validator/reference fixtures and runtime `Content/audio/synth_clip.fmclip` (`runtime-audio`); modern Nuked FM playback vs. explicit legacy silent-stub diagnostics.
 - Host-independent Structures editor document/session API (undo/redo, validation, atomic save/backup).
+- P4.6 ImGui Structures editor overlay on both hosts in explicit `UsagiTools=true` builds: shared `UsagiEngine.Tools` panels/controller, per-MonoGame-version renderers/input adapters, F10 pause/input isolation, preview/asset picker/dialogue preview, dirty-close confirmation, renderer/resource cleanup and tools-only packaging notices/allowlists.
 - Authoritative content manifest, release output allowlist, root Apache-2.0 `LICENSE`/`NOTICE`, third-party license texts and notices.
 - Central `Version.props` (`0.2.0-rc.2`) with generated assembly/file/informational versions and unsigned per-OS archive packaging (`tools/package-release.sh`): primary archives ship modern `net10.0` per-RID builds (ELF `4thof4th` on Linux, `4thof4th.exe` on Windows), while Mono `net48` rollback archives use explicit `-legacy-` names.
-- A dependency-free headless test suite with **146 passing tests** (including lifecycle/error-cleanup, P4.3 hardware-mapping, P4.4 PC Speaker/mixer/lifecycle and P4.5 FM scheduler/loader/feature tests) plus **5 modern `FmAdapterTests`** (golden Nuked PCM/stereo/4-op/scheduler).
+- A dependency-free headless test suite with **148 passing tests** (including lifecycle/error-cleanup, P4.3 hardware-mapping, P4.4 PC Speaker/mixer/lifecycle, P4.5 FM scheduler/loader/feature and P4.6 editor controller/tooling-wiring tests) plus **5 modern `FmAdapterTests`** (golden Nuked PCM/stereo/4-op/scheduler) and **`EditorToolsSmoke`** on both `net10.0` and `net48`/Mono.
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **in progress on `Stage2-P4`** with P4.1 spikes and P4.2a/b/c, P4.3, P4.4 and P4.5 completed: `UsagiEngine.Core` extraction, simulation/host ports, dual host builds (`4thof4th` legacy `net48` + MonoGame 3.6 and `4thof4th.Modern` `net10.0` + MonoGame 3.8.6.1), the shared `UsagiEngine.Platform` `Hardware.Info 110.0.0.1` adapter replacing application-owned WMI queries on both hosts, the shared software PC Speaker mixer/MonoGame streaming output replacing `Console.Beep`/per-request threads, and OPL3-like FM synthesis on modern `net10.0` via the separate `UsagiEngine.Fm.Nuked` adapter over unmodified `NukedOPL3Sharp 1.3.1` (legacy `net48` uses silent `StubFmSynth` and explicitly diagnoses `synth_bgm` unavailable). Next is P4.6 ImGui editor overlay (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md), [docs/p4-spikes.md](docs/p4-spikes.md) and [docs/roadmap.md](docs/roadmap.md)). Primary CI Windows/Linux archives now package the modern `net10.0` host (Linux archive contains the ELF `4thof4th` launcher and root Linux native libraries); modern archives include `NukedOPL3Sharp.dll` + LGPL text/source/build/relink materials, while legacy Mono `net48` archives (`*-legacy-windows.zip`/`*-legacy-linux.tar.gz`) exclude Nuked and use only the silent stub. Linux Debug/Release builds, PlatformAdapterSmoke on `net10.0` and `net48`/Mono, FmAdapterTests on `net10.0`, and 146/146 headless tests pass; Windows Debug/Release builds and 124/124 tests passed before later regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.2-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, adapter/FM tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped live audio listening/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **in progress on `Stage2-P4`** with P4.1 spikes and P4.2a/b/c, P4.3, P4.4, P4.5 and P4.6 completed: `UsagiEngine.Core` extraction, simulation/host ports, dual host builds (`4thof4th` legacy `net48` + MonoGame 3.6 and `4thof4th.Modern` `net10.0` + MonoGame 3.8.6.1), the shared `UsagiEngine.Platform` `Hardware.Info 110.0.0.1` adapter replacing application-owned WMI queries on both hosts, the shared software PC Speaker mixer/MonoGame streaming output replacing `Console.Beep`/per-request threads, OPL3-like FM synthesis on modern `net10.0` via the separate `UsagiEngine.Fm.Nuked` adapter over unmodified `NukedOPL3Sharp 1.3.1` (legacy `net48` uses silent `StubFmSynth` and explicitly diagnoses `synth_bgm` unavailable), and the opt-in `UsagiTools=true` ImGui Structures editor overlay on both hosts using shared `UsagiEngine.Tools` panels over `SceneEditorController`/`SceneEditorSession` with separate per-MonoGame-version renderers/input adapters. Next is P4.7 coupling cleanup (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md), [docs/editor-tools.md](docs/editor-tools.md), [docs/p4-spikes.md](docs/p4-spikes.md) and [docs/roadmap.md](docs/roadmap.md)). Primary CI Windows/Linux archives package the modern `net10.0` host (Linux archive contains the ELF `4thof4th` launcher and root Linux native libraries); modern archives include `NukedOPL3Sharp.dll` + LGPL text/source/build/relink materials; legacy Mono `net48` archives (`*-legacy-windows.zip`/`*-legacy-linux.tar.gz`) exclude Nuked and use only the silent stub. Separate `*-tools-*` / `*-legacy-tools-*` archives include the editor, `ImGui.NET`/`cimgui` and their MIT notices, while normal archives exclude them via allowlists. Linux normal/tools Debug/Release builds, PlatformAdapterSmoke on `net10.0` and `net48`/Mono, FmAdapterTests on `net10.0`, `EditorToolsSmoke` on `net10.0` and `net48`/Mono, and 148/148 headless tests pass; Windows Debug/Release builds and 124/124 tests passed before later regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.2-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, adapter/FM/tools smokes, normal/tools Debug/Release builds, output allowlists and normal/tools unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped live audio listening and interactive GPU/input/DPI editor validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
 
 ---
 
@@ -113,13 +114,13 @@ Current implementation highlights:
 
 | Area | Current status |
 |---|---|
-| Build system | SDK-style `UsagiEngine.Core`/`UsagiEngine.Platform`/`UsagiEngine.Fm.Nuked` + dual hosts (`net48` legacy solution via `xbuild`/MSBuild with MonoGame 3.6 content pipeline; `net10.0` modern SDK host with MonoGame 3.8.6.1 packages) |
+| Build system | SDK-style `UsagiEngine.Core`/`UsagiEngine.Platform`/`UsagiEngine.Fm.Nuked`/`UsagiEngine.Tools` + dual hosts (`net48` legacy solution via `xbuild`/MSBuild with MonoGame 3.6 content pipeline; `net10.0` modern SDK host with MonoGame 3.8.6.1 packages) |
 | Persistence | Validated `USAGIMAP` v1 `.ubm` format and explicit load-result/error contracts |
 | Runtime/gameplay | Deterministic screen lifecycle, intro phases, bounds-safe dialogue, time/edge-based player/projectiles and staged battle updates |
 | Platform integration | DesktopGL Windows/Linux policy with `PlatformHostServices` (macOS skipped); `Hardware.Info` 110.0.0.1 system discovery on both hosts; shared PC Speaker/mixer on both hosts; Windows keyboard-LED adapter with non-Windows no-op |
-| Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
+| Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session/controller API and opt-in P4.6 ImGui tools overlay on both hosts |
 | Audio | Deterministic 44.1 kHz PC Speaker/mixer + shared pull-driven host output (`SharedRetroAudioService`/`DynamicSoundEffectInstance`), plus modern-only OPL3-like FM via `IFmSynth`/USAGIFM scheduler and Nuked adapter; legacy host FM is the explicit silent stub |
-| Testing/CI | 146 headless tests + 5 modern FM adapter tests, Hardware.Info adapter smoke on `net10.0` and `net48`/Mono, output allowlist verification and GitHub Actions Linux CI (`.github/workflows/ci.yml`) running tests, builds and archive packaging; live audio listening and Windows/macOS runtime smoke not automated (KI-16) |
+| Testing/CI | 148 headless tests + 5 modern FM adapter tests + `EditorToolsSmoke` on `net10.0`/`net48`, Hardware.Info adapter smoke on `net10.0` and `net48`/Mono, normal/tools output allowlist verification and GitHub Actions Linux CI (`.github/workflows/ci.yml`) running tests, builds and normal/tools archive packaging; live audio listening, interactive ImGui GPU/input validation and Windows/macOS runtime smoke not automated (KI-16) |
 | Release readiness | ClickOnce removed; Apache-2.0 `LICENSE`/`NOTICE`, `LICENSES/` texts and notices added (KI-17); version/tag policy and unsigned per-OS archive script implemented (`Version.props`, `docs/releasing.md`, KI-02). Human smoke passes on Linux and Windows; macOS skipped |
 
 The executable has been interactively smoke-tested on Linux and Windows (owner-verified Release parity); macOS is explicitly skipped and no macOS support claim is made.
@@ -163,9 +164,9 @@ Owner decisions are recorded in [docs/p4-migration-plan.md](docs/p4-migration-pl
 
 - Primary modern target **`net10.0` + MonoGame 3.8.6.1 DesktopGL**; time-boxed legacy **`net48` + MonoGame 3.6.0.1625 DesktopGL** parity/rollback reference.
 - Shared **`netstandard2.0` `UsagiEngine.Core`** with no MonoGame references.
-- `Hardware.Info` system-information adapter and ImGui editor overlay on both hosts.
+- `Hardware.Info` system-information adapter and opt-in ImGui editor overlay on both hosts (shared UI + per-MonoGame-version adapters).
 - Modern-host FM synthesis via `NukedOPL3Sharp` (separately linked, `LGPL-2.1-only`); legacy host uses a simple silent FM stub. The shared `IFmSynth` boundary is designed to remain OPNA-compatible.
-- Small P4.1 spikes, staged P4.2 migration, P4.3 Hardware.Info/WMI replacement, P4.4 PC Speaker audio and P4.5 FM synthesis (complete), then P4.6–P4.7 implementation with tests and no silent feature claims.
+- P4.1 spikes, P4.2 migration, P4.3 Hardware.Info/WMI replacement, P4.4 PC Speaker audio, P4.5 FM synthesis and P4.6 editor overlay are complete; next is P4.7 coupling cleanup with tests and no silent feature claims.
 
 Technology choices remain subject to compatibility, licensing, architectural fit, and validation.
 
@@ -176,12 +177,12 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 ### Current implementation (Stage 2/P4 in progress)
 
 - **Language:** C#
-- **Frameworks:** SDK-style `UsagiEngine.Core` (`netstandard2.0`), `UsagiEngine.Platform` (`netstandard2.0;net48`), `UsagiEngine.Fm.Nuked` (`net10.0`), legacy host `4thof4th` (`net48`), modern host `4thof4th.Modern` (`net10.0`)
+- **Frameworks:** SDK-style `UsagiEngine.Core` (`netstandard2.0`), `UsagiEngine.Platform` (`netstandard2.0;net48`), `UsagiEngine.Fm.Nuked` (`net10.0`), `UsagiEngine.Tools` (`netstandard2.0`, tools builds only), legacy host `4thof4th` (`net48`), modern host `4thof4th.Modern` (`net10.0`)
 - **Game framework:** MonoGame DesktopGL — legacy `3.6.0.1625` via pinned SDK; modern `3.8.6.1` via NuGet packages
 - **Toolchain:** `.NET SDK 10` for Core/Platform/modern host; `xbuild` + Mono 6.8 (Linux) / VS 2017 MSBuild (Windows) + pinned MonoGame 3.6 SDK for the legacy host
 - **Content pipeline:** MonoGame Content Builder per host (9 runtime `.xnb` content assets each) + 1 runtime `runtime-audio` clip (`Content/audio/synth_clip.fmclip`) + 1 runtime map
 - **Platform integrations:** Hardware.Info 110.0.0.1 on both hosts, shared PC Speaker mixer + MonoGame streaming audio, modern-only Nuked FM / legacy silent stub, Win32 keyboard LEDs and filesystem behind host interfaces with portable fallbacks
-- **Tests/CI:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 146 tests; Hardware.Info adapter smoke (`tests/PlatformAdapterSmoke`) on `net10.0` and `net48`/Mono; modern Nuked FM golden runner (`tests/FmAdapterTests`); GitHub Actions Linux CI workflow (`ubuntu-24.04`, Mono 6.8/xbuild, MonoGame 3.6 SDK)
+- **Tests/CI:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 148 tests; Hardware.Info adapter smoke (`tests/PlatformAdapterSmoke`) on `net10.0` and `net48`/Mono; modern Nuked FM golden runner (`tests/FmAdapterTests`); ImGui tools smoke (`tests/EditorToolsSmoke`) on `net10.0` and `net48`/Mono; GitHub Actions Linux CI workflow (`ubuntu-24.04`, Mono 6.8/xbuild, MonoGame 3.6 SDK)
 
 ### P4 stack status (in progress)
 
@@ -190,7 +191,7 @@ The following stacks and roles were selected for P4 (recorded 2026-12-29; see [d
 - **Modern .NET and MonoGame** — primary `net10.0` + MonoGame `3.8.6.1` DesktopGL (`4thof4th.Modern`, NuGet restore + rebuilt content), plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL (`4thof4th`) sharing `UsagiEngine.Core` (no MonoGame reference). Both hosts build in CI; legacy retains pinned MonoGame 3.6 SDK natives.
 - **Hardware.Info** — implemented in `UsagiEngine.Platform` using pinned `110.0.0.1` (MIT, `netstandard2.0;net48`) on both hosts behind `ISystemInfoProvider`; selective BIOS/CPU/computer-system/memory refreshes, no application-owned WMI queries.
 - **NukedOPL3Sharp** — implemented in P4.5 pinned at `1.3.1` (`LGPL-2.1-only`) on the modern `net10.0` host via separate dynamically linked `UsagiEngine.Fm.Nuked`; `NukedOPL3Sharp.dll` ships unmodified/separate with `LICENSES/LGPL-2.1.txt`, exact source zip in `third_party/`, build instructions and `RELINKING.md` only in modern archives. Legacy `net48` uses `StubFmSynth` and reports `synth_bgm` unavailable. `IFmSynth` stays OPNA-compatible for a future backend on both runtimes.
-- **ImGui.NET** — selected editor binding (candidate `1.91.6.1` with `netstandard2.0` target) for dev/tools overlays on both hosts, with shared editor UI and separate per-MonoGame-version renderers.
+- **ImGui.NET** — implemented P4.6 with pinned `1.91.6.1` (`netstandard2.0`, MIT) for opt-in tools overlays on both hosts, shared `UsagiEngine.Tools` UI over `SceneEditorController`/`SceneEditorSession`, separate `UsagiEngine.MonoGame36`/`UsagiEngine.MonoGame38` renderer/input adapters, tools-only `cimgui`/notices and normal-build allowlist exclusion.
 - **PC Speaker / shared mixer** — P4.4 implemented a dependency-free managed phase-accumulator square-wave renderer in Core with deterministic PCM/WAV tests and MonoGame `DynamicSoundEffectInstance` streaming on both hosts; Spice86 was not adopted.
 - **Licensing posture:** Usagi's own code and commissioned artwork are Apache-2.0 (`LICENSE`/`NOTICE`). KI-17 owner decisions are recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/known-issues.md](docs/known-issues.md); KTEGAKI retention is a documented P1–P3 limitation to revisit in P4. `NukedOPL3Sharp` remains `LGPL-2.1-only` via unmodified separate-DLL dynamic linking only.
 
@@ -201,7 +202,7 @@ The following stacks and roles were selected for P4 (recorded 2026-12-29; see [d
 On Linux with Mono 6.8/`xbuild`:
 
 ```sh
-# Headless test suite (146 tests)
+# Headless test suite (148 tests)
 ./tests/run-tests.sh
 
 # Hardware.Info adapter smoke on modern net10.0 and legacy net48/Mono
@@ -211,6 +212,11 @@ mono tests/PlatformAdapterSmoke/bin/Debug/net48/PlatformAdapterSmoke.exe
 
 # Modern-only Nuked FM adapter golden/scheduler tests
 dotnet run --project tests/FmAdapterTests/FmAdapterTests.csproj -v:q
+
+# Shared ImGui tools UI smoke on modern net10.0 and legacy net48/Mono
+dotnet build tests/EditorToolsSmoke/EditorToolsSmoke.csproj -c Debug --nologo -v:q
+dotnet tests/EditorToolsSmoke/bin/Debug/net10.0/EditorToolsSmoke.dll
+mono tests/EditorToolsSmoke/bin/Debug/net48/EditorToolsSmoke.exe
 
 # Debug / Release builds (Core + Platform first, then legacy MonoGame host)
 dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Debug --nologo -v:q
@@ -232,12 +238,19 @@ dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r win-x64 --se
 bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0/linux-x64/publish modern-linux
 bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0/win-x64/publish modern-windows
 
-# Build Release, publish modern per-RID archives and package unsigned Windows/Linux archives
+# Opt-in tools editor builds (separate bin-tools outputs and *-tools-* archives)
+dotnet build UsagiEngine.Tools/UsagiEngine.Tools.csproj -c Debug --nologo -v:q
+xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Debug "/p:Platform=Any CPU" /p:UsagiTools=true
+dotnet build 4thof4th.Modern/4thof4th.Modern.csproj -c Debug -p:UsagiTools=true --nologo -v:q
+bash tools/verify-output.sh 4thof4th/bin-tools/DesktopGL/AnyCPU/Debug legacy-tools
+bash tools/verify-output.sh 4thof4th.Modern/bin-tools/Debug/net10.0 modern-tools
+
+# Build Release, publish modern per-RID normal/tools archives and package unsigned Windows/Linux archives
 # (requires clean tree + v<version> tag)
 tools/package-release.sh
 ```
 
-Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 passed before later regression tests; Linux currently passes 146/146 headless tests, both adapter-smoke targets and 5/5 modern FM adapter tests). Version/tag policy and unsigned archive packaging are documented in [docs/releasing.md](docs/releasing.md); macOS remains explicitly unverified.
+Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Tools editor usage/build/limits are documented in [docs/editor-tools.md](docs/editor-tools.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 passed before later regression tests; Linux currently passes 148/148 headless tests, both adapter-smoke targets, 5/5 modern FM adapter tests and EditorToolsSmoke on both target frameworks). Version/tag policy and unsigned archive packaging are documented in [docs/releasing.md](docs/releasing.md); macOS remains explicitly unverified.
 
 ---
 
@@ -272,8 +285,9 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `content-manifest.md` — runtime/source/experimental asset classification and output allowlist.
 - `audio-contract.md` — legacy note-sheet rules, `USAGIFM 1` clip format, channels and command policy.
 - `editor-scope.md` — Structures editor field scope, document/session API and in-game host workflow.
+- `editor-tools.md` — P4.6 opt-in `UsagiTools=true` builds, F10 overlay usage, safety/resource ownership, tools archives and unverified interactive limits.
 - `release-candidate.md` — P3.5 release-candidate check results, limitations and open gates.
-- `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **P4 branch started; production migration not implemented.**
+- `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **P4.1–P4.6 complete; P4.7 next.**
 - `p4-spikes.md` — P4.1 verified compatibility/license spike results and output-inventory notes.
 - `releasing.md` — version identity (`Version.props`), tag/signing policy and per-OS archive packaging.
 - `scene-loading.md` — scene-loading result contract, states and recovery.

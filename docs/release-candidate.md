@@ -40,7 +40,7 @@ The human interactive smoke matrix is therefore green for the supported smoke ta
 
 - Unsupported scene flags (`FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm`, `pcm_bgm`) are accepted for schema compatibility but diagnosed/disabled; their runtime implementations remain roadmap 4.4/4.5 or undefined.
 - Audio playback is the temporary Windows-only contained `Console.Beep` adapter; the audio contract/FM validator and fixtures are defined, but real beeper/FM/PCM engines remain roadmap 4.4/4.5. Audio listening is unverified.
-- The Structures editor document/session API is implemented and headless-tested; the in-game ImGui overlay/presentation/input capture remains roadmap 4.6.
+- The Structures editor document/session API was implemented and headless-tested at P3.5; the in-game opt-in ImGui overlay was subsequently implemented in P4.6 with interactive GPU/input validation remaining a manual gate.
 - WMI, `user32` keyboard LEDs and `Console.Beep` Windows adapters were exercised only as part of the human Windows smoke run, not individually instrumented/asserted; macOS is skipped and its fallbacks/builds are not smoke-tested.
 - Live GPU-memory profiling, real GamePad input, extreme aspect-ratio checks remain unperformed; normal gameplay, fullscreen and exit smoke are covered by the human Linux/Windows sessions above. Windows/Linux archive packaging and metadata/checksum validation are implemented via `tools/package-release.sh` and run in Linux GitHub Actions CI; macOS packaging is optional/unverified and Windows/macOS runtime smoke is not automated (KI-16).
 

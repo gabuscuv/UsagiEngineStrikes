@@ -36,6 +36,14 @@
     <Prefer32Bit>false</Prefer32Bit>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(UsagiTools)' == 'true'">
+    <DefineConstants>$(DefineConstants);USAGI_TOOLS</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputPath>bin-tools\DesktopGL\AnyCPU\$(Configuration)\</OutputPath>
+    <UsagiNuGetPackageRoot Condition="'$(UsagiNuGetPackageRoot)' == '' and '$(NUGET_PACKAGES)' != ''">$(NUGET_PACKAGES)</UsagiNuGetPackageRoot>
+    <UsagiNuGetPackageRoot Condition="'$(UsagiNuGetPackageRoot)' == '' and '$(HOME)' != ''">$(HOME)/.nuget/packages</UsagiNuGetPackageRoot>
+    <UsagiNuGetPackageRoot Condition="'$(UsagiNuGetPackageRoot)' == '' and '$(UserProfile)' != ''">$(UserProfile)\.nuget\packages</UsagiNuGetPackageRoot>
+  </PropertyGroup>
   <PropertyGroup>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
   </PropertyGroup>
@@ -67,6 +75,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="6_Utils\utils.cs" />
+    <Compile Include="..\UsagiEngine.MonoGame36\ImGuiHostAdapter.cs" Condition="'$(UsagiTools)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="MonoGame.Framework">
@@ -79,6 +88,18 @@
     <Reference Include="UsagiEngine.Platform">
       <HintPath>..\UsagiEngine.Platform\bin\$(Configuration)\net48\UsagiEngine.Platform.dll</HintPath>
       <Private>true</Private>
+    </Reference>
+    <Reference Include="UsagiEngine.Tools" Condition="'$(UsagiTools)' == 'true'">
+      <HintPath>..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\UsagiEngine.Tools.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="ImGui.NET" Condition="'$(UsagiTools)' == 'true'">
+      <HintPath>..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\ImGui.NET.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="System.Numerics.Vectors" Condition="'$(UsagiTools)' == 'true'">
+      <HintPath>..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\System.Numerics.Vectors.dll</HintPath>
+      <Private>false</Private>
     </Reference>
     <Reference Include="netstandard">
       <HintPath>$(TargetFrameworkDirectory)Facades\netstandard.dll</HintPath>
@@ -151,6 +172,22 @@
       <_PlatformRuntimeDependency Include="..\UsagiEngine.Platform\bin\$(Configuration)\net48\*.dll" />
     </ItemGroup>
     <Copy SourceFiles="@(_PlatformRuntimeDependency)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyEditorToolsRuntime" AfterTargets="CopyPlatformRuntimeDependencies" Condition="'$(UsagiTools)' == 'true'">
+    <ItemGroup>
+      <_EditorManagedDependency Include="..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\UsagiEngine.Tools.dll" />
+      <_EditorManagedDependency Include="..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\UsagiEngine.Tools.pdb" Condition="Exists('..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\UsagiEngine.Tools.pdb')" />
+      <_EditorManagedDependency Include="..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\ImGui.NET.dll" />
+      <_EditorManagedDependency Include="..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\System.Buffers.dll" />
+      <_EditorManagedDependency Include="..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\System.Numerics.Vectors.dll" />
+      <_EditorManagedDependency Include="..\UsagiEngine.Tools\bin\$(Configuration)\netstandard2.0\System.Runtime.CompilerServices.Unsafe.dll" />
+      <_EditorNativeDependency Include="$(UsagiNuGetPackageRoot)\imgui.net\1.91.6.1\runtimes\linux-x64\native\libcimgui.so" Condition="Exists('$(UsagiNuGetPackageRoot)\imgui.net\1.91.6.1\runtimes\linux-x64\native\libcimgui.so')" />
+      <_EditorNativeDependency Include="$(UsagiNuGetPackageRoot)\imgui.net\1.91.6.1\runtimes\osx\native\libcimgui.dylib" Condition="Exists('$(UsagiNuGetPackageRoot)\imgui.net\1.91.6.1\runtimes\osx\native\libcimgui.dylib')" />
+      <_EditorNativeDependency Include="$(UsagiNuGetPackageRoot)\imgui.net\1.91.6.1\runtimes\win-x64\native\cimgui.dll" Condition="Exists('$(UsagiNuGetPackageRoot)\imgui.net\1.91.6.1\runtimes\win-x64\native\cimgui.dll')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_EditorManagedDependency)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_EditorNativeDependency)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="App.tools.config" DestinationFiles="$(OutputPath)4thof4th.exe.config" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="GenerateVersionInfo" BeforeTargets="BeforeCompile">
     <MakeDir Directories="$(IntermediateOutputPath)" />

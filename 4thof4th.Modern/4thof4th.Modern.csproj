@@ -17,6 +17,11 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(UsagiTools)' == 'true'">
+    <DefineConstants>$(DefineConstants);USAGI_TOOLS</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <BaseOutputPath>bin-tools\</BaseOutputPath>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\4thof4th\**\*.cs"
              Exclude="..\4thof4th\Properties\AssemblyInfo.cs;..\4thof4th\bin\**;..\4thof4th\obj\**" />
@@ -28,5 +33,10 @@
     <MonoGameContentReference Include="Content\Content.mgcb" />
     <None Include="Content\audio\synth_clip.fmclip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\4thof4th\maps\scenetest.ubm" Link="maps\scenetest.ubm" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UsagiTools)' == 'true'">
+    <Compile Include="..\UsagiEngine.MonoGame38\**\*.cs" />
+    <ProjectReference Include="..\UsagiEngine.Tools\UsagiEngine.Tools.csproj" />
+    <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
   </ItemGroup>
 </Project>

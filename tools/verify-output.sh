@@ -2,22 +2,28 @@
 set -eu
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-  echo "Usage: $0 <output-directory> [legacy|modern|modern-linux|modern-windows|modern-macos]" >&2
+  echo "Usage: $0 <output-directory> [legacy|legacy-tools|modern|modern-tools|modern-linux|modern-linux-tools|modern-windows|modern-windows-tools|modern-macos|modern-macos-tools]" >&2
   exit 2
 fi
 
 out="$1"
 profile="${2:-legacy}"
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-manifest="$repo_root/4thof4th/content-manifest.txt"
-
+tools=0
+base_profile="$profile"
 case "$profile" in
   legacy|modern|modern-linux|modern-windows|modern-macos) ;;
+  legacy-tools) base_profile="legacy"; tools=1 ;;
+  modern-tools) base_profile="modern"; tools=1 ;;
+  modern-linux-tools) base_profile="modern-linux"; tools=1 ;;
+  modern-windows-tools) base_profile="modern-windows"; tools=1 ;;
+  modern-macos-tools) base_profile="modern-macos"; tools=1 ;;
   *)
-    echo "Unknown profile: $profile (expected legacy, modern, modern-linux, modern-windows or modern-macos)" >&2
+    echo "Unknown profile: $profile (expected legacy, modern, modern-linux, modern-windows, modern-macos or a -tools variant)" >&2
     exit 2
     ;;
 esac
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+manifest="$repo_root/4thof4th/content-manifest.txt"
 
 if [ ! -d "$out" ]; then
   echo "Output directory not found: $out" >&2
@@ -43,7 +49,21 @@ is_allowed_modern_managed() {
 
 is_allowed() {
   local rel="$1"
-  case "$profile" in
+  if [ "$tools" -eq 1 ]; then
+    case "$rel" in
+      UsagiEngine.Tools.dll|UsagiEngine.Tools.pdb|UsagiEngine.Tools.dll.mdb) return 0 ;;
+      ImGui.NET.dll|ImGui.NET.pdb) return 0 ;;
+      4thof4th.exe.config) return 0 ;;
+      libcimgui.so|libcimgui.dylib|cimgui.dll) return 0 ;;
+      runtimes/linux-*/native/libcimgui.so|runtimes/osx/native/libcimgui.dylib) return 0 ;;
+      runtimes/win-*/native/cimgui.dll) return 0 ;;
+    esac
+  else
+    case "$rel" in
+      UsagiEngine.Tools.dll|UsagiEngine.Tools.pdb|UsagiEngine.Tools.dll.mdb|ImGui.NET.dll|ImGui.NET.pdb|libcimgui.so|libcimgui.dylib|cimgui.dll|runtimes/*/native/libcimgui.*|runtimes/*/native/cimgui.dll) return 1 ;;
+    esac
+  fi
+  case "$base_profile" in
     legacy)
       case "$rel" in
         4thof4th.exe|4thof4th.exe.mdb|4thof4th.pdb) return 0 ;;
@@ -141,7 +161,7 @@ while IFS='|' read -r category path logical notes; do
   esac
 done < "$manifest"
 
-case "$profile" in
+case "$base_profile" in
   legacy)
     if [ ! -f "$out/4thof4th.exe" ] || [ ! -f "$out/UsagiEngine.Core.dll" ] \
       || [ ! -f "$out/UsagiEngine.Platform.dll" ] || [ ! -f "$out/Hardware.Info.dll" ] \
@@ -194,10 +214,53 @@ case "$profile" in
     ;;
 esac
 
+if [ "$tools" -eq 1 ]; then
+  for required in UsagiEngine.Tools.dll ImGui.NET.dll; do
+    if [ ! -f "$out/$required" ]; then
+      echo "Missing tools runtime assembly: $required" >&2
+      missing=1
+    fi
+  done
+  case "$base_profile" in
+    legacy)
+      for native in libcimgui.so libcimgui.dylib cimgui.dll; do
+        if [ ! -f "$out/$native" ]; then
+          echo "Missing legacy tools native library: $native" >&2
+          missing=1
+        fi
+      done
+      ;;
+    modern)
+      if ! find "$out" -type f \( -name 'libcimgui.so' -o -name 'libcimgui.dylib' -o -name 'cimgui.dll' \) | grep -q .; then
+        echo "Missing modern tools native cimgui library in $out" >&2
+        missing=1
+      fi
+      ;;
+    modern-linux)
+      if ! find "$out" -type f -name 'libcimgui.so' | grep -q .; then
+        echo "Missing modern Linux tools native libcimgui.so in $out" >&2
+        missing=1
+      fi
+      ;;
+    modern-windows)
+      if ! find "$out" -type f -name 'cimgui.dll' | grep -q .; then
+        echo "Missing modern Windows tools native cimgui.dll in $out" >&2
+        missing=1
+      fi
+      ;;
+    modern-macos)
+      if ! find "$out" -type f -name 'libcimgui.dylib' | grep -q .; then
+        echo "Missing modern macOS tools native libcimgui.dylib in $out" >&2
+        missing=1
+      fi
+      ;;
+  esac
+fi
+
 extra=0
 while IFS= read -r file; do
   rel="${file#"$out"/}"
-  if [ "$profile" = "modern" ]; then
+  if [ "$base_profile" = "modern" ]; then
     case "$rel" in
       linux-x64/*|win-x64/*|osx-x64/*)
         # Local per-RID publish outputs live below the build output; each is

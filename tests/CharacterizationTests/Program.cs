@@ -27,6 +27,7 @@ namespace CharacterizationTests
             AudioPlaybackTests.Register(tests);
             FmPlaybackTests.Register(tests);
             EditorSessionTests.Register(tests);
+            EditorToolingTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

@@ -1,6 +1,6 @@
 # Structures Editor Scope and Document Workflow (P3.4 / KI-03, KI-14, KI-16)
 
-**Status:** Host-independent editor document/session API implemented in `ClassLibrary1/SceneEditorDocument.cs` on 2026-12-29. The ImGui in-game overlay remains roadmap 4.6.
+**Status:** Host-independent editor document/session API implemented in `ClassLibrary1/SceneEditorDocument.cs` on 2026-12-29; P4.6 shared ImGui panels and per-host tools overlay implemented 2026-12-29 (see [editor-tools.md](editor-tools.md)).
 
 ## 1. Editor scope
 
@@ -34,9 +34,9 @@ Namespace `Structures` (no MonoGame/ImGui dependency):
 - Saves are **atomic**: validated bytes are written to a temporary file in the destination directory, existing targets are replaced atomically with the previous file preserved as `<target>.bak`, and temporary files are cleaned up. Only safe `.ubm` output through `SceneMapWriter` is allowed; `BinaryFormatter` is never used.
 - Original repository fixture names (`scenetest*.ubm/.wiml/.json`) are protected from overwrite; read-only targets return `ReadOnly`; I/O/path failures return `WriteFailed` without claiming success.
 
-## 3. In-game host and preview design (for roadmap 4.6)
+## 3. In-game host and preview design (implemented in P4.6)
 
-**Owner decision (2026-12-29 — PLANNED, NOT IMPLEMENTED):** the ImGui editor overlay is wanted on **both** hosts during the legacy time-box: modern `net10.0` + MonoGame 3.8.6.1 and legacy `net48` + MonoGame 3.6. Use one `ImGui.NET` version that supplies a `netstandard2.0` target (candidate `1.91.6.1`, pending native `cimgui` verification on Mono/`net48` and .NET 10) and a **single shared editor UI/panel codebase** over `SceneEditorSession`, with **separate MonoGame renderers/input adapters compiled per host** (no prebuilt renderer tied to only one MonoGame version). Normal player builds exclude the editor on both hosts; only dev/tools configurations ship `ImGui.NET`/`cimgui` files, governed by per-host output allowlists. Details in [p4-migration-plan.md](p4-migration-plan.md) (section 4.6).
+**Owner decision (2026-12-29 — IMPLEMENTED IN P4.6):** the ImGui editor overlay runs on **both** hosts during the legacy time-box only in explicit tools builds (`UsagiTools=true`): modern `net10.0` + MonoGame 3.8.6.1 and legacy `net48` + MonoGame 3.6. `UsagiEngine.Tools` pins `ImGui.NET 1.91.6.1` (`netstandard2.0`) and provides **one shared editor UI/panel codebase** over Core `SceneEditorController`/`SceneEditorSession`, with **separate MonoGame renderers/input adapters compiled per host** (`UsagiEngine.MonoGame38` and `UsagiEngine.MonoGame36`, no prebuilt renderer tied to one MonoGame version). `SceneEditorController` adds preview-mode read-only guarding, content-root asset listing, dialogue-preview formatting and transactional reload wrappers over `SceneEditorSession` without MonoGame/ImGui. Normal player builds exclude the editor on both hosts and normal archives ship no `ImGui.NET`/`cimgui`/`UsagiEngine.Tools`; only `bin-tools`/`*-tools-*` outputs ship them, governed by per-host output allowlists. Details in [editor-tools.md](editor-tools.md), [p4-migration-plan.md](p4-migration-plan.md) section 4.6 and the implementation notes below.
 
 - **First host:** an in-game development overlay. A standalone desktop host is optional and only considered after the shared document/session API and ImGui panels work in-game; it must reuse the same API, not reimplement persistence.
 - **Mode/model:** explicit edit/preview mode toggle; editing cannot mutate a collection while gameplay updates it (pause or edit a cloned snapshot).
@@ -48,10 +48,13 @@ Namespace `Structures` (no MonoGame/ImGui dependency):
 
 ## 4. Validation
 
-`EditorSessionTests` adds 5 headless tests (124 total) with no MonoGame/ImGui linkage:
+`EditorSessionTests` retains 5 host-independent document/session tests and adds 1 controller/preview/reload test; `EditorToolingTests` adds 1 project/allowlist/notice wiring test (148 headless tests total). These run without MonoGame/ImGui linkage:
 
 1. Typed enemy entries and all safe-schema fields round-trip through `SceneMapWriter`/`SceneMapReader`; null vs empty enemy list preserved; invalid entries rejected.
 2. New/edit/undo/redo/dirty/redo-branch behavior and no-path save status.
 3. Open repository map copy, edit, atomic save/backup (backup bytes equal original), reopen round-trip, preview snapshot and reload.
 4. Invalid schema/asset validation blocks writing; wrong extension rejected; protected fixture destinations refused.
 5. Read-only target refused without changing existing bytes; directory-as-file write failure returns explicit `WriteFailed`.
+6. `SceneEditorController` preview mode is read-only over a cloned snapshot, lists only safe content-root assets, formats dialogue commands as side-effect-free `(not executed)` text, blocks validated saves, and preserves the current document on failed transactional reload.
+
+`tests/EditorToolsSmoke` additionally exercises the real shared `EditorOverlayUi` against `ImGui.NET 1.91.6.1` native contexts on both `net10.0` and `net48`/Mono (font atlas, draw data, dirty-close modal, dialogue preview) and verifies `imgui.ini` is not written. Per-host renderer/input/package wiring is verified by tools builds, allowlist checks and `tools/package-release.sh`; interactive GPU/input/window behavior remains an unverified manual gate.

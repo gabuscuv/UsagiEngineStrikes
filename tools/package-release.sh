@@ -90,10 +90,14 @@ if [ "$skip_build" -eq 0 ]; then
   dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Release --nologo -v:q >/dev/null
   dotnet build UsagiEngine.Platform/UsagiEngine.Platform.csproj -c Release --nologo -v:q >/dev/null
   xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU" >/dev/null
+  dotnet build UsagiEngine.Tools/UsagiEngine.Tools.csproj -c Release --nologo -v:q >/dev/null
+  xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU" /p:UsagiTools=true >/dev/null
 fi
 
 legacy_out="4thof4th/bin/DesktopGL/AnyCPU/Release"
+legacy_tools_out="4thof4th/bin-tools/DesktopGL/AnyCPU/Release"
 bash tools/verify-output.sh "$legacy_out" legacy
+bash tools/verify-output.sh "$legacy_tools_out" legacy-tools
 
 if ! command -v monodis >/dev/null 2>&1; then
   echo "monodis is required to validate assembly versions" >&2
@@ -134,6 +138,10 @@ check_assembly() {
 check_assembly "$legacy_out/4thof4th.exe" "$assembly_version"
 check_assembly "$legacy_out/UsagiEngine.Core.dll" "$assembly_version"
 check_assembly "$legacy_out/UsagiEngine.Platform.dll" "$assembly_version"
+check_assembly "$legacy_tools_out/4thof4th.exe" "$assembly_version"
+check_assembly "$legacy_tools_out/UsagiEngine.Core.dll" "$assembly_version"
+check_assembly "$legacy_tools_out/UsagiEngine.Platform.dll" "$assembly_version"
+check_assembly "$legacy_tools_out/UsagiEngine.Tools.dll" "$assembly_version"
 
 modern_rid_for_os() {
   case "$1" in
@@ -150,21 +158,39 @@ modern_publish_dir() {
   echo "4thof4th.Modern/bin/Release/net10.0/$rid/publish"
 }
 
+modern_tools_publish_dir() {
+  os="$1"
+  rid="$(modern_rid_for_os "$os")"
+  echo "4thof4th.Modern/bin-tools/Release/net10.0/$rid/publish"
+}
+
 for os in $target_os; do
   rid="$(modern_rid_for_os "$os")"
   publish_dir="$(modern_publish_dir "$os")"
+  tools_publish_dir="$(modern_tools_publish_dir "$os")"
   if [ "$skip_build" -eq 0 ]; then
     dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r "$rid" \
       --self-contained false --nologo -v:q >/dev/null
+    dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r "$rid" \
+      --self-contained false -p:UsagiTools=true --nologo -v:q >/dev/null
   fi
   if [ ! -d "$publish_dir" ]; then
     echo "Missing modern publish output for $os ($publish_dir). Build it with: dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r $rid --self-contained false" >&2
     exit 1
   fi
+  if [ ! -d "$tools_publish_dir" ]; then
+    echo "Missing modern tools publish output for $os ($tools_publish_dir). Build it with: dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r $rid --self-contained false -p:UsagiTools=true" >&2
+    exit 1
+  fi
   bash tools/verify-output.sh "$publish_dir" "modern-$os"
+  bash tools/verify-output.sh "$tools_publish_dir" "modern-$os-tools"
   check_assembly "$publish_dir/4thof4th.dll" "$assembly_version"
   check_assembly "$publish_dir/UsagiEngine.Platform.dll" "$assembly_version"
   check_assembly "$publish_dir/UsagiEngine.Fm.Nuked.dll" "$assembly_version"
+  check_assembly "$tools_publish_dir/4thof4th.dll" "$assembly_version"
+  check_assembly "$tools_publish_dir/UsagiEngine.Platform.dll" "$assembly_version"
+  check_assembly "$tools_publish_dir/UsagiEngine.Fm.Nuked.dll" "$assembly_version"
+  check_assembly "$tools_publish_dir/UsagiEngine.Tools.dll" "$assembly_version"
 done
 
 mkdir -p "$output_dir"
@@ -183,6 +209,7 @@ copy_legal_and_build_info() {
   runtime_label="$3"
   os="$4"
   include_nuked="$5"
+  include_imgui="$6"
   cp LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md "$stage/"
   mkdir -p "$stage/LICENSES"
   for license in \
@@ -193,11 +220,23 @@ copy_legal_and_build_info() {
     SDL2-zlib-LICENSE.txt; do
     cp "LICENSES/$license" "$stage/LICENSES/$license"
   done
+  if [ "$include_imgui" = "1" ]; then
+    for license in \
+      ImGui.NET-MIT.txt \
+      Dear-ImGui-MIT.txt \
+      cimgui-MIT.txt; do
+      cp "LICENSES/$license" "$stage/LICENSES/$license"
+    done
+    mkdir -p "$stage/docs"
+    cp docs/editor-tools.md "$stage/docs/editor-tools.md"
+  fi
   if [ "$include_nuked" = "1" ]; then
     cp LICENSES/LGPL-2.1.txt "$stage/LICENSES/LGPL-2.1.txt"
     cp RELINKING.md "$stage/RELINKING.md"
     cp -R third_party "$stage/third_party"
   fi
+  tools_flag="no"
+  if [ "$include_imgui" = "1" ]; then tools_flag="yes"; fi
   cat > "$stage/BUILD-INFO.txt" <<EOF
 Product: 4thof4th
 Version: $version
@@ -208,6 +247,7 @@ Configuration: Release
 Host: $host_label
 Runtime: $runtime_label
 TargetOS: $os
+ToolsEditor: $tools_flag
 SourceCommit: $commit
 SourceTag: $tag_label
 Signed: false (unsigned prototype release; ClickOnce/manifest signing removed 2026-12-26)
@@ -241,25 +281,43 @@ PY
 
 package_modern_os() {
   os="$1"
+  include_tools="$2"
   rid="$(modern_rid_for_os "$os")"
-  publish_dir="$(modern_publish_dir "$os")"
-  folder="4thof4th-${version}-${os}"
+  if [ "$include_tools" = "1" ]; then
+    publish_dir="$(modern_tools_publish_dir "$os")"
+    folder="4thof4th-${version}-tools-${os}"
+    host_label="modern net10.0 + MonoGame 3.8.6.1 (tools editor)"
+  else
+    publish_dir="$(modern_publish_dir "$os")"
+    folder="4thof4th-${version}-${os}"
+    host_label="modern net10.0 + MonoGame 3.8.6.1"
+  fi
   stage_root="$(mktemp -d)"
   stage="$stage_root/$folder"
   mkdir -p "$stage"
   cp -R "$publish_dir/." "$stage/"
   copy_legal_and_build_info "$stage" \
-    "modern net10.0 + MonoGame 3.8.6.1" \
+    "$host_label" \
     "$rid framework-dependent (requires .NET 10 runtime)" \
     "$os" \
-    "1"
+    "1" \
+    "$include_tools"
   archive_stage "$stage_root" "$folder" "$os"
   rm -rf "$stage_root"
 }
 
 package_legacy_os() {
   os="$1"
-  folder="4thof4th-${version}-legacy-${os}"
+  include_tools="$2"
+  if [ "$include_tools" = "1" ]; then
+    source_out="$legacy_tools_out"
+    folder="4thof4th-${version}-legacy-tools-${os}"
+    host_label="legacy net48 + MonoGame 3.6 (time-boxed parity/rollback, tools editor)"
+  else
+    source_out="$legacy_out"
+    folder="4thof4th-${version}-legacy-${os}"
+    host_label="legacy net48 + MonoGame 3.6 (time-boxed parity/rollback)"
+  fi
   stage_root="$(mktemp -d)"
   stage="$stage_root/$folder"
   mkdir -p "$stage"
@@ -285,49 +343,65 @@ package_legacy_os() {
     System.Threading.Tasks.Extensions.dll \
     MonoGame.Framework.dll \
     MonoGame.Framework.dll.config; do
-    cp "$legacy_out/$f" "$stage/$f"
+    cp "$source_out/$f" "$stage/$f"
   done
-  copy_optional "$legacy_out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
-  copy_optional "$legacy_out/UsagiEngine.Core.dll.mdb" "$stage/UsagiEngine.Core.dll.mdb"
-  copy_optional "$legacy_out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
-  copy_optional "$legacy_out/UsagiEngine.Core.pdb" "$stage/UsagiEngine.Core.pdb"
-  copy_optional "$legacy_out/UsagiEngine.Platform.pdb" "$stage/UsagiEngine.Platform.pdb"
-  cp -R "$legacy_out/Content" "$stage/Content"
-  cp -R "$legacy_out/maps" "$stage/maps"
+  copy_optional "$source_out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
+  copy_optional "$source_out/UsagiEngine.Core.dll.mdb" "$stage/UsagiEngine.Core.dll.mdb"
+  copy_optional "$source_out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
+  copy_optional "$source_out/UsagiEngine.Core.pdb" "$stage/UsagiEngine.Core.pdb"
+  copy_optional "$source_out/UsagiEngine.Platform.pdb" "$stage/UsagiEngine.Platform.pdb"
+  if [ "$include_tools" = "1" ]; then
+    cp "$source_out/UsagiEngine.Tools.dll" "$stage/UsagiEngine.Tools.dll"
+    cp "$source_out/ImGui.NET.dll" "$stage/ImGui.NET.dll"
+    copy_optional "$source_out/UsagiEngine.Tools.pdb" "$stage/UsagiEngine.Tools.pdb"
+    copy_optional "$source_out/4thof4th.exe.config" "$stage/4thof4th.exe.config"
+  fi
+  cp -R "$source_out/Content" "$stage/Content"
+  cp -R "$source_out/maps" "$stage/maps"
 
   case "$os" in
     windows)
       mkdir -p "$stage/x86" "$stage/x64"
       for dir in x86 x64; do
-        cp "$legacy_out/$dir/SDL2.dll" "$stage/$dir/SDL2.dll"
-        cp "$legacy_out/$dir/soft_oal.dll" "$stage/$dir/soft_oal.dll"
+        cp "$source_out/$dir/SDL2.dll" "$stage/$dir/SDL2.dll"
+        cp "$source_out/$dir/soft_oal.dll" "$stage/$dir/soft_oal.dll"
       done
       ;;
     linux)
       mkdir -p "$stage/x86" "$stage/x64"
       for dir in x86 x64; do
-        cp "$legacy_out/$dir/libSDL2-2.0.so.0" "$stage/$dir/libSDL2-2.0.so.0"
-        cp "$legacy_out/$dir/libopenal.so.1" "$stage/$dir/libopenal.so.1"
+        cp "$source_out/$dir/libSDL2-2.0.so.0" "$stage/$dir/libSDL2-2.0.so.0"
+        cp "$source_out/$dir/libopenal.so.1" "$stage/$dir/libopenal.so.1"
       done
       ;;
     macos)
-      cp "$legacy_out/libSDL2-2.0.0.dylib" "$stage/libSDL2-2.0.0.dylib"
-      cp "$legacy_out/libopenal.1.dylib" "$stage/libopenal.1.dylib"
+      cp "$source_out/libSDL2-2.0.0.dylib" "$stage/libSDL2-2.0.0.dylib"
+      cp "$source_out/libopenal.1.dylib" "$stage/libopenal.1.dylib"
       ;;
   esac
+  if [ "$include_tools" = "1" ]; then
+    case "$os" in
+      windows) cp "$source_out/cimgui.dll" "$stage/cimgui.dll" ;;
+      linux) cp "$source_out/libcimgui.so" "$stage/libcimgui.so" ;;
+      macos) cp "$source_out/libcimgui.dylib" "$stage/libcimgui.dylib" ;;
+    esac
+  fi
 
   copy_legal_and_build_info "$stage" \
-    "legacy net48 + MonoGame 3.6 (time-boxed parity/rollback)" \
+    "$host_label" \
     "Mono on Linux/macOS or .NET Framework 4.8 on Windows" \
     "$os" \
-    "0"
+    "0" \
+    "$include_tools"
   archive_stage "$stage_root" "$folder" "$os"
   rm -rf "$stage_root"
 }
 
 for os in $target_os; do
-  package_modern_os "$os"
-  package_legacy_os "$os"
+  package_modern_os "$os" 0
+  package_modern_os "$os" 1
+  package_legacy_os "$os" 0
+  package_legacy_os "$os" 1
 done
 
 (
@@ -339,6 +413,8 @@ done
 echo "Packaged release $version (source $commit, tag: $tag_label):"
 for os in $target_os; do
   echo "  $output_dir/4thof4th-${version}-${os}.*"
+  echo "  $output_dir/4thof4th-${version}-tools-${os}.*"
   echo "  $output_dir/4thof4th-${version}-legacy-${os}.*"
+  echo "  $output_dir/4thof4th-${version}-legacy-tools-${os}.*"
 done
 echo "  $output_dir/SHA256SUMS"

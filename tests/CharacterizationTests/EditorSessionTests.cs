@@ -14,6 +14,7 @@ namespace CharacterizationTests
             tests.AddTest("EditorSession_open_save_as_backup_roundtrip_and_reload", OpenSaveBackupRoundtripReload);
             tests.AddTest("EditorSession_validation_blocks_invalid_schema_assets_and_fixture_overwrites", ValidationBeforeSave);
             tests.AddTest("EditorSession_handles_readonly_and_write_failed_destinations", ReadOnlyAndWriteFailures);
+            tests.AddTest("EditorController_preview_readonly_assets_dialogue_and_transactional_reload", ControllerPreviewAssetsDialogueAndReload);
         }
 
         private static string RepoRoot()
@@ -254,6 +255,101 @@ namespace CharacterizationTests
                 SceneEditorSaveResult failed = session.SaveAs(directoryTarget);
                 Assert.Equal(SceneEditorSaveStatus.WriteFailed, failed.Status);
                 Assert.False(string.IsNullOrEmpty(failed.ErrorMessage));
+            }
+            finally
+            {
+                if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            }
+        }
+
+        private static void ControllerPreviewAssetsDialogueAndReload()
+        {
+            string temp = TempRoot();
+            try
+            {
+                string content = Path.Combine(temp, "Content");
+                Directory.CreateDirectory(Path.Combine(content, "Background"));
+                Directory.CreateDirectory(Path.Combine(content, "Fonts"));
+                Directory.CreateDirectory(Path.Combine(content, "audio"));
+                Directory.CreateDirectory(Path.Combine(content, "notes"));
+                File.WriteAllText(Path.Combine(content, "Background", "ok.png"), "image");
+                File.WriteAllText(Path.Combine(content, "Fonts", "debug.xnb"), "font");
+                File.WriteAllText(Path.Combine(content, "audio", "clip.fmclip"), "clip");
+                File.WriteAllText(Path.Combine(content, "notes", "ignored.txt"), "not an approved asset type");
+
+                SceneEditorController controller = SceneEditorController.Create(content);
+                Assert.False(controller.IsDirty);
+                Assert.False(controller.HasValidationErrors);
+                string[] assets = controller.ListContentAssets();
+                Assert.Equal(
+                    string.Join("\n", new string[] { "Background/ok", "Fonts/debug", "audio/clip" }),
+                    string.Join("\n", assets),
+                    "asset picker lists only safe content-root assets in sorted logical form");
+
+                Assert.True(controller.Edit(delegate(SceneDocument doc)
+                {
+                    doc.BackgroundPath = "Background/ok";
+                    doc.SynthBgm = true;
+                    doc.SynthClipPath = "audio/clip";
+                    doc.Text = "Hello _us_beep_ world;second line";
+                    doc.AddEnemy("enemy-one");
+                }));
+                Assert.True(controller.IsDirty);
+                Assert.Equal(0, controller.ValidationErrors.Length);
+
+                controller.SetMode(SceneEditorMode.Preview);
+                Assert.NotNull(controller.PreviewDocument);
+                Assert.True(controller.PreviewDocument.ContentEquals(controller.Session.Document),
+                    "preview snapshot starts as a clone of the document");
+                Assert.False(controller.Edit(delegate(SceneDocument doc) { doc.Player = false; }),
+                    "preview mode is read-only for edits");
+                controller.PreviewDocument.Player = false;
+                Assert.True(controller.Session.Document.Player,
+                    "mutating preview snapshot must not mutate the live document");
+
+                controller.SetMode(SceneEditorMode.Edit);
+                Assert.Null(controller.PreviewDocument);
+                Assert.True(controller.Edit(delegate(SceneDocument doc) { doc.Text = "Changed;text"; }));
+                Assert.True(controller.Undo());
+                Assert.Equal("Hello _us_beep_ world;second line", controller.Session.Document.Text);
+                Assert.True(controller.Redo());
+                Assert.Equal("Changed;text", controller.Session.Document.Text);
+
+                string preview = SceneEditorController.BuildDialoguePreviewText("Hello _us_beep_ world;second");
+                Assert.Contains("Hello [_us_beep (not executed)] world", preview);
+                Assert.Contains("\nsecond", preview);
+
+                Assert.True(controller.Edit(delegate(SceneDocument doc)
+                {
+                    doc.BackgroundPath = "Background/missing";
+                }));
+                Assert.True(controller.ValidationErrors.Length >= 1);
+                string invalidTarget = Path.Combine(temp, "invalid.ubm");
+                Assert.Equal(SceneEditorSaveStatus.ValidationFailed, controller.SaveAs(invalidTarget).Status);
+                Assert.False(File.Exists(invalidTarget));
+                Assert.True(controller.Edit(delegate(SceneDocument doc)
+                {
+                    doc.BackgroundPath = "Background/ok";
+                }));
+                Assert.Equal(0, controller.ValidationErrors.Length);
+
+                string workPath = Path.Combine(temp, "work.ubm");
+                Assert.Equal(SceneEditorSaveStatus.Success, controller.SaveAs(workPath).Status);
+                byte[] savedBytes = File.ReadAllBytes(workPath);
+                Assert.True(controller.Edit(delegate(SceneDocument doc) { doc.Text = "unsaved in-memory edit"; }));
+
+                File.WriteAllBytes(workPath, new byte[] { 1, 2, 3, 4 });
+                string reloadError;
+                Assert.False(controller.Reload(out reloadError),
+                    "corrupt transactional reload must fail");
+                Assert.False(string.IsNullOrEmpty(reloadError));
+                Assert.Equal("unsaved in-memory edit", controller.Session.Document.Text);
+                Assert.Contains("Reload failed", controller.StatusMessage);
+
+                File.WriteAllBytes(workPath, savedBytes);
+                Assert.True(controller.Reload(out reloadError), reloadError);
+                Assert.Equal("Changed;text", controller.Session.Document.Text);
+                Assert.False(controller.IsDirty);
             }
             finally
             {

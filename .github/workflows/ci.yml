@@ -81,6 +81,12 @@ jobs:
       - name: Run Nuked FM adapter tests (net10.0)
         run: dotnet run --project tests/FmAdapterTests/FmAdapterTests.csproj -v:q
 
+      - name: Run editor tools smoke (net10.0 and net48/Mono)
+        run: |
+          dotnet build tests/EditorToolsSmoke/EditorToolsSmoke.csproj -c Debug --nologo -v:q
+          dotnet tests/EditorToolsSmoke/bin/Debug/net10.0/EditorToolsSmoke.dll
+          mono tests/EditorToolsSmoke/bin/Debug/net48/EditorToolsSmoke.exe
+
       - name: Build Debug
         run: |
           dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Debug --nologo -v:q
@@ -113,17 +119,41 @@ jobs:
       - name: Verify modern Release output allowlist
         run: bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0 modern
 
+      - name: Build tools editor configurations (both hosts, Debug/Release)
+        run: |
+          dotnet build UsagiEngine.Tools/UsagiEngine.Tools.csproj -c Debug --nologo -v:q
+          dotnet build UsagiEngine.Tools/UsagiEngine.Tools.csproj -c Release --nologo -v:q
+          xbuild 4thof4th.sln /nologo /verbosity:minimal \
+            /p:Configuration=Debug "/p:Platform=Any CPU" /p:UsagiTools=true
+          xbuild 4thof4th.sln /nologo /verbosity:minimal \
+            /p:Configuration=Release "/p:Platform=Any CPU" /p:UsagiTools=true
+          dotnet build 4thof4th.Modern/4thof4th.Modern.csproj -c Debug -p:UsagiTools=true --nologo -v:q
+          dotnet build 4thof4th.Modern/4thof4th.Modern.csproj -c Release -p:UsagiTools=true --nologo -v:q
+
+      - name: Verify tools editor output allowlists
+        run: |
+          bash tools/verify-output.sh 4thof4th/bin-tools/DesktopGL/AnyCPU/Debug legacy-tools
+          bash tools/verify-output.sh 4thof4th/bin-tools/DesktopGL/AnyCPU/Release legacy-tools
+          bash tools/verify-output.sh 4thof4th.Modern/bin-tools/Debug/net10.0 modern-tools
+          bash tools/verify-output.sh 4thof4th.Modern/bin-tools/Release/net10.0 modern-tools
+
       - name: Publish modern host Release (Windows/Linux)
         run: |
           dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r linux-x64 \
             --self-contained false --nologo -v:q
           dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r win-x64 \
             --self-contained false --nologo -v:q
+          dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r linux-x64 \
+            --self-contained false -p:UsagiTools=true --nologo -v:q
+          dotnet publish 4thof4th.Modern/4thof4th.Modern.csproj -c Release -r win-x64 \
+            --self-contained false -p:UsagiTools=true --nologo -v:q
 
       - name: Verify modern publish allowlists
         run: |
           bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0/linux-x64/publish modern-linux
           bash tools/verify-output.sh 4thof4th.Modern/bin/Release/net10.0/win-x64/publish modern-windows
+          bash tools/verify-output.sh 4thof4th.Modern/bin-tools/Release/net10.0/linux-x64/publish modern-linux-tools
+          bash tools/verify-output.sh 4thof4th.Modern/bin-tools/Release/net10.0/win-x64/publish modern-windows-tools
 
       - name: Package unsigned Windows/Linux archives (tagged release)
         if: startsWith(github.ref, 'refs/tags/v')
