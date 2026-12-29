@@ -73,12 +73,23 @@ namespace _4thof4th.Class
         }
 
         public override void Initialize(){
-            position_options = new int[] { mainFrame.Right-200,mainFrame.Bottom-250};
+            UpdateLayoutForViewport();
             locks = new bool[2];
             MenuState = MenuStates.Main;
             background = new Color(253,172,62);
             color_font = new Color(253,220,159);
             color_font_selected = new Color(248, 237, 165);
+        }
+
+        protected override void OnViewportChanged(Rectangle frame){
+            base.OnViewportChanged(frame);
+            UpdateLayoutForViewport();
+        }
+
+        private void UpdateLayoutForViewport(){
+            if (mainFrame.Width > 0 && mainFrame.Height > 0){
+                position_options = new int[] { mainFrame.Right-200,mainFrame.Bottom-250};
+            }
         }
 
         private void drawmenu(SpriteBatch spriteBatch, byte x) {

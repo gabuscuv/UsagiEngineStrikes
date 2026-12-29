@@ -24,7 +24,7 @@
 | KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Resolved in Stage 2 headless validation: bounds-safe int tokenizer/parser, explicit states, 18 dialogue tests (89 total); windowed smoke unverified |
 | KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Resolved in Stage 2 headless validation: transactional manager, disposable states, owned texture cleanup, 7 lifecycle tests; live profiling unverified |
 | KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Resolved in Stage 2 headless validation: explicit timed phases, restored phase 0/credits, array-length decoupling, skip/transition guards, 6 intro tests (95 total); windowed smoke unverified |
-| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed; owner decision 2026-12-26: circle checks by default with legacy per-pixel compatibility toggle; implementation open |
+| KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Resolved in Stage 2 headless validation: default scaled inscribed-circle hitboxes, legacy per-pixel toggle, virtual drawing, viewport refresh, 4 geometry tests (99 total); windowed smoke unverified |
 | KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
 | KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Confirmed |
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
@@ -362,7 +362,7 @@ Write the intended phase timeline first. Give each phase its own elapsed timer a
 
 **Severity:** Medium: visible and logical hitboxes/bounds can differ substantially.
 
-**Status:** Confirmed geometric mismatch. **Owner decision (2026-12-26):** default to the most optimized approach, **circle checks**; a possible legacy demo toggle keeps the original **per-pixel behavior, quirks included**. Geometry implementation and viewport/hitbox work remain open for roadmap 2.2.
+**Status:** Confirmed geometric mismatch. **Owner decision (2026-12-26):** default to the most optimized approach, **circle checks**; a possible legacy demo toggle keeps the original **per-pixel behavior, quirks included**. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** `CollisionGeometry`/`CollisionSettings` provide inscribed-circle checks from scaled render bounds by default and a `LegacyPerPixel` mode preserving the original unscaled/unflipped per-pixel quirks; `BulletEmisor` stores its `0.15` scale and player/emitter drawing override the virtual `character.Draw`; `GameState.RefreshViewport` propagates viewport changes through `GameStateManager` into Menu layout, `Player.UpdateViewport` and battle off-screen checks. Four geometry tests plus updated collision-policy tests pass (99 total); Linux/Mono Debug/Release builds pass. Windowed fullscreen/aspect-ratio visual smoke remains unverified. See [geometry.md](geometry.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 

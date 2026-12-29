@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
+using _4thof4th.Utils;
 
 namespace _4thof4th.BulletStructure
 {
@@ -57,5 +58,8 @@ namespace _4thof4th.BulletStructure
 
         public Texture2D getBoxZone(){return sprite;}
         public Color[] getTextureData(){return TextureData;}
+        public CollisionCircle getHitboxCircle(){
+            return CollisionGeometry.GetCircle(pos, sprite.Width, sprite.Height, 1f);
+        }
     }
 }

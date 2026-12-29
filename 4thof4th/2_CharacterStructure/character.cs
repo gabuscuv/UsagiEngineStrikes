@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using System;
+using _4thof4th.Utils;
 
 namespace _4thof4th.CharacterStructure{
     abstract class character{
@@ -54,18 +55,34 @@ namespace _4thof4th.CharacterStructure{
         {
             return sprite.Height;
         }
+        public float getScaling()
+        {
+            return scaling;
+        }
+        public SpriteEffects getEffects()
+        {
+            return effects;
+        }
         public Texture2D getBoxZone() {
             return sprite;
         }
         public Color[] getTextureData() {
             return TextureData;
         }
+        public FloatRectangle getRenderBounds()
+        {
+            return CollisionGeometry.GetRenderBounds(pos, sprite.Width, sprite.Height, scaling);
+        }
+        public CollisionCircle getHitboxCircle()
+        {
+            return CollisionGeometry.GetCircle(pos, sprite.Width, sprite.Height, scaling);
+        }
         public abstract void Update(GameTime gameTime,bool debug);
         /// <summary>
         /// El Metodo de dibujado de pantalla del mismo Personaje
         /// </summary>
         /// <param name="spriteBatch"></param>
-        public void Draw(SpriteBatch spriteBatch){
+        public virtual void Draw(SpriteBatch spriteBatch){
             // Solucionar tema de Scaling respecto la resolucion
             spriteBatch.Draw(sprite, pos, sprite.Bounds, Color.White, 0f, Vector2.Zero, scaling, effects, 0f);
         }

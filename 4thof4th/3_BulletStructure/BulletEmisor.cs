@@ -15,6 +15,7 @@ namespace _4thof4th.BulletStructure
             bulletsonDisplay = new List<BulletGeneric>();
             sprite = content.Load<Texture2D>("Sprites/misc/dcircule");
             sprite_bullet = content.Load<Texture2D>("Sprites/misc/scircle");
+            scaling = 0.15f;
             TextureData = new Color[sprite.Width * sprite.Height];
             sprite.GetData(TextureData);
         }
@@ -29,10 +30,10 @@ namespace _4thof4th.BulletStructure
         public Vector2 getpos() {
             return pos;
         }
-        public new void Draw(SpriteBatch spriteBatch)
+        public override void Draw(SpriteBatch spriteBatch)
         {
             // Solucionar tema de Scaling respecto la resolucion
-            spriteBatch.Draw(sprite, pos, sprite.Bounds, Color.AliceBlue, 0f, Vector2.Zero, 0.15f, effects, 0f);
+            spriteBatch.Draw(sprite, pos, sprite.Bounds, Color.AliceBlue, 0f, Vector2.Zero, scaling, effects, 0f);
         }
 
     }

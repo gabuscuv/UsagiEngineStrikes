@@ -57,8 +57,8 @@ namespace CharacterizationTests
             tests.AddTest("Collision_IntersectPixels_handles_touching_edges_and_negative_coordinates", IntersectPixelsHandlesTouchingEdgesAndNegativeCoordinates);
             tests.AddTest("Collision_IntersectPixels_returns_false_for_zero_or_empty_overlap", IntersectPixelsReturnsFalseForZeroOrEmptyOverlap);
             tests.AddTest("Collision_Isoutofscreen_uses_strict_size_offsets_and_ignores_frame_origin", IsoutofscreenUsesStrictSizeOffsetsAndIgnoresFrameOrigin);
-            tests.AddTest("Collision_charactervsbullets_truncates_positions_and_uses_full_texture_bounds", CharactervsbulletsTruncatesPositionsAndUsesFullTextureBounds);
-            tests.AddTest("Collision_charactervsbullets_ignores_scale_and_flip", CharactervsbulletsIgnoresScaleAndFlip);
+            tests.AddTest("Collision_charactervsbullets_legacy_mode_preserves_truncation_full_bounds_and_alpha", CharactervsbulletsLegacyModePreservesOldBehavior);
+            tests.AddTest("Collision_charactervsbullets_default_circle_uses_scaled_bounds", CharactervsbulletsDefaultCircleUsesScaledBounds);
             tests.AddTest("Collision_BulletGeneric_ignores_constructor_position_PlayerBullet_keeps_it", BulletGenericIgnoresConstructorPositionPlayerBulletKeepsIt);
         }
 
@@ -160,8 +160,9 @@ namespace CharacterizationTests
             Assert.False(utils.Isoutofscreen(new Vector2(100f, 50f), frame));
         }
 
-        private static void CharactervsbulletsTruncatesPositionsAndUsesFullTextureBounds()
+        private static void CharactervsbulletsLegacyModePreservesOldBehavior()
         {
+            CollisionSettings.Mode = CollisionMode.LegacyPerPixel;
             Color[] charPixels = TransparentPixels(2, 2);
             SetPixel(charPixels, 2, 1, 1, 255);
             TestCharacter actor = new TestCharacter(new Vector2(10.9f, 20.9f), 2, 2, charPixels);
@@ -176,34 +177,50 @@ namespace CharacterizationTests
             TestBullet other = new TestBullet(new Vector2(11.2f, 21.2f), 2, 2, bulletOtherPixel);
             Assert.False(utils.charactervsbullets(actor, other));
 
-            // Explicit (int) casts truncate negative fractions toward zero, so
-            // both positions become (0,0) for collision rectangle construction.
+            // Legacy mode still truncates positions and ignores scale/flip.
+            Color[] scaledPixels = TransparentPixels(10, 10);
+            SetPixel(scaledPixels, 10, 9, 9, 255);
+            TestCharacter scaled = new TestCharacter(new Vector2(0f, 0f), 10, 10, scaledPixels);
+            scaled.SetScaling(0.15f);
+            scaled.SetEffects(SpriteEffects.FlipHorizontally);
+            Color[] bulletRawPixels = TransparentPixels(10, 10);
+            SetPixel(bulletRawPixels, 10, 0, 0, 255);
+            Assert.True(utils.charactervsbullets(
+                scaled, new TestBullet(new Vector2(9f, 9f), 10, 10, bulletRawPixels)));
+            Assert.False(utils.charactervsbullets(
+                scaled, new TestBullet(new Vector2(0f, 0f), 10, 10, bulletRawPixels)));
+
+            // Explicit (int) casts truncate negative fractions toward zero.
             Color[] negPixels = TransparentPixels(2, 2);
             SetPixel(negPixels, 2, 0, 0, 255);
             TestCharacter negativeActor = new TestCharacter(new Vector2(-0.9f, -0.9f), 2, 2, negPixels);
             TestBullet negativeBullet = new TestBullet(new Vector2(-0.9f, -0.9f), 2, 2, negPixels);
             AssertPosition(-0.9f, -0.9f, negativeActor.getPos());
             Assert.True(utils.charactervsbullets(negativeActor, negativeBullet));
+            CollisionSettings.Mode = CollisionMode.Circle;
         }
 
-        private static void CharactervsbulletsIgnoresScaleAndFlip()
+        private static void CharactervsbulletsDefaultCircleUsesScaledBounds()
         {
-            Color[] charPixels = TransparentPixels(10, 10);
-            SetPixel(charPixels, 10, 9, 9, 255);
-            TestCharacter actor = new TestCharacter(new Vector2(0f, 0f), 10, 10, charPixels);
-            actor.SetScaling(0.15f);
-            actor.SetEffects(SpriteEffects.FlipHorizontally);
+            // Transparent sprites still collide as circles under the default policy.
+            Color[] transparent = TransparentPixels(10, 10);
+            TestCharacter transparentChar = new TestCharacter(new Vector2(0f, 0f), 10, 10, transparent);
+            TestBullet transparentBullet = new TestBullet(new Vector2(0f, 0f), 10, 10, transparent);
+            Assert.True(utils.charactervsbullets(transparentChar, transparentBullet));
 
-            // Raw (unflipped, unscaled) pixel (9,9) is opaque and collides.
-            Color[] bulletAtRaw = TransparentPixels(10, 10);
-            SetPixel(bulletAtRaw, 10, 0, 0, 255);
-            TestBullet bullet = new TestBullet(new Vector2(9f, 9f), 10, 10, bulletAtRaw);
-            Assert.True(utils.charactervsbullets(actor, bullet));
+            Color[] opaque = new Color[100 * 100];
+            for (int i = 0; i < opaque.Length; i++) opaque[i] = new Color(255, 255, 255, 255);
+            TestCharacter scaled = new TestCharacter(new Vector2(0f, 0f), 100, 100, opaque);
+            scaled.SetScaling(0.15f);
+            scaled.SetEffects(SpriteEffects.FlipHorizontally);
+            Color[] bulletOpaque = new Color[10 * 10];
+            for (int i = 0; i < bulletOpaque.Length; i++) bulletOpaque[i] = new Color(255, 255, 255, 255);
 
-            // A flipped rendering would place the opaque pixel near (0,0),
-            // but collision data ignores SpriteEffects.FlipHorizontally.
-            TestBullet bulletAtFlipped = new TestBullet(new Vector2(0f, 0f), 10, 10, bulletAtRaw);
-            Assert.False(utils.charactervsbullets(actor, bulletAtFlipped));
+            // Rendered bounds are 15x15 centered at (7.5,7.5), radius 7.5.
+            Assert.True(utils.charactervsbullets(
+                scaled, new TestBullet(new Vector2(10f, 10f), 10, 10, bulletOpaque)));
+            Assert.False(utils.charactervsbullets(
+                scaled, new TestBullet(new Vector2(30f, 0f), 10, 10, bulletOpaque)));
         }
 
         private static void BulletGenericIgnoresConstructorPositionPlayerBulletKeepsIt()

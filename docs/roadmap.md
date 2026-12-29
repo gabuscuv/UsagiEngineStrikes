@@ -23,6 +23,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-09 / roadmap 2.1 — deterministic intro phase machine (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `Intro` now starts at `phase0` and runs explicit time-based phases with per-phase counters/timers: title warm-up, clock sweep, glitch beat, BIOS POST using `SysInfo` with its own index and memory animation, loader using `tmp.Length` (independent of `SysInfo`), and a credits phase that consumes every credit entry for `CreditDuration`. `Enter` advances one phase per update (skipping credits at phase 5); the injected final-screen factory is called exactly once with a `transitioned` guard. Added 6 deterministic tests covering ordered transitions, array-length decoupling, zero-length arrays, elapsed-time progress with small/large deltas, skip behavior and credits (95 total tests). See [intro.md](intro.md), [testing.md](testing.md) and KI-09.
 
+**KI-10 / roadmap 2.2 — unified render/collision/viewport geometry (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `CollisionGeometry`/`CollisionSettings`: default circle hitboxes derived from scaled render bounds, with `CollisionMode.LegacyPerPixel` preserving the old per-pixel/raw-bound quirks as a demo toggle. `BulletEmisor` now stores its `0.15` scale and both player/emitter drawing override the virtual `character.Draw`. `GameState.RefreshViewport` propagates viewport changes through `GameStateManager` to Menu layout, scene bounds and `Player.UpdateViewport`, so fullscreen/resolution changes update off-screen checks. Added 4 geometry tests plus updated collision-policy tests (99 total). See [geometry.md](geometry.md), [testing.md](testing.md) and KI-10.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -79,7 +81,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - A single documented command runs the automated tests and reports failures correctly.
   - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
-  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle and KI-09 intro work brings the suite to 95 tests.
+  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro and KI-10 geometry work brings the suite to 99 tests.
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
@@ -245,6 +247,8 @@ Implement explicit phase-local timing/counting, restore or intentionally remove 
 **Owner decision (2026-12-26):** use the most optimized approach, with a possible legacy demo toggle. Default collision should use **circle checks**; legacy mode keeps the original **per-pixel behavior, quirks included**. Implementation remains open for this roadmap item.
 
 Derive logical bounds from the same scale/flip transforms used for rendering, update bounds on display changes, and document intentional hitbox sizes. Validate transparent-edge collisions, emitter scale, both player orientations, fullscreen, and supported aspect ratios.
+
+**Stage 2 status (2026-12-29):** implemented default inscribed-circle hitboxes, legacy per-pixel toggle, virtual/render-scaled emitter drawing, and viewport refresh propagation; 4 new geometry tests join collision tests (99 total), and Linux/Mono Debug/Release builds pass. Windowed fullscreen/aspect smoke remains unverified. See [geometry.md](geometry.md) and KI-10.
 
 ### 2.3 Correct player and projectile behavior
 

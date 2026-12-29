@@ -227,6 +227,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `roadmap.md` — planned modernisation phases and priorities.
 - `dialogue.md` — dialogue/script grammar and completion rules.
 - `intro.md` — intro phase timeline, skip and credits behaviour.
+- `geometry.md` — render/collision circle policy, legacy toggle and viewport refresh.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---

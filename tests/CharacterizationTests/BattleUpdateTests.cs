@@ -253,8 +253,8 @@ namespace CharacterizationTests
             emitters.Add(emitter1);
             emitters.Add(survivor);
 
-            PlayerBullet hitsEmitter0 = NewPlayerBullet(new Vector2(400f, 309f));
-            PlayerBullet hitsEmitter1 = NewPlayerBullet(new Vector2(200f, 309f));
+            PlayerBullet hitsEmitter0 = NewPlayerBullet(new Vector2(385f, 300f));
+            PlayerBullet hitsEmitter1 = NewPlayerBullet(new Vector2(185f, 300f));
             PlayerBullet offscreen0 = NewPlayerBullet(new Vector2(-500f, -500f));
             PlayerBullet offscreen1 = NewPlayerBullet(new Vector2(-600f, -600f));
             PlayerBullet keep = NewPlayerBullet(new Vector2(900f, 300f));

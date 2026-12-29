@@ -50,11 +50,17 @@ namespace _4thof4th.CharacterStructure
             }
 
             }
-        public new void Draw(SpriteBatch spriteBatch) {
+        public override void Draw(SpriteBatch spriteBatch) {
             for (int i = 0; i < bullets.Count; i++) {
                 bullets[i].Draw(spriteBatch);
             }
             base.Draw(spriteBatch);
+        }
+        public void UpdateViewport(Rectangle frame) {
+            screen_width = frame.Width;
+            screen_height = frame.Height - 200;
+            posbase = frame.Bottom - 255;
+            if (pos.Y > posbase) pos.Y = posbase;
         }
         public void userinput() {
             // Direccionamiento del personaje

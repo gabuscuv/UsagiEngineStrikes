@@ -210,6 +210,12 @@ namespace _4thof4th{
             if (player != null && player.life < 0) inputmode = inputmodes.GameOver;
         }
 
+        protected override void OnViewportChanged(Rectangle frame)
+        {
+            base.OnViewportChanged(frame);
+            if (player != null) player.UpdateViewport(frame);
+        }
+
         private void UpdateBattle(GameTime gameTime)
         {
             int emitterCount = bulletList.Count;

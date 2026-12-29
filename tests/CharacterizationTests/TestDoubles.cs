@@ -78,6 +78,7 @@ namespace CharacterizationTests
             _4thof4th.NEIO.KeyboardLedRequests.Clear();
             _4thof4th.NEIO.KeyboardLedRestoreCount = 0;
             _4thof4th.NEIO.SystemInfoResult = _4thof4th.NEIO.CreateDefaultSystemInfo();
+            _4thof4th.Utils.CollisionSettings.Mode = _4thof4th.Utils.CollisionMode.Circle;
             _4thof4th.NeoRetroAudioEngine.BeepSheets.Clear();
         }
     }
