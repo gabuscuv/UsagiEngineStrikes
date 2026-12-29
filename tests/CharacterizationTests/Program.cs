@@ -21,6 +21,7 @@ namespace CharacterizationTests
             GeometryTests.Register(tests);
             PlayerProjectileTests.Register(tests);
             UtilityGradientTests.Register(tests);
+            FeatureSupportTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

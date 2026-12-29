@@ -29,6 +29,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-18 / roadmap 2.4 — dormant utility gradient axes (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `utils.CreateRoundedRectangleTexture` now validates positive dimensions/color-count bounds, normalizes X over width-1 and Y over height-1 consistently, preserves the 4-color corner mapping (0 TL, 1 BL, 2 TR, 3 BR) and 3-color mapping (0 TL, 1 TR/BL, 2 BR), and keeps 1-color/2-color outputs compatible. Added 4 pixel-value/golden tests covering validation, one-color stability, horizontal two-color and normalized 3/4-color mapping (110 total). See [testing.md](testing.md) and KI-18.
 
+**KI-14 / roadmap 3.1 — feature-support inventory (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `FeatureSupport` diagnostics for unimplemented `FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm` and `pcm_bgm` flags; `sceneLoader` exposes `FeatureDiagnostics` and shows the active warning. Menu removes the nonfunctional Resolution option and renames fixed-map loading to “Cargar Escena Demo”. Game Over now draws restart/menu instructions with `Z` restart and `X` return-to-menu. Added 3 feature-support tests (113 total). See [feature-support.md](feature-support.md), [testing.md](testing.md) and KI-14.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -294,6 +296,8 @@ For each menu option, scene flag, and engine placeholder, choose:
 3. Remove through a versioned data/UI change.
 
 Prioritize user-facing honesty over retaining nonfunctional controls. The enemy flag in `scenetest2.wiml`, resolution control, map selection, Game Over presentation, and audio fields need explicit decisions. Keep `beep_bgm`, `synth_bgm`, and `pcm_bgm` visible as planned features only when their implementation tracks below are scheduled; otherwise disable them until roadmap 4.4/4.5 is complete.
+
+**Stage 2 status (2026-12-29):** inventory recorded in [feature-support.md](feature-support.md); nonfunctional Resolution option removed, fixed-map selection relabeled “Cargar Escena Demo”, Game Over presentation/restart/menu implemented, and unsupported map flags produce `FeatureSupport` diagnostics. Three tests bring the suite to 113; Linux/Mono Debug/Release builds pass. See [testing.md](testing.md) and KI-14.
 
 ### 3.2 Make the content/output manifest authoritative
 

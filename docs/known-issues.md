@@ -28,7 +28,7 @@
 | KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Resolved in Stage 2 headless validation: common init, edge/cooldown/time-based input, life<=0 Game Over, fullscreen edge; 7 player/projectile tests (106 total) |
 | KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Resolved in Stage 2 headless validation: constructor position, degree/radian-correct time-based orbit/fired motion, time-based player bullets; 106 total tests |
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
-| KI-14 | Several exposed feature flags/options have no implementation | Low | Confirmed prototype gaps |
+| KI-14 | Several exposed feature flags/options have no implementation | Low | Resolved for Stage 2 features: inventory + explicit diagnostics/UI decisions; audio/enemy/FX placeholders disabled with diagnostics (113 tests); scheduling remains 4.4/4.5 |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
 | KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
 | KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Confirmed inventory gap, not a legal conclusion |
@@ -498,7 +498,7 @@ Return a validated system-info DTO with defaults instead of positional formatted
 
 **Severity:** Low as prototype scope; Medium if these options are presented as supported in a release.
 
-**Status:** Confirmed unfinished functionality, not automatically a defect in an alpha.
+**Status:** Confirmed unfinished functionality, not automatically a defect in an alpha. **Resolved for Stage 2 feature honesty (2026-12-29):** [feature-support.md](feature-support.md) records explicit decisions for every menu option, scene flag and engine placeholder. `FeatureSupport` emits diagnostics for unimplemented `FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm` and `pcm_bgm` flags; `sceneLoader.FeatureDiagnostics` exposes them and battle draw shows the warning. Menu removes the no-op Resolution option and labels fixed-map loading “Cargar Escena Demo”; Game Over draws instructions with Z restart and X menu recovery. The legacy `notesbeeper` and PCM/Synth placeholders remain excluded/scheduled for roadmap 4.4/4.5 rather than presented as working. Three feature-support tests bring the suite to 113 passing tests; Linux/Mono Debug/Release builds pass. Windowed UI/menu smoke remains unverified.
 
 **Suggested investigation or fix**
 

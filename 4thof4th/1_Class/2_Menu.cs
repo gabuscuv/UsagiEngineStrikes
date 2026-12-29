@@ -18,8 +18,8 @@ namespace _4thof4th.Class
         private Color color_font;
         private Color color_font_selected;
 
-        String[,] Options={{"Nueva Partida","Cargar Mapa","Ajustes","Acerca de","Salir"},
-							{"Debug Mode","Resolucion","Pantalla Completa","vSync",""}};
+        String[,] Options={{"Nueva Partida","Cargar Escena Demo","Ajustes","Acerca de","Salir"},
+							{"Debug Mode","Pantalla Completa","vSync","",""}};
         private int[] position_options;
         private int space_between_options=35;
         private byte[] op={0,0};
@@ -156,7 +156,7 @@ namespace _4thof4th.Class
 			}else{
             // Esto es aplicable a los menus Secundarios
 			if (Keyboard.GetState().IsKeyDown(Keys.Down)){
-				if(op[1]<=2){op[1]++; locks[0] = true; rotation = 0f; }
+				if(op[1]<2){op[1]++; locks[0] = true; rotation = 0f; }
             }
             else if (Keyboard.GetState().IsKeyDown(Keys.Up)) {
                     if(op[1]!=0){op[1]--; locks[0] = true; }
@@ -179,11 +179,9 @@ namespace _4thof4th.Class
                             {
                                 //Debug mode
                                 case 0: if (debug) { debug = false; } else { debug = true; }; locks[1] = true; break;
-                                //Resolucion
-                                case 1: locks[1] = true; break;
                                 //Pantalla COmpleta
-                                case 2: graphics.ToggleFullScreen(); locks[1] = true; break;
-                                case 3: if (graphics.SynchronizeWithVerticalRetrace)graphics.SynchronizeWithVerticalRetrace = false;
+                                case 1: graphics.ToggleFullScreen(); locks[1] = true; break;
+                                case 2: if (graphics.SynchronizeWithVerticalRetrace)graphics.SynchronizeWithVerticalRetrace = false;
                                         else graphics.SynchronizeWithVerticalRetrace = true;
                                     graphics.ApplyChanges(); graphicsDevice.Reset(); locks[1] = true; break;
                             }
