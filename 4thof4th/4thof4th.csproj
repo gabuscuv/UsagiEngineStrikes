@@ -43,6 +43,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="1_Class\5_Dialog.cs" />
+    <Compile Include="1_Class\FeatureSupport.cs" />
     <Compile Include="1_Class\DialogueParser.cs" />
     <Compile Include="2_CharacterStructure\character.cs" />
     <Compile Include="2_CharacterStructure\Enemy.cs" />
@@ -50,6 +51,7 @@
     <Compile Include="1_Class\2_Menu.cs" />
     <Compile Include="1_Class\1_Startup.cs" />
     <Compile Include="3_BulletStructure\PlayerBullet.cs" />
+    <Compile Include="5_OtherEngines\AudioContract.cs" />
     <Compile Include="5_OtherEngines\HostServices.cs" />
     <Compile Include="5_OtherEngines\NEIO.cs" />
     <Compile Include="5_OtherEngines\NeoRetroAudioEngine.cs" />
@@ -132,13 +134,6 @@
     <None Include="maps\scenetest.ubm">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="Content\FX\VHS.fx" />
-    <Content Include="doc %28obsoleto e inutil%29\Esquemas del proyecto.txt" />
-    <Content Include="doc %28obsoleto e inutil%29\how-works-monogame.txt" />
-    <Content Include="doc %28obsoleto e inutil%29\LICENSE.txt" />
-    <Content Include="doc %28obsoleto e inutil%29\Virtual-Key Codes.txt" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ClassLibrary1\Structures.csproj">

@@ -81,6 +81,7 @@ namespace Microsoft.Xna.Framework
         public static Color Black { get { return new Color(0, 0, 0, 255); } }
         public static Color White { get { return new Color(255, 255, 255, 255); } }
         public static Color Red { get { return new Color(255, 0, 0, 255); } }
+        public static Color Yellow { get { return new Color(255, 255, 0, 255); } }
         public static Color Green { get { return new Color(0, 128, 0, 255); } }
         public static Color AliceBlue { get { return new Color(240, 248, 255, 255); } }
         public static Color CornflowerBlue { get { return new Color(100, 149, 237, 255); } }
@@ -224,6 +225,9 @@ namespace Microsoft.Xna.Framework.Graphics
         public Vector2 LastPosition;
         public float LastScale;
         public SpriteEffects LastEffects;
+        public int DrawStringCallCount;
+        public string LastText;
+        public readonly System.Collections.Generic.List<string> DrawnTexts = new System.Collections.Generic.List<string>();
 
         public void Begin()
         {
@@ -263,6 +267,9 @@ namespace Microsoft.Xna.Framework.Graphics
 
         public void DrawString(SpriteFont spriteFont, string text, Vector2 position, Color color)
         {
+            DrawStringCallCount++;
+            LastText = text;
+            DrawnTexts.Add(text);
         }
     }
 

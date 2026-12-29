@@ -1,0 +1,4 @@
+# name|frequencyHz,durationMs;...
+intro_melody|98,500;130,1000;130,200;130,200;146,200;155,200;130,200
+us_beep|32,32
+us_beep2|80,1000;80,1000

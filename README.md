@@ -193,14 +193,13 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 
 ### Candidate technologies
 
-The following are under evaluation and are not necessarily current dependencies:
+The following are not current dependencies of the P3 code. For P4, the owner has selected target stacks and delivery roles (recorded 2026-12-29, **planned only — not implemented**; see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)):
 
-- **Hardware.Info** — system-information abstraction.
-- **Spice86 components** — PC speaker and PIT-related audio research.
-- **Spice86.Audio** — potential audio implementation.
-- **NukedOPL3Sharp** — OPL3 FM synthesis.
-- **ImGui.NET** — potential editor and debugging interface.
-- **Modern .NET and MonoGame** — future runtime and framework migration.
+- **Modern .NET and MonoGame** — selected modern target `net10.0` + MonoGame `3.8.6.1` DesktopGL, plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL sharing a `netstandard2.0` `UsagiEngine.Core` (no MonoGame reference).
+- **Hardware.Info** — selected system-information abstraction (`110.0.0.1` candidate, MIT, `netstandard2.0`) on both hosts behind `ISystemInfoProvider`.
+- **NukedOPL3Sharp** — selected OPL3-like FM chip (`1.3.1` candidate, `LGPL-2.1-only`) on the modern `net10.0` host via a separate dynamically linked adapter; legacy `net48` host uses a silent FM stub and reports `synth_bgm` unavailable. `IFmSynth` is designed to stay OPNA-compatible for a future backend on both runtimes.
+- **ImGui.NET** — selected editor binding (candidate `1.91.6.1` with `netstandard2.0` target) for dev/tools overlays on both hosts, with shared editor UI and separate per-MonoGame-version renderers.
+- **Spice86 components / Spice86.Audio** — earlier PC Speaker/PIT/mixer research candidates; P4.4 prefers a managed square-wave renderer with MonoGame `DynamicSoundEffectInstance` streaming where equivalent, verified in P4.1.
 
 ---
 
@@ -229,6 +228,12 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `intro.md` — intro phase timeline, skip and credits behaviour.
 - `geometry.md` — render/collision circle policy, legacy toggle and viewport refresh.
 - `player-projectiles.md` — player input semantics, life rules and projectile motion.
+- `feature-support.md` — menu, scene-flag and placeholder support decisions.
+- `content-manifest.md` — runtime/source/experimental asset classification and output allowlist.
+- `audio-contract.md` — legacy note-sheet rules, `USAGIFM 1` clip format, channels and command policy.
+- `editor-scope.md` — Structures editor field scope, document/session API and in-game host workflow.
+- `release-candidate.md` — P3.5 release-candidate check results, limitations and open gates.
+- `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **Planned only, not implemented.**
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---

@@ -28,6 +28,8 @@ namespace _4thof4th{
         private string map = null;
         private bool debug;
         private SceneMapLoadResult lastLoadResult = null;
+        private string[] featureDiagnostics = new string[0];
+        public string[] FeatureDiagnostics { get { return featureDiagnostics; } }
         public sceneLoader(String map, bool debug, GraphicsDevice graphicsdevice, GraphicsDeviceManager graphics) : base(graphicsdevice, graphics) {
             this.map = map;
             this.debug = debug;
@@ -40,10 +42,12 @@ namespace _4thof4th{
             if (result.Succeeded)
             {
                 Scene = result.Document;
+                featureDiagnostics = FeatureSupport.GetUnsupportedMapDiagnostics(Scene);
             }
             else
             {
                 Scene = null;
+                featureDiagnostics = new string[0];
             }
             return result;
         }
@@ -124,6 +128,7 @@ namespace _4thof4th{
 
         private void ClearActiveScene() {
             Scene = null;
+            featureDiagnostics = new string[0];
             enemyList = null;
             player = null;
             background = null;
@@ -204,7 +209,8 @@ namespace _4thof4th{
                         EnterErrorState("Ha ocurrido un error: no hay jugador, pulsa Z para volver");
                         break;
                     }
-                    if (Keyboard.GetState().IsKeyDown(Keys.Z)) { player.life = 4; inputmode = inputmodes.Battle; };
+                    if (Keyboard.GetState().IsKeyDown(Keys.Z)) { player.life = 4; inputmode = inputmodes.Battle; }
+                    else if (Keyboard.GetState().IsKeyDown(Keys.X)) { ReturnToMenu(); return; }
                     break;
             }
             if (player != null && player.life <= 0) inputmode = inputmodes.GameOver;
@@ -362,13 +368,18 @@ namespace _4thof4th{
                     "\nHeight:" + graphicsDevice.Viewport.Height +
                     "\nGamestate:" + inputmode.ToString(), new Vector2(50, 50), Color.White);
                 }
+                if (featureDiagnostics.Length > 0 && fontDOS != null){
+                    spriteBatch.DrawString(fontDOS, featureDiagnostics[0],
+                        new Vector2(mainFrame.Left + 10, mainFrame.Bottom - 30), Color.Yellow);
+                }
                 // TODO: Add your drawing code here
                 spriteBatch.End();
             }
             else {
                 graphicsDevice.Clear(Color.Black);
                 spriteBatch.Begin();
-                spriteBatch.DrawString(fontDOS,"",new Vector2(10,10),Color.White);
+                spriteBatch.DrawString(fontDOS, "GAME OVER", new Vector2(mainFrame.Left + 40, mainFrame.Top + 40), Color.White);
+                spriteBatch.DrawString(fontDOS, "Z: Reintentar  X: Menu", new Vector2(mainFrame.Left + 40, mainFrame.Top + 70), Color.White);
                 spriteBatch.End();
             }
         }

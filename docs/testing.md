@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23 (updated 2026-12-28)
 **Branches:** `stage2-characterization-tests` (Step 1), `stage2-ki03-binary-map` (KI-03), `stage2-ki05-safe-scene-loading` (KI-05 and subsequent work)
-**Scope:** Step 1 characterization tests for map data, dialogue and collision behaviour plus later tests for KI-03 binary maps, KI-05 scene loading/error recovery, KI-04/KI-13 platform boundaries, KI-06 deterministic battle updates, KI-07 dialogue parser, KI-08 screen/resource lifecycle, KI-09 intro phase machine, KI-10 render/collision/viewport geometry, KI-11/KI-12 player/projectile behavior and KI-18 utility gradients. KI-03 replaced runtime `BinaryFormatter` loading with `.ubm`; KI-05 added explicit results/states; KI-04/KI-13 added provider/fallback boundaries; KI-06 split battle updates into stable phases; KI-07 replaced dialogue index arithmetic with a bounds-safe parser; KI-08 made screen transitions transactional with exactly-once disposal; KI-09 made intro phases time-based/reset-safe and restored credits/phase 0; KI-10 added circle-by-default geometry with a legacy per-pixel toggle and viewport refresh; KI-11/KI-12 added constructor initialization, time/edge-based player controls and projectile orbit/fired motion; KI-18 normalized 3/4-color gradient axes and validation. Other Stage 2 steps (for example modern framework migration) were not implemented.
+**Scope:** Step 1 characterization tests for map data, dialogue and collision behaviour plus later tests for KI-03 binary maps, KI-05 scene loading/error recovery, KI-04/KI-13 platform boundaries, KI-06 deterministic battle updates, KI-07 dialogue parser, KI-08 screen/resource lifecycle, KI-09 intro phase machine, KI-10 render/collision/viewport geometry, KI-11/KI-12 player/projectile behavior, KI-18 utility gradients, KI-14 feature-support/audio contract, KI-15 content manifest and P3.4 editor document/session API. KI-03 replaced runtime `BinaryFormatter` loading with `.ubm`; KI-05 added explicit results/states; KI-04/KI-13 added provider/fallback boundaries; KI-06 split battle updates into stable phases; KI-07 replaced dialogue index arithmetic with a bounds-safe parser; KI-08 made screen transitions transactional with exactly-once disposal; KI-09 made intro phases time-based/reset-safe and restored credits/phase 0; KI-10 added circle-by-default geometry with a legacy per-pixel toggle and viewport refresh; KI-11/KI-12 added constructor initialization, time/edge-based player controls and projectile orbit/fired motion; KI-18 normalized 3/4-color gradient axes and validation; KI-14 added unsupported-flag diagnostics, Game Over/menu honesty and audio contract validators; KI-15 added the authoritative content/output manifest and allowlist; P3.4 added the host-independent Structures editor document/session API. Other Stage 2 steps (for example modern framework migration) were not implemented.
 
 ## 1. Purpose
 
@@ -152,14 +152,50 @@ An optional substring argument filters test names, e.g. `./tests/run-tests.sh Di
 - One-color background output matches an equivalent two-same-color gradient pixel-for-pixel and stays solid inside the border.
 - Two-color background interpolates horizontally only (top/bottom rows identical at same X).
 - Three-color mapping (TL=0, TR/BL=1, BR=2) and four-color mapping (TL=0, BL=1, TR=2, BR=3) match normalized X/(width-1) and Y/(height-1) interpolation on non-square textures.
-- Full count: **110 tests total** = 106 prior tests + 4 utility gradient tests.
+- Full count at KI-18: **110 tests total** = 106 prior tests + 4 utility gradient tests.
+
+### Feature-support diagnostics and Game Over (3 tests, KI-14)
+
+- `FeatureSupport` reports diagnostics for every implemented-format but unsupported flag (`FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm`, `pcm_bgm`) and returns none for supported scenes.
+- `sceneLoader.FeatureDiagnostics` is empty for `scenetest` and contains an Enemy diagnostic for `scenetest2`.
+- Game Over draw emits GAME OVER/restart instructions; Z restores life/Battle; X returns to the initialized/loaded Menu test stub.
+- Full count at KI-14: **113 tests total** = 110 prior tests + 3 feature-support tests.
+- See [feature-support.md](feature-support.md) for explicit menu, scene-field and placeholder decisions.
+
+### Content manifest and output allowlist (2 tests, KI-15)
+
+- Manifest classifies every tracked asset file exactly once: 9 runtime content, 1 runtime map, 19 source-only, 1 experimental; all paths exist.
+- `Content.mgcb` contains exactly the 9 runtime `/build:` entries; source-only/experimental files are excluded; csproj copies only `maps/scenetest.ubm` and excludes `scenetest2`/VHS.
+- Smoke test loads all 9 runtime content logical names through the headless content path.
+- `tools/verify-output.sh` provides the release output allowlist (run during roadmap 3.5).
+- Full count at KI-15: **115 tests total** = 113 prior tests + 2 content-manifest tests.
+- See [content-manifest.md](content-manifest.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+### Retro-audio contract (4 tests, P3.3 / KI-14)
+
+- Legacy note sheets validate reference Intro/us_beep/us_beep2 sequences, boundary frequencies/durations, total/row limits and reject rests (0 Hz) and malformed sheets.
+- `USAGIFM 1` reference clip parses with patch/note/register/loop/end data and expected counts.
+- Malformed/unsupported-version/missing-end/unsorted/out-of-range/unknown-patch/oversized FM clips reject safely.
+- Contract channel names (`beeper`, `synth`, `pcm`), legacy `_us_beep*` tokens and planned `_us_audio_*` command families are covered.
+- Full count at P3.3: **119 tests total** = 115 prior tests + 4 audio-contract tests.
+- See [audio-contract.md](audio-contract.md) and `docs/audio/reference.fmclip`.
+
+### Structures editor document/session (5 tests, P3.4)
+
+- `SceneEnemyEntry` rejects invalid entries; typed document round-trips all safe-schema fields through `SceneMapWriter`/`SceneMapReader` and preserves null vs empty enemy lists.
+- New/edit/undo/redo/dirty branching and no-path save status behave deterministically.
+- Open repository map copy, edit, atomic save with `.bak` backup holding original bytes, reopen round-trip, preview snapshot clone and reload-from-disk reset.
+- Invalid schema, missing content-root assets, wrong extension and protected fixture destinations block save explicitly without writing.
+- Read-only destination returns `ReadOnly` without changing bytes; directory-as-file destination returns `WriteFailed`.
+- Full count: **124 tests total** = 119 prior tests + 5 editor-session tests.
+- See [editor-scope.md](editor-scope.md); all editor tests run without MonoGame/ImGui.
 
 ## 5. Limitations and unverified areas
 
 - Tests were executed only with **Mono 6.8 on Linux** (Ubuntu 24.04); Windows/.NET Framework test execution and real MonoGame integration were **not** verified. Linux-only testing does not establish Windows compatibility.
-- After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 10 content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and the runtime map `maps/scenetest.ubm`; the legacy `.wiml` is fixture-only and not copied by the project, and legacy ClickOnce artifacts are no longer generated after their 2026-12-28 removal. This remains a Linux/Mono build; the executable was not launched and Windows/macOS execution was not verified. `4thof4th.sln` itself was not modified, and the test project is standalone.
+- After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 9 current runtime content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and the runtime map `maps/scenetest.ubm`; the legacy `.wiml` is fixture-only and not copied by the project, and legacy ClickOnce artifacts are no longer generated after their 2026-12-28 removal. This remains a Linux/Mono build; the executable was not launched and Windows/macOS execution was not verified. `4thof4th.sln` itself was not modified, and the test project is standalone.
 - `MonoGameShim` implements minimal semantics only. Tests cover pure logic and value-type geometry, not rendering, content pipeline, graphics-device behavior or real input/audio devices.
 - Platform boundary logic and non-Windows fallbacks are tested on Linux/Mono; the actual Windows WMI/user32/`Console.Beep` adapters and macOS runtime were not executed. `Dialog` keyboard restoration is verified through the test double, not live OS LED state (KI-04, KI-13).
-- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser, KI-08 lifecycle call counts, KI-09 intro phase transitions, KI-10 geometry/viewport refresh, KI-11/KI-12 player/projectile input/motion and KI-18 utility gradients are covered headlessly (including a Menu test stub, a shim Texture2D/draw recorder and an injected intro transition factory). Production Menu rendering/content-failure paths, real GPU texture disposal, live GPU-memory profiling, executable runtime, windowed intro/dialogue/battle, actual fullscreen/aspect-ratio rendering, real GamePad input and exit smoke tests were not launched.
+- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser, KI-08 lifecycle call counts, KI-09 intro phase transitions, KI-10 geometry/viewport refresh, KI-11/KI-12 player/projectile input/motion, KI-18 utility gradients, KI-14 feature diagnostics/Game Over recovery/audio contract, KI-15 content manifest/allowlist and P3.4 editor document/session workflows are covered headlessly (including a Menu test stub, a shim Texture2D/draw recorder and an injected intro transition factory). Production Menu rendering/content-failure paths, real GPU texture disposal, live GPU-memory profiling, executable runtime, windowed intro/dialogue/battle, actual ImGui editor overlay, actual audio playback/listening, actual fullscreen/aspect-ratio rendering, real GamePad input and exit smoke tests were not launched. P3.5 clean Linux/Mono builds, output allowlist and 124-test gate are recorded in [release-candidate.md](release-candidate.md); the release candidate is not approved for distribution while full OS smoke, legal/notices clearance, version/archive policy and runtime audio/editor/WMI validation remain open.
 - Map tests validate the two trusted repository fixtures and KI-03 reader/writer rules; no external map picker exists. Roadmap 1.5 now uses `GamePaths.MapPath`/`Path.Combine("maps", "scenetest.ubm")`; Linux/Mono builds produce the runtime map, but executable loading on Linux/macOS/Windows was not smoke-tested. Legacy `BinaryFormatter` fixture tests are not a runtime loading path. KI-05/platform/lifecycle tests do not verify the human Windows/desktop smoke path.
 - `Dialog` and related classes are internal with private fields; tests inspect private state via reflection where needed, which is intentional for characterization but couples tests to current field names.

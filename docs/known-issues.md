@@ -28,10 +28,10 @@
 | KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Resolved in Stage 2 headless validation: common init, edge/cooldown/time-based input, life<=0 Game Over, fullscreen edge; 7 player/projectile tests (106 total) |
 | KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Resolved in Stage 2 headless validation: constructor position, degree/radian-correct time-based orbit/fired motion, time-based player bullets; 106 total tests |
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
-| KI-14 | Several exposed feature flags/options have no implementation | Low | Confirmed prototype gaps |
-| KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
-| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
-| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Confirmed inventory gap, not a legal conclusion |
+| KI-14 | Several exposed feature flags/options have no implementation | Low | Resolved for Stage 2 features: inventory + explicit diagnostics/UI decisions; audio/enemy/FX placeholders disabled with diagnostics (113 tests); scheduling remains 4.4/4.5 |
+| KI-15 | Content and map packaging have drifted from the source inventory | Low | Resolved in Stage 2 headless validation: authoritative manifest, 9 runtime content +1 runtime map, output allowlist and smoke tests (115 total); real package smoke unverified |
+| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Standalone 124-test suite and output allowlist exist; CI/release automation remains open |
+| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Inventory/notices drafted; owner selected Apache-2.0 for Usagi code and LGPL-2.1-only dynamic-link rules for P4 Nuked (planned); root LICENSE file, legal clearance and exact font terms remain open |
 | KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
 ---
@@ -498,7 +498,7 @@ Return a validated system-info DTO with defaults instead of positional formatted
 
 **Severity:** Low as prototype scope; Medium if these options are presented as supported in a release.
 
-**Status:** Confirmed unfinished functionality, not automatically a defect in an alpha.
+**Status:** Confirmed unfinished functionality, not automatically a defect in an alpha. **Resolved for Stage 2 feature honesty (2026-12-29):** [feature-support.md](feature-support.md) records explicit decisions for every menu option, scene flag and engine placeholder. `FeatureSupport` emits diagnostics for unimplemented `FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm` and `pcm_bgm` flags; `sceneLoader.FeatureDiagnostics` exposes them and battle draw shows the warning. Menu removes the no-op Resolution option and labels fixed-map loading “Cargar Escena Demo”; Game Over draws instructions with Z restart and X menu recovery. The legacy `notesbeeper` and PCM/Synth placeholders remain excluded/scheduled for roadmap 4.4/4.5 rather than presented as working. Three feature-support tests bring the suite to 113 passing tests; Linux/Mono Debug/Release builds pass. Windowed UI/menu smoke remains unverified. **Audio contract added (2026-12-29, roadmap 3.3):** `RetroAudioContract` validates legacy note sheets (1–32767 Hz, 1–60000 ms, bounds/row/total limits, no rests in legacy sheets, 32 Hz preserved) and deterministic `USAGIFM 1` FM clips (sample-timed patch/note/register events, loops, limits, malformed rejection); channel/command/queue contract and reference fixtures are documented in [audio-contract.md](audio-contract.md). Four contract tests bring suite to 119 passing tests; playback engines remain 4.4/4.5. **Editor document workflow added (2026-12-29, roadmap 3.4):** `SceneEnemyEntry`, `SceneDocument` and `SceneEditorSession` provide typed enemy entries, every safe-schema field, open/new/edit/undo/redo/dirty state, schema+content-root validation, atomic `.ubm` save with `.bak` backup, protected-fixture refusal, read-only/write-failed statuses, preview snapshots and reload; 5 headless tests bring suite to 124 passing tests. Actual ImGui overlay/presentation/input remains roadmap 4.6. See [editor-scope.md](editor-scope.md).
 
 **Suggested investigation or fix**
 
@@ -532,7 +532,7 @@ Create a feature-support inventory. For each option/field, choose implement, exp
 
 **Severity:** Low for the current fixed-map flow; Medium for future map/shader distribution.
 
-**Status:** Confirmed configuration drift; runtime impact is conditional on intended use.
+**Status:** Confirmed configuration drift; runtime impact is conditional on intended use. **Resolved for Stage 2 packaging (2026-12-29):** `4thof4th/content-manifest.txt` is authoritative for all tracked asset files (9 runtime-content, 1 runtime-map, 19 source-only, 1 experimental); `Content.mgcb` builds only the 9 runtime content assets; only `maps/scenetest.ubm` is copied as a runtime map; source fixtures, `scenetest2.ubm`, `scircle_orig.png`, `ori_background_battle.png` and VHS are not packaged/built. `tools/verify-output.sh` enforces the release output allowlist, and 2 manifest/content smoke tests ensure classification/build consistency and logical-name loading (115 total tests pass); Linux/Mono Debug/Release builds pass. Actual packaged OS archives and smoke remain for roadmap 3.5. See [content-manifest.md](content-manifest.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -597,11 +597,13 @@ First add characterization tests around current map DTOs and deterministic logic
 
 **Severity:** Medium and a potential release blocker; no runtime impact.
 
-**Status:** Confirmed documentation/inventory gap. This audit does not conclude that any license has been violated.
+**Status:** Confirmed documentation/inventory gap. This audit does not conclude that any license has been violated. **Rechecked after content-manifest work (2026-12-29):** `THIRD_PARTY_NOTICES.md` records known runtime provenance/notices (KTEGAKI/Spicy-Sweet, PERFECT DOS VGA 437/Zeh Fernando, Arial not redistributed, project art, MonoGame/SDL/OpenAL), excludes the GPL VHS shader from runtime output, and lists source-only material. Exact license texts/legal clearance for historical font terms, upstream runtime license files, and the project's own root license remain open release-review items; this is not a legal conclusion.
 
 **Suggested investigation or fix**
 
 **Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices. Inventory each redistributed asset, original source, author, license version, modifications, and redistribution obligations. Decide and add the project’s own license with the owner’s approval, generate third-party notices for the actual package, and obtain legal advice for GPL/asset compatibility if distributing the shader or derivatives.
+
+**Owner decision (2026-12-29 — P4 licensing posture, NOT STARTED):** Usagi's own code is intended to be released under **Apache-2.0** (root `LICENSE` file and legal clearance still to be completed). Future P4 archives on modern `net10.0` that enable `NukedOPL3Sharp` must treat it as **`LGPL-2.1-only`**: unmodified separate dynamically linked `NukedOPL3Sharp.dll` (no source copying into Core, no ILMerge/static merge), `LICENSES/LGPL-2.1.txt`, explicit `THIRD_PARTY_NOTICES.md` entry, exact corresponding source zip + build instructions and `RELINKING.md`. Legacy `net48` uses a silent FM stub and ships no Nuked DLL. P4 also adds MIT notices for `Hardware.Info` and ImGui.NET/cimgui/Dear ImGui notices for tools builds. Apache-2.0 licensing of Usagi code does not clear historical font/art terms; those stay open. Rules recorded in [p4-migration-plan.md](p4-migration-plan.md) section 6 and `THIRD_PARTY_NOTICES.md`.
 
 **How to validate**
 
