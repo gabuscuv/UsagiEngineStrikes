@@ -23,6 +23,7 @@ namespace CharacterizationTests
             UtilityGradientTests.Register(tests);
             FeatureSupportTests.Register(tests);
             ContentManifestTests.Register(tests);
+            AudioContractTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

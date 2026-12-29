@@ -15,3 +15,4 @@ This file records the known provenance of assets in the prototype. It is an inve
 - `4thof4th/Content/FX/VHS.fx`: contains GPL notices and attributions; it is **not** compiled, loaded or packaged by default.
 - `4thof4th/Content/Background/ori_background_battle.png`, `Sprites/misc/scircle_orig.png`, legacy `.wiml`/`.json` fixtures, `scenetest2.ubm`, duplicated font files, and `4thof4th/doc (obsoleto e inutil)/` are source-only repository material and are not part of the runtime output allowlist.
 - `notesbeeper` and PCM/Synth placeholders are not shipped audio data and are scheduled/excluded as documented in `docs/feature-support.md`.
+- `docs/audio/reference-notes.txt` and `docs/audio/reference.fmclip` are original project-authored contract fixtures (including original register/note data) cleared for inclusion with the prototype; no third-party audio samples are included.

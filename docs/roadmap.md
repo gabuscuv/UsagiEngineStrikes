@@ -33,6 +33,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-15 / roadmap 3.2 — authoritative content/output manifest (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `4thof4th/content-manifest.txt` classifying 9 runtime content assets, 1 runtime map, 19 source-only assets and 1 experimental shader; removed unused `ori_background_battle` from `Content.mgcb`, and VHS/historical docs from project Content items. Added `tools/verify-output.sh` allowlist and 2 manifest/content smoke tests (115 total); draft `THIRD_PARTY_NOTICES.md` and recheck KI-17 provenance/notices (legal clearance/root license still open). See [content-manifest.md](content-manifest.md), [testing.md](testing.md) and KI-15/KI-17.
 
+**KI-14 / roadmap 3.3 — retro-audio content/behavior contract (2026-12-29): COMPLETE for contract/validation gate.** Added `RetroAudioContract` v1 validators: note-sheet ranges/limits preserving the legacy 32 Hz dialogue beep, deterministic `USAGIFM 1` FM clip format (sample-accurate events, patches, note on/off, register events, loop/end limits), channel definitions, planned bounded script commands and reference fixtures (`docs/audio/reference-notes.txt`, `reference.fmclip`). Added 4 audio-contract tests (119 total); documented complete semantics/provenance in [audio-contract.md](audio-contract.md). Playback engines remain roadmap 4.4/4.5; windowed/listening validation pending.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -325,6 +327,8 @@ Classify source-only, experimental, and runtime-required assets. Package both ma
 **Validation gate**
 
 The data/behavior contract covers every enabled scene audio flag and existing `_us_beep*` command. Invalid clips are rejected safely, and all included audio/instrument assets have redistribution clearance.
+
+**Stage 2 status (2026-12-29):** implemented `RetroAudioContract` validators and reference note/FM clip fixtures; legacy 32 Hz preserved, note ranges/limits documented, `USAGIFM 1` format/limits/loop/end validated, channels/commands/queue policy defined, and project-authored reference assets documented as cleared; 4 tests bring suite to 119. Linux/Mono Debug/Release builds pass; actual audio playback remains 4.4/4.5 and listening/OS validation pending. See [audio-contract.md](audio-contract.md) and KI-14.
 
 ### 3.4 Define the Structures editor scope and document workflow
 

@@ -408,36 +408,7 @@ namespace _4thof4th
     {
         public static bool TryValidate(int[,] sheet, out string error)
         {
-            if (sheet == null)
-            {
-                error = "Note sheet is null.";
-                return false;
-            }
-            if (sheet.Rank != 2 || sheet.GetLength(1) != 2)
-            {
-                error = "Note sheet must have exactly two columns (frequency, duration).";
-                return false;
-            }
-
-            int rows = sheet.GetLength(0);
-            for (int i = 0; i < rows; i++)
-            {
-                int frequency = sheet[i, 0];
-                int duration = sheet[i, 1];
-                if (frequency <= 0 || frequency > 32767)
-                {
-                    error = "Invalid beep frequency at row " + i + ".";
-                    return false;
-                }
-                if (duration <= 0)
-                {
-                    error = "Invalid beep duration at row " + i + ".";
-                    return false;
-                }
-            }
-
-            error = null;
-            return true;
+            return RetroAudioContract.TryValidateNoteSheet(sheet, out error);
         }
     }
 
