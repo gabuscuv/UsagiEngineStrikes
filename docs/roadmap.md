@@ -37,6 +37,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-03/KI-14 — roadmap 3.4 Structures editor document workflow (2026-12-29): COMPLETE for host-independent document/session gate.** Added `SceneEnemyEntry`, `SceneDocument` and `SceneEditorSession` in `ClassLibrary1/SceneEditorDocument.cs`: typed enemy entries, all safe-schema fields, open/new/edit/undo/redo/dirty tracking, validation (schema + content-root assets), atomic `.ubm` save with `.bak` backup, protected fixture refusal, read-only/write-failed statuses, preview snapshots and reload. Added 5 headless tests (124 total) with no MonoGame/ImGui dependency; scoped the future in-game ImGui host/preview/input-isolation workflow in [editor-scope.md](editor-scope.md). The actual ImGui overlay remains roadmap 4.6.
 
+**P3.5 — prototype release candidate check (2026-12-29): HEADLESS BUILD/TEST GATE PASSES; NOT APPROVED FOR DISTRIBUTION.** From clean outputs, Linux/Mono Debug/Release builds succeed with 9/9 content assets, all 124 tests pass, and both outputs pass `tools/verify-output.sh` (26 files each; no ClickOnce/VHS/fixtures/unexpected files). Notices, signing/version identity, OS smoke matrix and distribution limitations are recorded in [release-candidate.md](release-candidate.md); Windows/macOS/current interactive smoke, legal clearance/root license, version/archive policy and audio/editor/WMI runtime validation remain open release gates. See KI-02, KI-16, KI-17.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -358,6 +360,8 @@ Editor workflows and typed fields cover every supported safe-schema property. Ro
 - Execute clean builds, automated tests, content tests, and the full OS smoke matrix.
 - Review output files, third-party notices, signing, and version identity.
 - Record known limitations; do not silently label unfinished features as supported.
+
+**Stage 2 status (2026-12-29):** clean Linux/Mono Debug/Release builds, 124 tests, content/output allowlist checks passed and are recorded in [release-candidate.md](release-candidate.md). Full OS interactive smoke, legal/notices clearance, release version identity/archive packaging and runtime audio/editor/WMI validation remain open; the candidate is explicitly **not approved as distributable**.
 
 ---
 

@@ -233,6 +233,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `content-manifest.md` — runtime/source/experimental asset classification and output allowlist.
 - `audio-contract.md` — legacy note-sheet rules, `USAGIFM 1` clip format, channels and command policy.
 - `editor-scope.md` — Structures editor field scope, document/session API and in-game host workflow.
+- `release-candidate.md` — P3.5 release-candidate check results, limitations and open gates.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---

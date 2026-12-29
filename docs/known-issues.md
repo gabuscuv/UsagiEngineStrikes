@@ -30,7 +30,7 @@
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Resolved for Stage 2 features: inventory + explicit diagnostics/UI decisions; audio/enemy/FX placeholders disabled with diagnostics (113 tests); scheduling remains 4.4/4.5 |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Resolved in Stage 2 headless validation: authoritative manifest, 9 runtime content +1 runtime map, output allowlist and smoke tests (115 total); real package smoke unverified |
-| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed; standalone 115-test suite exists; CI/release automation remains open |
+| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Standalone 124-test suite and output allowlist exist; CI/release automation remains open |
 | KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Inventory/notices drafted after content-manifest recheck; legal clearance, exact font terms and project root license remain open |
 | KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
