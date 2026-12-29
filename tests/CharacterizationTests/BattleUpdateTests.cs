@@ -88,10 +88,14 @@ namespace CharacterizationTests
 
         private static void SetBulletPrivateField(BulletGeneric bullet, string name, object value)
         {
-            FieldInfo field = typeof(BulletGeneric).GetField(
+            FieldInfo simulationField = typeof(BulletGeneric).GetField(
+                "simulation", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(simulationField, "Expected BulletGeneric simulation field");
+            object simulation = simulationField.GetValue(bullet);
+            FieldInfo field = simulation.GetType().GetField(
                 name, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.NotNull(field, "Expected BulletGeneric field " + name);
-            field.SetValue(bullet, value);
+            Assert.NotNull(field, "Expected projectile simulation field " + name);
+            field.SetValue(simulation, value);
         }
 
         private static TestBullet NewEnemyBullet(Vector2 position)

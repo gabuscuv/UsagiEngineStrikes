@@ -2,85 +2,40 @@
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using _4thof4th.Utils;
+using _4thof4th.Simulation;
 
 namespace _4thof4th.BulletStructure
 {
     class BulletGeneric
     {
-        internal const float OrbitDuration = 4f;
-        internal const float OrbitRadius = 30f;
-        internal const float OrbitCenterOffset = 14f;
-        internal const float OrbitAngularSpeedDegrees = 120f;
-        internal const float FiredSpeed = 480f;
+        internal const float OrbitDuration = OrbitingProjectileSimulation.OrbitDuration;
+        internal const float OrbitRadius = OrbitingProjectileSimulation.OrbitRadius;
+        internal const float OrbitCenterOffset = OrbitingProjectileSimulation.OrbitCenterOffset;
+        internal const float OrbitAngularSpeedDegrees = OrbitingProjectileSimulation.OrbitAngularSpeedDegrees;
+        internal const float FiredSpeed = OrbitingProjectileSimulation.FiredSpeed;
 
         private Texture2D sprite;
         protected Vector2 pos;
         private Color[] TextureData;
-        private float orbitElapsed;
-        private float orbitAngleDegrees;
-        private bool fired;
-        private float fireDirectionX;
-        private float fireDirectionY;
+        private OrbitingProjectileSimulation simulation;
 
         public BulletGeneric(Texture2D e, Vector2 f)
         {
             sprite = e;
             pos = f;
+            simulation = new OrbitingProjectileSimulation(f.X, f.Y);
             TextureData = new Color[sprite.Width * sprite.Height];
             sprite.GetData(TextureData);
         }
 
         public void Update(Vector2 player, Vector2 pos_bulletEmisor, GameTime gameTime)
         {
-            float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-            if (float.IsNaN(dt) || dt < 0f) dt = 0f;
-
-            if (fired)
-            {
-                MoveFired(dt);
-                return;
-            }
-
-            float timeToFire = OrbitDuration - orbitElapsed;
-            if (timeToFire < 0f) timeToFire = 0f;
-            float orbitTime = Math.Min(dt, timeToFire);
-
-            if (orbitTime > 0f)
-            {
-                orbitElapsed += orbitTime;
-                orbitAngleDegrees = NormalizeDegrees(
-                    orbitAngleDegrees + OrbitAngularSpeedDegrees * orbitTime);
-                float radians = MathHelper.ToRadians(orbitAngleDegrees);
-                pos.X = (pos_bulletEmisor.X + OrbitCenterOffset)
-                    + (float)Math.Cos(radians) * OrbitRadius;
-                pos.Y = (pos_bulletEmisor.Y + OrbitCenterOffset)
-                    + (float)Math.Sin(radians) * OrbitRadius;
-            }
-
-            float remaining = dt - orbitTime;
-            if (remaining > 0f || (orbitElapsed >= OrbitDuration && dt > 0f))
-            {
-                fired = true;
-                fireDirectionX = player.X > pos.X ? 1f : -1f;
-                fireDirectionY = player.Y > pos.Y ? 1f : -1f;
-                if (remaining > 0f)
-                {
-                    MoveFired(remaining);
-                }
-            }
-        }
-
-        private void MoveFired(float dt)
-        {
-            pos.X += fireDirectionX * FiredSpeed * dt;
-            pos.Y += fireDirectionY * FiredSpeed * dt;
-        }
-
-        private static float NormalizeDegrees(float degrees)
-        {
-            degrees = degrees % 360f;
-            if (degrees < 0f) degrees += 360f;
-            return degrees;
+            simulation.SetPosition(pos.X, pos.Y);
+            simulation.Update(
+                (float)gameTime.ElapsedGameTime.TotalSeconds,
+                new FloatPoint(player.X, player.Y),
+                new FloatPoint(pos_bulletEmisor.X, pos_bulletEmisor.Y));
+            pos = new Vector2(simulation.PosX, simulation.PosY);
         }
 
         public void Draw(SpriteBatch spriteBatch)

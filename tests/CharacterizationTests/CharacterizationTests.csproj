@@ -74,8 +74,10 @@
     <Compile Include="../../UsagiEngine.Core/GamePaths.cs" />
     <Compile Include="../../4thof4th/6_Utils/InputEdges.cs" />
     <Compile Include="../../UsagiEngine.Core/CollisionGeometry.cs" />
-    <Compile Include="../../4thof4th/5_OtherEngines/HostServices.cs" />
+    <Compile Include="../../UsagiEngine.Core/HostServices.cs" />
     <Compile Include="../../UsagiEngine.Core/AudioContract.cs" />
+    <Compile Include="../../UsagiEngine.Core/PlayerSimulation.cs" />
+    <Compile Include="../../UsagiEngine.Core/ProjectileSimulation.cs" />
     <Compile Include="../../4thof4th/2_CharacterStructure/character.cs" />
     <Compile Include="../../4thof4th/2_CharacterStructure/Enemy.cs" />
     <Compile Include="../../4thof4th/2_CharacterStructure/Player.cs" />

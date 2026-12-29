@@ -50,7 +50,6 @@
     <Compile Include="1_Class\2_Menu.cs" />
     <Compile Include="1_Class\1_Startup.cs" />
     <Compile Include="3_BulletStructure\PlayerBullet.cs" />
-    <Compile Include="5_OtherEngines\HostServices.cs" />
     <Compile Include="5_OtherEngines\NEIO.cs" />
     <Compile Include="5_OtherEngines\NeoRetroAudioEngine.cs" />
     <Compile Include="5_OtherEngines\PlatformHostServices.cs" />
