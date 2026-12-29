@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23 (updated 2026-12-28)
 **Branches:** `stage2-characterization-tests` (Step 1), `stage2-ki03-binary-map` (KI-03), `stage2-ki05-safe-scene-loading` (KI-05 and subsequent work)
-**Scope:** Step 1 characterization tests for map data, dialogue and collision behaviour plus later tests for KI-03 binary maps, KI-05 scene loading/error recovery, KI-04/KI-13 platform boundaries, KI-06 deterministic battle updates, KI-07 dialogue parser and KI-08 screen/resource lifecycle. KI-03 replaced runtime `BinaryFormatter` loading with `.ubm`; KI-05 added explicit results/states; KI-04/KI-13 added provider/fallback boundaries; KI-06 split battle updates into stable phases; KI-07 replaced dialogue index arithmetic with a bounds-safe parser; KI-08 made screen transitions transactional with exactly-once disposal. Other Stage 2 steps (for example modern framework migration) were not implemented.
+**Scope:** Step 1 characterization tests for map data, dialogue and collision behaviour plus later tests for KI-03 binary maps, KI-05 scene loading/error recovery, KI-04/KI-13 platform boundaries, KI-06 deterministic battle updates, KI-07 dialogue parser, KI-08 screen/resource lifecycle and KI-09 intro phase machine. KI-03 replaced runtime `BinaryFormatter` loading with `.ubm`; KI-05 added explicit results/states; KI-04/KI-13 added provider/fallback boundaries; KI-06 split battle updates into stable phases; KI-07 replaced dialogue index arithmetic with a bounds-safe parser; KI-08 made screen transitions transactional with exactly-once disposal; KI-09 made intro phases time-based/reset-safe and restored credits/phase 0. Other Stage 2 steps (for example modern framework migration) were not implemented.
 
 ## 1. Purpose
 
@@ -15,7 +15,7 @@ The test project is `tests/CharacterizationTests/CharacterizationTests.csproj`:
 - **Legacy .NET Framework 4.5 console runner**, dependency-free, with a small custom assertion/runner implementation (`TestFramework.cs`, `Program.cs`). No NuGet packages or new libraries were added.
 - **Runs on this host with Mono 6.8** (`xbuild` + `mono`). It does not require a GPU, display server, audio device, WMI, `user32.dll` or network access.
 - **Map tests reference `ClassLibrary1/Structures.csproj` directly**, so the legacy `scene` DTO/`BinaryFormatter` fixture compatibility is exercised against the preserved `.wiml` files, and the new `SceneMapReader`/`SceneMapWriter` v1 format is exercised against the migrated `.ubm` files and malformed raw payloads.
-- **Dialogue, collision, scene-loading, lifecycle and platform-logic tests link the actual production source files** (`4thof4th/1_Class/5_Dialog.cs`, `4thof4th/1_Class/DialogueParser.cs`, `4thof4th/1_Class/4_sceneLoader.cs`, `4thof4th/4_GameStates/*`, `4thof4th/6_Utils/utils.cs`, `4thof4th/6_Utils/GamePaths.cs`, `4thof4th/5_OtherEngines/HostServices.cs`, `4thof4th/2_CharacterStructure/{character,Player,Enemy}.cs`, `4thof4th/3_BulletStructure/{BulletGeneric,PlayerBullet,BulletEmisor}.cs`) into the test assembly. Windows-only WMI/user32 implementations are not linked into the Linux test assembly. Production `Menu` is represented by `TestMenuStub` in headless tests; its new texture-disposal code is compiled in the game build but not exercised through the stub.
+- **Dialogue, collision, scene-loading, lifecycle, intro and platform-logic tests link the actual production source files** (`4thof4th/1_Class/3_Intro.cs`, `4thof4th/1_Class/5_Dialog.cs`, `4thof4th/1_Class/DialogueParser.cs`, `4thof4th/1_Class/4_sceneLoader.cs`, `4thof4th/4_GameStates/*`, `4thof4th/6_Utils/utils.cs`, `4thof4th/6_Utils/GamePaths.cs`, `4thof4th/5_OtherEngines/HostServices.cs`, `4thof4th/2_CharacterStructure/{character,Player,Enemy}.cs`, `4thof4th/3_BulletStructure/{BulletGeneric,PlayerBullet,BulletEmisor}.cs`) into the test assembly. Windows-only WMI/user32 implementations are not linked into the Linux test assembly. Production `Menu` is represented by `TestMenuStub` in headless tests; its new texture-disposal code is compiled in the game build but not exercised through the stub.
 - **`MonoGameShim.cs`** is a test-only compatibility shim implementing only the MonoGame value types, content-loading test hooks, and no-op graphics/input members referenced by those files. It is not loaded by the game and is not a replacement for MonoGame.
 - **`TestMenuStub.cs`** supplies a headless `_4thof4th.Class.Menu` stand-in to verify that error recovery constructs, initializes and loads a menu screen through `GameStateManager`; the production `Menu` rendering/content is unchanged and not runtime-tested.
 - **`TestDoubles.cs`** replaces the host-side `NEIO` and `NeoRetroAudioEngine` classes used by `Dialog`, recording/returning deterministic values (including keyboard-LED restore requests) instead of touching user32, files, environment variables or `Console.Beep`. Platform logic is separately exercised through portable production classes/fakes in `PlatformTests.cs`; actual Windows/macOS host calls remain unexecuted.
@@ -92,7 +92,7 @@ An optional substring argument filters test names, e.g. `./tests/run-tests.sh Di
 - **Desktop file service:** handles empty/missing/invalid directories, non-positive counts, fewer files than requested, Unicode names and preserves first characters by returning base names via portable APIs.
 - **Audio boundary:** `NoteSheetValidator`/`LegacyConsoleBeepAudioService` reject malformed sheets, contain worker exceptions without aborting, copy note data, and report unsupported/silent fallback behavior.
 - **Keyboard/consent policy:** non-Windows keyboard service is a safe no-op; `Dialog` requests restoration when `_us_kbr_dis`/Enter/completion/Dispose ends active keyboard control.
-- Full count at platform boundary: **72 tests total** = 58 prior tests + 14 platform tests.
+- Full count at platform boundary: **72 tests total** = 58 prior tests + 14 platform tests. (The TestDoubles `NEIO` also returns a deterministic system-info result for intro tests.)
 
 ### Battle update and removal (7 tests, KI-06)
 
@@ -114,7 +114,18 @@ An optional substring argument filters test names, e.g. `./tests/run-tests.sh Di
 - UnloadContent cleans the entire stack exactly once and subsequent cleanup/update/draw/remove is safe.
 - `Dialog.Dispose` disposes its owned texture, releases keyboard LED control once, and is idempotent.
 - Removing a `sceneLoader` invokes its UnloadContent/Dispose path: its Dialog texture is disposed and player/dialogue/emitter references are cleared.
-- Full count: **89 tests total** = 79 prior tests + 3 expanded dialogue tests + 7 lifecycle tests.
+- Full count at KI-08: **89 tests total** = 79 prior tests + 3 expanded dialogue tests + 7 lifecycle tests.
+
+### Intro phase machine (6 tests, KI-09)
+
+- Starts at `phase0`; controlled GameTime advances through `phase0 → phase1 → phase2 → phase3 → phase4 → phase5`, plays the beep once, shows credits, and invokes the injected final-screen factory exactly once even after extra updates.
+- `SysInfo` (2-line fixture) and `tmp` (8-line fixture) use separate lengths/indices; every boot line/memory result appears once and all loader lines are consumed despite the length mismatch.
+- Zero-length `SysInfo`, `tmp`, `credits` and zero memory complete all phases and transition safely.
+- Small (`0.1s`) and large (`1.3s`) update deltas produce the same ordered phase sequence and single beep/transition.
+- `Enter` skips exactly one phase per update and skips credits at phase 5, with only one final transition.
+- Credits show each entry for `CreditDuration` and do not exit early.
+- Full count: **95 tests total** = 89 prior tests + 6 KI-09 intro tests.
+- See [intro.md](intro.md) for the phase timeline and skip/credits rules.
 
 ## 5. Limitations and unverified areas
 
@@ -122,6 +133,6 @@ An optional substring argument filters test names, e.g. `./tests/run-tests.sh Di
 - After the MonoGame SDK `3.6.0.1625` and Arial fonts were installed on this host, `xbuild 4thof4th.sln` builds both `Debug|Any CPU` and `Release|Any CPU` with 0 errors, all 10 content `.xnb` assets, `Structures.dll`, native SDL2/OpenAL libraries and the runtime map `maps/scenetest.ubm`; the legacy `.wiml` is fixture-only and not copied by the project, and legacy ClickOnce artifacts are no longer generated after their 2026-12-28 removal. This remains a Linux/Mono build; the executable was not launched and Windows/macOS execution was not verified. `4thof4th.sln` itself was not modified, and the test project is standalone.
 - `MonoGameShim` implements minimal semantics only. Tests cover pure logic and value-type geometry, not rendering, content pipeline, graphics-device behavior or real input/audio devices.
 - Platform boundary logic and non-Windows fallbacks are tested on Linux/Mono; the actual Windows WMI/user32/`Console.Beep` adapters and macOS runtime were not executed. `Dialog` keyboard restoration is verified through the test double, not live OS LED state (KI-04, KI-13).
-- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser and KI-08 lifecycle call counts are covered headlessly (including a Menu test stub and shim Texture2D disposal flag). Production Menu rendering/content-failure paths, real GPU texture disposal, live GPU-memory profiling, executable runtime, windowed dialogue/battle and exit smoke tests were not launched. Emitter rendering/spawning geometry, intro state machine (KI-09), collision/viewport geometry (KI-10), player input (KI-11), projectile behavior (KI-12) and dormant gradient branches (KI-18) remain open.
+- KI-05 scene initialization/error-recovery states, KI-06 battle removal, KI-07 dialogue parser, KI-08 lifecycle call counts and KI-09 intro phase transitions are covered headlessly (including a Menu test stub, a shim Texture2D disposal flag and an injected intro transition factory). Production Menu rendering/content-failure paths, real GPU texture disposal, live GPU-memory profiling, executable runtime, windowed intro/dialogue/battle and exit smoke tests were not launched. Emitter rendering/spawning geometry, collision/viewport geometry (KI-10), player input (KI-11), projectile behavior (KI-12) and dormant gradient branches (KI-18) remain open.
 - Map tests validate the two trusted repository fixtures and KI-03 reader/writer rules; no external map picker exists. Roadmap 1.5 now uses `GamePaths.MapPath`/`Path.Combine("maps", "scenetest.ubm")`; Linux/Mono builds produce the runtime map, but executable loading on Linux/macOS/Windows was not smoke-tested. Legacy `BinaryFormatter` fixture tests are not a runtime loading path. KI-05/platform/lifecycle tests do not verify the human Windows/desktop smoke path.
 - `Dialog` and related classes are internal with private fields; tests inspect private state via reflection where needed, which is intentional for characterization but couples tests to current field names.

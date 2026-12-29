@@ -23,7 +23,7 @@
 | KI-06 | Battle updates mutate lists while continuing to index them | High | Resolved in Stage 2 headless validation: phased updates, deferred removals, correct emitter ownership; 79 tests pass; runtime smoke unverified |
 | KI-07 | Dialogue indexing and script parsing have out-of-range paths | High | Resolved in Stage 2 headless validation: bounds-safe int tokenizer/parser, explicit states, 18 dialogue tests (89 total); windowed smoke unverified |
 | KI-08 | Screen/resource cleanup is not connected to transitions | Medium | Resolved in Stage 2 headless validation: transactional manager, disposable states, owned texture cleanup, 7 lifecycle tests; live profiling unverified |
-| KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Confirmed statically |
+| KI-09 | Intro state machine makes credits unreachable and has fragile transitions | Medium | Resolved in Stage 2 headless validation: explicit timed phases, restored phase 0/credits, array-length decoupling, skip/transition guards, 6 intro tests (95 total); windowed smoke unverified |
 | KI-10 | Rendering, collision, and viewport geometry can disagree | Medium | Confirmed; owner decision 2026-12-26: circle checks by default with legacy per-pixel compatibility toggle; implementation open |
 | KI-11 | Player constructors/input/update logic contain correctness traps | Medium | Confirmed; some design intent needs confirmation |
 | KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Confirmed |
@@ -328,7 +328,7 @@ Define ownership and a symmetrical lifecycle. Unload/dispose an outgoing state e
 
 **Severity:** Medium: the credits data is unreachable and intro timing is fragile.
 
-**Status:** Confirmed statically except whether skipped phase 0 is intentional.
+**Status:** Confirmed statically except whether skipped phase 0 is intentional. **Resolved for headless runtime paths in Stage 2 (2026-12-29):** `Intro` starts at `phase0` and uses explicit time-based phase timers/counters through title warm-up, clock sweep, glitch beat, BIOS POST (`SysInfo` indexed separately from `tmp`), loader (`tmp.Length`), and credits (`CreditDuration` per entry) before transitioning via an injected factory exactly once. Enter advances exactly one phase per update and skips credits at phase 5; zero-length boot/loader/credit arrays complete safely; memory and progress text no longer depend on string replacement. Six deterministic tests cover ordered transitions, array decoupling, zero-length arrays, small/large frame deltas, skip behavior and credits (95 total tests pass); Linux/Mono Debug/Release builds pass. Windowed visual/audio intro smoke validation remains pending. See [intro.md](intro.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 

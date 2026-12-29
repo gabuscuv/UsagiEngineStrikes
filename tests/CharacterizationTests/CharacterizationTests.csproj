@@ -49,10 +49,12 @@
     <Compile Include="PlatformTests.cs" />
     <Compile Include="BattleUpdateTests.cs" />
     <Compile Include="LifecycleTests.cs" />
+    <Compile Include="IntroTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Compile the actual production logic without the MonoGame game project/toolchain.
          The linked sources are compiled against the test-only MonoGameShim.cs. -->
+    <Compile Include="../../4thof4th/1_Class/3_Intro.cs" />
     <Compile Include="../../4thof4th/1_Class/5_Dialog.cs" />
     <Compile Include="../../4thof4th/1_Class/DialogueParser.cs" />
     <Compile Include="../../4thof4th/1_Class/4_sceneLoader.cs" />

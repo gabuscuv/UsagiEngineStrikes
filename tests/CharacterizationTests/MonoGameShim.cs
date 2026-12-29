@@ -80,6 +80,7 @@ namespace Microsoft.Xna.Framework
         public static Color TransparentBlack { get { return new Color(0, 0, 0, 0); } }
         public static Color Black { get { return new Color(0, 0, 0, 255); } }
         public static Color White { get { return new Color(255, 255, 255, 255); } }
+        public static Color Red { get { return new Color(255, 0, 0, 255); } }
         public static Color Green { get { return new Color(0, 128, 0, 255); } }
         public static Color AliceBlue { get { return new Color(240, 248, 255, 255); } }
         public static Color CornflowerBlue { get { return new Color(100, 149, 237, 255); } }

@@ -21,6 +21,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-08 / roadmap 1.4 — transactional screen/resource lifecycle (2026-12-28): COMPLETE for headless validation gate and Linux/Mono builds.** `IGameState` is disposable; `GameStateManager` initializes/loads screens before committing them, leaves the current screen active and cleans up a failed replacement transactionally, calls `UnloadContent` then `Dispose` exactly once on remove/clear/change/exit, and `Startup.UnloadContent` now calls manager cleanup. `Menu` disposes its directly created textures, `Dialog` idempotently disposes its owned texture and releases keyboard control, and `sceneLoader` cleanup is wired through unload/dispose. Seven lifecycle tests cover transitions, failures, stack cleanup and owned texture disposal (89 total). See [testing.md](testing.md) and KI-08.
 
+**KI-09 / roadmap 2.1 — deterministic intro phase machine (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** `Intro` now starts at `phase0` and runs explicit time-based phases with per-phase counters/timers: title warm-up, clock sweep, glitch beat, BIOS POST using `SysInfo` with its own index and memory animation, loader using `tmp.Length` (independent of `SysInfo`), and a credits phase that consumes every credit entry for `CreditDuration`. `Enter` advances one phase per update (skipping credits at phase 5); the injected final-screen factory is called exactly once with a `transitioned` guard. Added 6 deterministic tests covering ordered transitions, array-length decoupling, zero-length arrays, elapsed-time progress with small/large deltas, skip behavior and credits (95 total tests). See [intro.md](intro.md), [testing.md](testing.md) and KI-09.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -77,7 +79,7 @@ Detailed evidence and issue-specific validation are in [known-issues.md](known-i
 - A single documented command runs the automated tests and reports failures correctly.
   - **Stage 2 Step 1 status:** `./tests/run-tests.sh` runs the initial map/dialogue/collision characterization suite; broader KI-05 through KI-12 coverage remains incomplete.
 - Tests reproduce KI-05 through KI-12 where practical before those fixes are made.
-  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-09 and KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser and KI-08 lifecycle work brings the suite to 89 tests.
+  - **Stage 2 Step 1 status:** initial tests characterize KI-03/KI-10/KI-12/KI-13/KI-14/KI-16-related behavior only; KI-11 paths are not yet covered. KI-03 adds 12 binary-format/migration tests; KI-05 adds 17 scene-loading tests; later platform, KI-06 battle-removal, KI-07 dialogue-parser, KI-08 lifecycle and KI-09 intro work brings the suite to 95 tests.
 - The smoke checklist has recorded pass/fail results on the baseline environment.
 
 ### 0.3 Contain map and distribution risk
@@ -232,6 +234,8 @@ Migrated maps preserve scene behavior; malformed/wrong-version/oversized inputs 
 **Depends on:** 0.2 timing tests; 1.5 if OS information/audio abstractions change.
 
 Implement explicit phase-local timing/counting, restore or intentionally remove credits and phase 0, and decouple boot text lengths. Validate ordered transitions, variable frame deltas, skip behavior, and exactly one final scene transition.
+
+**Stage 2 status (2026-12-29):** restored phase 0 and credits, added explicit per-phase timers/counters and separate `SysInfo`/`tmp` indices, made Enter skip one phase per update, and guarded the final screen factory once. Six intro tests (95 total) and Linux/Mono Debug/Release builds pass; windowed visual/audio intro smoke remains unverified. See [intro.md](intro.md) and KI-09.
 
 ### 2.2 Unify render, collision, and viewport geometry
 

@@ -226,6 +226,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `known-issues.md` — known defects, unfinished features, and technical risks.
 - `roadmap.md` — planned modernisation phases and priorities.
 - `dialogue.md` — dialogue/script grammar and completion rules.
+- `intro.md` — intro phase timeline, skip and credits behaviour.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---
