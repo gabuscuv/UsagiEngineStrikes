@@ -232,6 +232,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `feature-support.md` — menu, scene-flag and placeholder support decisions.
 - `content-manifest.md` — runtime/source/experimental asset classification and output allowlist.
 - `audio-contract.md` — legacy note-sheet rules, `USAGIFM 1` clip format, channels and command policy.
+- `editor-scope.md` — Structures editor field scope, document/session API and in-game host workflow.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---

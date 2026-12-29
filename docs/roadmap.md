@@ -35,6 +35,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-14 / roadmap 3.3 — retro-audio content/behavior contract (2026-12-29): COMPLETE for contract/validation gate.** Added `RetroAudioContract` v1 validators: note-sheet ranges/limits preserving the legacy 32 Hz dialogue beep, deterministic `USAGIFM 1` FM clip format (sample-accurate events, patches, note on/off, register events, loop/end limits), channel definitions, planned bounded script commands and reference fixtures (`docs/audio/reference-notes.txt`, `reference.fmclip`). Added 4 audio-contract tests (119 total); documented complete semantics/provenance in [audio-contract.md](audio-contract.md). Playback engines remain roadmap 4.4/4.5; windowed/listening validation pending.
 
+**KI-03/KI-14 — roadmap 3.4 Structures editor document workflow (2026-12-29): COMPLETE for host-independent document/session gate.** Added `SceneEnemyEntry`, `SceneDocument` and `SceneEditorSession` in `ClassLibrary1/SceneEditorDocument.cs`: typed enemy entries, all safe-schema fields, open/new/edit/undo/redo/dirty tracking, validation (schema + content-root assets), atomic `.ubm` save with `.bak` backup, protected fixture refusal, read-only/write-failed statuses, preview snapshots and reload. Added 5 headless tests (124 total) with no MonoGame/ImGui dependency; scoped the future in-game ImGui host/preview/input-isolation workflow in [editor-scope.md](editor-scope.md). The actual ImGui overlay remains roadmap 4.6.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -346,6 +348,8 @@ The data/behavior contract covers every enabled scene audio flag and existing `_
 **Validation gate**
 
 Editor workflows and typed fields cover every supported safe-schema property. Round-trip fixtures prove that load -> edit -> save -> reload preserves data without arbitrary type activation, invalid assets are reported before save, and the same document/session API can be driven without MonoGame or ImGui.
+
+**Stage 2 status (2026-12-29):** implemented the host-independent `SceneDocument`/`SceneEditorSession` API with typed enemy entries, every safe-schema field, undo/redo/dirty tracking, validation including content-root assets, atomic save + `.bak` backup, protected-fixture/read-only/write-failed handling, preview snapshot and reload; 5 headless tests bring suite to 124. Linux/Mono Debug/Release builds pass; actual ImGui presentation/input overlay remains roadmap 4.6. See [editor-scope.md](editor-scope.md).
 
 ### 3.5 Run a prototype release candidate
 

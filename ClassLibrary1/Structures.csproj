@@ -48,6 +48,7 @@
     <Compile Include="SceneMapReader.cs" />
     <Compile Include="SceneMapWriter.cs" />
     <Compile Include="SceneMapLoader.cs" />
+    <Compile Include="SceneEditorDocument.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

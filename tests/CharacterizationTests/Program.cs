@@ -24,6 +24,7 @@ namespace CharacterizationTests
             FeatureSupportTests.Register(tests);
             ContentManifestTests.Register(tests);
             AudioContractTests.Register(tests);
+            EditorSessionTests.Register(tests);
 
             int passed = 0;
             int failed = 0;

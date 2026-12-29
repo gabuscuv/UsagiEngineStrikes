@@ -68,7 +68,7 @@ Headless tests link the actual `sceneLoader`, `GameState`, `GameStateManager`, `
 
 ## 5. Validation and limitations
 
-- **Tests:** 58 passed at the KI-05 gate (now 119 with later platform-boundary, KI-06 battle-update, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro, KI-10 geometry, KI-11/KI-12 player/projectile, KI-18 gradient, KI-14 feature-support/audio-contract and KI-15 content-manifest tests), 0 failed on Linux Mono 6.8.
+- **Tests:** 58 passed at the KI-05 gate (now 124 with later platform-boundary, KI-06 battle-update, KI-07 dialogue-parser, KI-08 lifecycle, KI-09 intro, KI-10 geometry, KI-11/KI-12 player/projectile, KI-18 gradient, KI-14 feature-support/audio-contract, KI-15 content-manifest and P3.4 editor-session tests), 0 failed on Linux Mono 6.8.
 - **Builds:** `Debug|Any CPU` and `Release|Any CPU` succeed with 0 errors and existing warnings only; content pipeline produces 10/10 `.xnb` assets; output includes `maps/scenetest.ubm`.
 - **Not verified:** the executable has not been launched; actual error-dialogue rendering/keyboard recovery with the production Menu, Windows/macOS runtime compatibility, and real MonoGame content-failure paths remain human/runtime validation items.
 - **Platform path policy (updated 2026-12-28):** the 2026-12-26 owner decision selected cross-platform DesktopGL; runtime map entry points now use `GamePaths.MapPath`/`Path.Combine` and OS/audio boundaries were added (KI-04/KI-13). Battle updates (KI-06), dialogue parsing (KI-07) and screen lifecycle cleanup (KI-08) have since been addressed; see [testing.md](testing.md) and [dialogue.md](dialogue.md). The error-dialogue loading/result logic remains unchanged; KI-15 and modernization remain out of scope.
