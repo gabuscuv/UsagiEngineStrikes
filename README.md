@@ -90,91 +90,79 @@ The original architecture, behaviour, design decisions, and limitations should r
 
 ## Current State
 
-The original codebase is an early prototype/pre-alpha project.
+The repository contains the original pre-alpha `4thof4th` prototype upgraded through the Stage 2 roadmap (P1–P3 implemented for the headless validation gate). It still targets the legacy .NET Framework 4.5 + MonoGame 3.x DesktopGL toolchain until the planned P4 migration begins.
 
-The current implementation contains:
+Current implementation highlights:
 
-- A C# executable project and a separate structures library.
-- MonoGame/XNA-style game APIs.
-- A stack-based game-state manager.
-- Menu, intro, dialogue, and basic battle states.
-- Binary map loading.
-- Player and projectile logic.
-- Pixel-based collision utilities.
-- Windows-specific system-information and hardware interactions.
-- Retro audio functionality.
+- A C# executable project and a separate `Structures` library.
+- Safe versioned `.ubm` binary map loading/writing (no runtime `BinaryFormatter`; original `.wiml` fixtures preserved).
+- Deterministic game-state lifecycle, intro phase machine, dialogue parser, battle removal, player/projectile updates, viewport-aware circle collisions (with a legacy per-pixel demo mode), and normalized utility gradients.
+- Cross-platform path helpers and host boundaries for system information, keyboard LEDs, desktop files and audio, with Windows adapters and portable fallbacks.
+- Explicit scene-flag feature diagnostics and honest disabled/removed UI behavior.
+- Retro-audio content/behavior contract, `USAGIFM 1` validator and reference fixtures.
+- Host-independent Structures editor document/session API (undo/redo, validation, atomic save/backup).
+- Authoritative content manifest, release output allowlist and draft third-party notices.
+- A dependency-free headless test suite with **124 passing tests**.
 
-The original codebase targets .NET Framework 4.5 and uses a legacy MonoGame 3.x toolchain. The repository does not record the exact original MonoGame version; the Stage 1 Windows baseline uses MonoGame SDK 3.6.0.1625 (see [docs/dependencies.md](docs/dependencies.md)).
-
-**Important:** The initial assessment is based on static source inspection and build attempts. The original game has not yet been successfully built and executed in the current audit environment. Its runtime behaviour therefore still needs to be validated.
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux/Mono Debug/Release builds and tests pass, but the current release candidate is **not approved for distribution**: human Windows/Linux/macOS interactive smoke, legal/notice clearance, release version/archive policy, real audio playback and the in-game ImGui editor overlay remain open. See [docs/release-candidate.md](docs/release-candidate.md).
 
 ---
 
-## Architecture and Technical Findings
+## Architecture and Technical Status
 
-The initial review identified several areas that require attention before substantial modernisation.
-
-| Area | Initial finding |
+| Area | Current status |
 |---|---|
-| Build system | Legacy Visual Studio solution and MonoGame content pipeline |
-| Runtime | Synchronous game loop and state transitions |
-| Persistence | BinaryFormatter-based map loading |
-| Platform integration | Windows-specific WMI and Win32 functionality |
-| Audio | Legacy PC-speaker-style audio implementation |
-| Resource management | Areas requiring lifecycle and ownership review |
-| Gameplay | Partially implemented character and projectile systems |
-| Testing | No automated test suite or CI pipeline |
+| Build system | Legacy solution with `xbuild`/MSBuild and MonoGame content pipeline; SDK-style dual-host migration planned for P4.2 |
+| Persistence | Validated `USAGIMAP` v1 `.ubm` format and explicit load-result/error contracts |
+| Runtime/gameplay | Deterministic screen lifecycle, intro phases, bounds-safe dialogue, time/edge-based player/projectiles and staged battle updates |
+| Platform integration | DesktopGL Windows/Linux/macOS policy with `PlatformHostServices`; Windows WMI/`user32`/`Console.Beep` adapters plus safe non-Windows fallbacks |
+| Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
+| Audio | Windows `Console.Beep` remains the temporary playback adapter; note-sheet/`USAGIFM 1` contracts are defined, but PC Speaker/FM engines are planned for P4.4/P4.5 |
+| Testing/CI | 124 headless tests and output allowlist verification; CI/release automation still absent (KI-16) |
+| Release readiness | ClickOnce metadata removed; notices drafted, but root license/legal clearance, version identity/archives and OS smoke matrix remain open (KI-02, KI-17) |
 
-These findings are the starting point for the modernisation roadmap, not a claim that every original design choice must be discarded.
+The executable has not yet been interactively smoke-tested in this environment; runtime behaviour on Windows, Linux and macOS remains a release gate.
 
 ---
 
 ## Modernisation Roadmap
 
-The roadmap prioritises understanding and stabilising the original project before introducing major changes.
+The roadmap progresses from understanding and stabilising the legacy codebase to behavior fixes and, finally, framework modernisation. Detailed step status is in [docs/roadmap.md](docs/roadmap.md).
 
-### Phase 0 — Baseline and project understanding
+### P0–P1 — Baseline, safety and stability (merged)
 
-- [x] Initial architecture and current-state audit.
-- [x] Initial dependency inventory.
-- [x] Initial modernisation roadmap.
-- [ ] Reproduce the original build environment.
-- [ ] Establish a known-good baseline.
-- [ ] Identify and document original gameplay behaviour.
-- [ ] Review existing assets and licensing.
+- [x] Initial audit, dependency inventory and modernisation roadmap.
+- [x] Reproducible Stage 1 Windows baseline and preserved legacy source/fixtures.
+- [x] Initial characterization tests and repeatable headless test runner.
+- [x] Safe versioned `.ubm` maps, explicit scene-loading/error recovery, transactional screen lifecycle and deterministic battle updates.
+- [x] Bounds-safe dialogue parser and platform-path/service boundaries.
+- [x] ClickOnce metadata removed; safe runtime output rules and content manifest established.
+- [ ] Remaining release gates: clean-environment reproduction, root license/legal clearance, release version/archive policy and human OS smoke matrix.
 
-### Phase 1 — Safety and stability
+### P2 — Gameplay consistency (merged)
 
-- Replace unsafe serialization with a safer map format.
-- Improve scene-loading error handling.
-- Review entity collection mutation and object lifecycles.
-- Improve dialogue parsing and bounds handling.
-- Define platform-specific integration boundaries.
-- Establish automated tests for core logic.
+- [x] Deterministic time-based intro phase machine and credits.
+- [x] Scaled circle hitboxes by default, optional legacy per-pixel mode and viewport refresh.
+- [x] Time/edge-based player controls, life rules and projectile motion.
+- [x] Normalized multi-color gradient axes.
 
-### Phase 2 — Gameplay correctness
+### P3 — Feature/content completion and prototype release candidate (merged)
 
-- Review input handling and game-loop behaviour.
-- Validate collision and projectile logic.
-- Improve timing and update behaviour.
-- Resolve known gameplay issues.
-- Separate unfinished features from confirmed defects.
+- [x] Feature-support diagnostics and honest menu/Game Over behavior.
+- [x] Authoritative content manifest, output allowlist and draft third-party notices.
+- [x] Retro-audio note-sheet/`USAGIFM 1` contract validators and reference fixtures.
+- [x] Host-independent Structures editor document/session API.
+- [x] Clean build/test/output allowlist validation recorded as P3.5 release candidate (explicitly **not approved for distribution**).
 
-### Phase 3 — Engine capabilities
+### P4 — Modernisation (planned only, not started)
 
-- Define a coherent audio abstraction.
-- Review the original PC-speaker implementation.
-- Evaluate OPL3-style audio emulation.
-- Establish the scope of a potential editor.
-- Evaluate an ImGui-based tooling approach.
+Owner decisions are recorded in [docs/p4-migration-plan.md](docs/p4-migration-plan.md):
 
-### Phase 4 — Modernisation
-
-- Evaluate migration to a modern .NET target.
-- Evaluate a newer MonoGame version.
-- Introduce hardware-information abstractions.
-- Evaluate modern audio and editor integrations.
-- Improve build automation and development workflows.
+- Primary modern target **`net10.0` + MonoGame 3.8.6.1 DesktopGL**; time-boxed legacy **`net48` + MonoGame 3.6.0.1625 DesktopGL** parity/rollback reference.
+- Shared **`netstandard2.0` `UsagiEngine.Core`** with no MonoGame references.
+- `Hardware.Info` system-information adapter and ImGui editor overlay on both hosts.
+- Modern-host FM synthesis via `NukedOPL3Sharp` (separately linked, `LGPL-2.1-only`); legacy host uses a simple silent FM stub. The shared `IFmSynth` boundary is designed to remain OPNA-compatible.
+- Small P4.1 spikes, staged P4.2 migration, then P4.3–P4.7 implementation with tests and no silent feature claims.
 
 Technology choices remain subject to compatibility, licensing, architectural fit, and validation.
 
@@ -182,24 +170,47 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 
 ## Technology Stack
 
-### Original implementation
+### Current implementation (legacy baseline at Stage 2/P3)
 
 - **Language:** C#
 - **Framework:** .NET Framework 4.5
-- **Game framework:** MonoGame 3.x / XNA-style APIs (exact original version not recorded; Stage 1 baseline toolchain is 3.6.0.1625 — see [docs/dependencies.md](docs/dependencies.md))
-- **IDE/toolchain:** Visual Studio 2017-era solution and MSBuild
-- **Content pipeline:** MonoGame Content Builder
-- **Platform integrations:** WMI, Win32, filesystem, and Console.Beep
+- **Game framework:** MonoGame 3.x DesktopGL (Stage 1 baseline/Windows VM toolchain: `3.6.0.1625` — see [docs/dependencies.md](docs/dependencies.md))
+- **Toolchain:** legacy Visual Studio 2017-era solution; builds with `xbuild` + Mono 6.8 on Linux and MSBuild/MonoGame SDK on Windows
+- **Content pipeline:** MonoGame Content Builder (9 runtime `.xnb` content assets; 1 runtime map)
+- **Platform integrations:** WMI, Win32 keyboard LEDs, filesystem and `Console.Beep` behind host interfaces with portable fallbacks
+- **Tests:** custom headless .NET Framework console runner (`./tests/run-tests.sh`), 124 tests; no CI pipeline yet
 
-### Candidate technologies
+### Planned P4 stack (not yet dependencies)
 
-The following are not current dependencies of the P3 code. For P4, the owner has selected target stacks and delivery roles (recorded 2026-12-29, **planned only — not implemented**; see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)):
+The following stacks and roles were selected for P4 (recorded 2026-12-29, **planned only — not implemented**; see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)):
 
-- **Modern .NET and MonoGame** — selected modern target `net10.0` + MonoGame `3.8.6.1` DesktopGL, plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL sharing a `netstandard2.0` `UsagiEngine.Core` (no MonoGame reference).
+- **Modern .NET and MonoGame** — primary `net10.0` + MonoGame `3.8.6.1` DesktopGL, plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL sharing a `netstandard2.0` `UsagiEngine.Core` (no MonoGame reference).
 - **Hardware.Info** — selected system-information abstraction (`110.0.0.1` candidate, MIT, `netstandard2.0`) on both hosts behind `ISystemInfoProvider`.
 - **NukedOPL3Sharp** — selected OPL3-like FM chip (`1.3.1` candidate, `LGPL-2.1-only`) on the modern `net10.0` host via a separate dynamically linked adapter; legacy `net48` host uses a silent FM stub and reports `synth_bgm` unavailable. `IFmSynth` is designed to stay OPNA-compatible for a future backend on both runtimes.
 - **ImGui.NET** — selected editor binding (candidate `1.91.6.1` with `netstandard2.0` target) for dev/tools overlays on both hosts, with shared editor UI and separate per-MonoGame-version renderers.
 - **Spice86 components / Spice86.Audio** — earlier PC Speaker/PIT/mixer research candidates; P4.4 prefers a managed square-wave renderer with MonoGame `DynamicSoundEffectInstance` streaming where equivalent, verified in P4.1.
+- **Licensing posture:** Usagi's own code is intended to be Apache-2.0; `NukedOPL3Sharp` remains `LGPL-2.1-only` via unmodified separate-DLL dynamic linking only. Root license/legal clearance and historical font provenance remain open KI-17 gates.
+
+---
+
+## Verification (current Stage 2/P3 baseline)
+
+On Linux with Mono 6.8/`xbuild`:
+
+```sh
+# Headless test suite (124 tests)
+./tests/run-tests.sh
+
+# Debug / Release builds
+xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Debug "/p:Platform=Any CPU"
+xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU"
+
+# Release output allowlist check
+bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug
+bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release
+```
+
+Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Interactive smoke runs and package archives are not yet produced by these commands.
 
 ---
 
@@ -221,9 +232,11 @@ The project follows a few principles:
 The project is accompanied by documentation intended to keep the modernisation process traceable:
 
 - `architecture.md` — architecture and current-state audit.
-- `dependencies.md` — original dependencies and candidate replacements.
+- `dependencies.md` — original dependencies, candidate replacements and planned P4 stack.
 - `known-issues.md` — known defects, unfinished features, and technical risks.
-- `roadmap.md` — planned modernisation phases and priorities.
+- `roadmap.md` — roadmap phases, validation gates and recorded owner decisions.
+- `map-format.md` — versioned `USAGIMAP` v1 `.ubm` binary map format.
+- `testing.md` — headless test architecture, coverage, commands and limitations.
 - `dialogue.md` — dialogue/script grammar and completion rules.
 - `intro.md` — intro phase timeline, skip and credits behaviour.
 - `geometry.md` — render/collision circle policy, legacy toggle and viewport refresh.
