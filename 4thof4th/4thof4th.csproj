@@ -135,13 +135,6 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Content\FX\VHS.fx" />
-    <Content Include="doc %28obsoleto e inutil%29\Esquemas del proyecto.txt" />
-    <Content Include="doc %28obsoleto e inutil%29\how-works-monogame.txt" />
-    <Content Include="doc %28obsoleto e inutil%29\LICENSE.txt" />
-    <Content Include="doc %28obsoleto e inutil%29\Virtual-Key Codes.txt" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\ClassLibrary1\Structures.csproj">
       <Project>{624254c2-38c1-4159-951f-538fa269f3ca}</Project>
       <Name>Structures</Name>

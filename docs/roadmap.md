@@ -31,6 +31,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **KI-14 / roadmap 3.1 — feature-support inventory (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `FeatureSupport` diagnostics for unimplemented `FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm` and `pcm_bgm` flags; `sceneLoader` exposes `FeatureDiagnostics` and shows the active warning. Menu removes the nonfunctional Resolution option and renames fixed-map loading to “Cargar Escena Demo”. Game Over now draws restart/menu instructions with `Z` restart and `X` return-to-menu. Added 3 feature-support tests (113 total). See [feature-support.md](feature-support.md), [testing.md](testing.md) and KI-14.
 
+**KI-15 / roadmap 3.2 — authoritative content/output manifest (2026-12-29): COMPLETE for headless validation gate and Linux/Mono builds.** Added `4thof4th/content-manifest.txt` classifying 9 runtime content assets, 1 runtime map, 19 source-only assets and 1 experimental shader; removed unused `ori_background_battle` from `Content.mgcb`, and VHS/historical docs from project Content items. Added `tools/verify-output.sh` allowlist and 2 manifest/content smoke tests (115 total); draft `THIRD_PARTY_NOTICES.md` and recheck KI-17 provenance/notices (legal clearance/root license still open). See [content-manifest.md](content-manifest.md), [testing.md](testing.md) and KI-15/KI-17.
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -304,6 +306,8 @@ Prioritize user-facing honesty over retaining nonfunctional controls. The enemy 
 **Issues:** KI-15; recheck KI-17.
 
 Classify source-only, experimental, and runtime-required assets. Package both maps only if both are supported; compile/load VHS only if the effect is implemented and licensing is cleared. Add an output allowlist and content-load smoke test.
+
+**Stage 2 status (2026-12-29):** `content-manifest.txt` is authoritative for all tracked asset files (9 runtime content, 1 runtime map; `scenetest2.ubm`/fixtures/source material excluded; VHS experimental excluded). `Content.mgcb` and project Content items now match; `tools/verify-output.sh` enforces output allowlist; 2 manifest/smoke tests bring suite to 115; Linux/Mono Debug/Release builds pass. KI-17 notices/provenance rechecked and drafted in `THIRD_PARTY_NOTICES.md`; full legal clearance/root license and actual OS/package smoke remain open. See [content-manifest.md](content-manifest.md), [testing.md](testing.md) and KI-15/KI-17.
 
 ### 3.3 Define the retro-audio content and behavior contract
 

@@ -230,6 +230,7 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `geometry.md` — render/collision circle policy, legacy toggle and viewport refresh.
 - `player-projectiles.md` — player input semantics, life rules and projectile motion.
 - `feature-support.md` — menu, scene-flag and placeholder support decisions.
+- `content-manifest.md` — runtime/source/experimental asset classification and output allowlist.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 
 ---

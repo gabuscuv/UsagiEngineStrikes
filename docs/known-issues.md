@@ -29,9 +29,9 @@
 | KI-12 | Generic projectile initialization and angular movement are inconsistent | Medium | Resolved in Stage 2 headless validation: constructor position, degree/radian-correct time-based orbit/fired motion, time-based player bullets; 106 total tests |
 | KI-13 | OS-information, file, keyboard, and beep integrations lack compatibility boundaries | Medium | Owner decision 2026-12-26 cross-platform; bounded provider/audio/keyboard boundaries implemented 2026-12-28; Windows runtime unverified |
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Resolved for Stage 2 features: inventory + explicit diagnostics/UI decisions; audio/enemy/FX placeholders disabled with diagnostics (113 tests); scheduling remains 4.4/4.5 |
-| KI-15 | Content and map packaging have drifted from the source inventory | Low | Confirmed configuration drift |
-| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed |
-| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Confirmed inventory gap, not a legal conclusion |
+| KI-15 | Content and map packaging have drifted from the source inventory | Low | Resolved in Stage 2 headless validation: authoritative manifest, 9 runtime content +1 runtime map, output allowlist and smoke tests (115 total); real package smoke unverified |
+| KI-16 | There is no automated regression or CI safety net | High (maintenance) | Confirmed; standalone 115-test suite exists; CI/release automation remains open |
+| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Inventory/notices drafted after content-manifest recheck; legal clearance, exact font terms and project root license remain open |
 | KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
 ---
@@ -532,7 +532,7 @@ Create a feature-support inventory. For each option/field, choose implement, exp
 
 **Severity:** Low for the current fixed-map flow; Medium for future map/shader distribution.
 
-**Status:** Confirmed configuration drift; runtime impact is conditional on intended use.
+**Status:** Confirmed configuration drift; runtime impact is conditional on intended use. **Resolved for Stage 2 packaging (2026-12-29):** `4thof4th/content-manifest.txt` is authoritative for all tracked asset files (9 runtime-content, 1 runtime-map, 19 source-only, 1 experimental); `Content.mgcb` builds only the 9 runtime content assets; only `maps/scenetest.ubm` is copied as a runtime map; source fixtures, `scenetest2.ubm`, `scircle_orig.png`, `ori_background_battle.png` and VHS are not packaged/built. `tools/verify-output.sh` enforces the release output allowlist, and 2 manifest/content smoke tests ensure classification/build consistency and logical-name loading (115 total tests pass); Linux/Mono Debug/Release builds pass. Actual packaged OS archives and smoke remain for roadmap 3.5. See [content-manifest.md](content-manifest.md) and [testing.md](testing.md).
 
 **Suggested investigation or fix**
 
@@ -597,7 +597,7 @@ First add characterization tests around current map DTOs and deterministic logic
 
 **Severity:** Medium and a potential release blocker; no runtime impact.
 
-**Status:** Confirmed documentation/inventory gap. This audit does not conclude that any license has been violated.
+**Status:** Confirmed documentation/inventory gap. This audit does not conclude that any license has been violated. **Rechecked after content-manifest work (2026-12-29):** `THIRD_PARTY_NOTICES.md` records known runtime provenance/notices (KTEGAKI/Spicy-Sweet, PERFECT DOS VGA 437/Zeh Fernando, Arial not redistributed, project art, MonoGame/SDL/OpenAL), excludes the GPL VHS shader from runtime output, and lists source-only material. Exact license texts/legal clearance for historical font terms, upstream runtime license files, and the project's own root license remain open release-review items; this is not a legal conclusion.
 
 **Suggested investigation or fix**
 

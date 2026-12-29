@@ -1,0 +1,34 @@
+# Authoritative content and packaging manifest for 4thof4th.
+# Format: category|path (relative to 4thof4th/)|runtime-logical-name|notes
+# Categories: runtime-content, runtime-map, source-only, experimental
+# Content.mgcb is build configuration, not a packaged asset.
+runtime-content|Content/Background/background_battle.png|Background/background_battle|Battle background
+runtime-content|Content/Fonts/FontDOS.spritefont|Fonts/FontDOS|BIOS/dialogue font
+runtime-content|Content/Fonts/KTEGAKI.spritefont|Fonts/KTEGAKI|Menu/title font
+runtime-content|Content/Fonts/KTEGAKI_SMALL.spritefont|Fonts/KTEGAKI_SMALL|Small menu font
+runtime-content|Content/Fonts/debug.spritefont|Fonts/debug|Debug/intro font (build requires Arial installed)
+runtime-content|Content/Sprites/characters/player.png|Sprites/characters/player|Player sprite
+runtime-content|Content/Sprites/misc/dcircule.png|Sprites/misc/dcircule|Emitter sprite
+runtime-content|Content/Sprites/misc/scircle.png|Sprites/misc/scircle|Projectile/player bullet sprite
+runtime-content|Content/Sprites/misc/star.png|Sprites/misc/star|Menu star sprite
+runtime-map|maps/scenetest.ubm|maps/scenetest.ubm|Primary demo runtime map
+source-only|Content/Background/ori_background_battle.png||Unused background source; excluded from build/output
+source-only|Content/Fonts/DOS_font_win.ttf||Font source input; not packaged directly
+source-only|Content/Fonts/KTEGAKI.ttf||Font source input; not packaged directly
+source-only|Content/Fonts/Perfect DOS VGA 437.ttf||Unused font source variant; not packaged
+source-only|Content/Sprites/misc/scircle_orig.png||Unused sprite source; excluded from build/output
+source-only|maps/scenetest.json||Stage 1 JSON migration fixture; not packaged
+source-only|maps/scenetest.wiml||Legacy BinaryFormatter fixture; not packaged
+source-only|maps/scenetest2.json||Stage 1 JSON migration fixture; not packaged
+source-only|maps/scenetest2.ubm||Secondary repository fixture (declares unsupported Enemy=true); not packaged
+source-only|maps/scenetest2.wiml||Legacy BinaryFormatter fixture; not packaged
+source-only|doc (obsoleto e inutil)/Diagrama de Clases.dia||Historical design document
+source-only|doc (obsoleto e inutil)/Diagrama de Clases.png||Historical design document
+source-only|doc (obsoleto e inutil)/Esquemas del proyecto.txt||Historical design notes
+source-only|doc (obsoleto e inutil)/LICENSE.txt||Historical font attribution notes
+source-only|doc (obsoleto e inutil)/Virtual-Key Codes.txt||Historical reference notes
+source-only|doc (obsoleto e inutil)/fonts/Perfect DOS VGA 437 Win.ttf||Historical font copy; not packaged
+source-only|doc (obsoleto e inutil)/fonts/Perfect DOS VGA 437.ttf||Historical font copy; not packaged
+source-only|doc (obsoleto e inutil)/fonts/dos437.txt||Historical font provenance/readme
+source-only|doc (obsoleto e inutil)/how-works-monogame.txt||Historical engine notes
+experimental|Content/FX/VHS.fx||GPL-licensed shader; not compiled/loaded or packaged pending implementation/license review
