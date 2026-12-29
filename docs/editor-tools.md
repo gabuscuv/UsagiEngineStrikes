@@ -50,6 +50,7 @@ The overlay provides:
 
 - The host adapter owns the ImGui context, font atlas texture, preview textures (loaded through a separate `ContentManager`), effect/rasterizer resources and input event subscription.
 - `imgui.ini` and ImGui log file output are disabled (`IniFilename`/`LogFilename` set to null) so the overlay does not write configuration files beside the executable or in the working directory.
+- While the overlay is open, the host sets `Game.IsMouseVisible = true` so MonoGame's normally hidden OS cursor is visible over ImGui; closing or disposing the overlay restores the previous mouse-visibility value.
 - Every frame saves and restores viewport, scissor rectangle, rasterizer state, blend state, depth-stencil state and sampler slot 0 after drawing the overlay over the scene.
 - `GraphicsDevice.DeviceReset` disposes and rebuilds renderer resources, reloads the font texture and invalidates preview texture caches.
 - Disposal is idempotent and unsubscribes input events, unregisters preview textures, disposes the preview content manager, font/effect/state resources and destroys the ImGui context during shutdown.

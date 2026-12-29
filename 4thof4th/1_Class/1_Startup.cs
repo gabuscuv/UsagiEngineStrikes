@@ -47,7 +47,7 @@ namespace _4thof4th
             GameStateManager.Instance.AddScreen(new Menu(GraphicsDevice,graphics));
             //GameStateManager.Instance.AddScreen(new sceneLoader(_4thof4th.Utils.GamePaths.MapPath("scenetest.ubm"), false, GraphicsDevice, graphics));
 #if USAGI_TOOLS
-            editorOverlay = new ImGuiHostOverlay(GraphicsDevice, Window, Services, Content.RootDirectory);
+            editorOverlay = new ImGuiHostOverlay(GraphicsDevice, Window, Services, Content.RootDirectory, this);
             previousEditorToggle = Keyboard.GetState().IsKeyDown(Keys.F10);
 #endif
         }

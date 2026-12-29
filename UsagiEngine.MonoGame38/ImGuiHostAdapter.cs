@@ -22,6 +22,8 @@ namespace _4thof4th
     internal sealed class ImGuiHostOverlay : IDisposable
     {
         private readonly GraphicsDevice graphicsDevice;
+        private readonly Game host;
+        private readonly bool previousMouseVisible;
         private readonly ImGuiInputAdapter input;
         private readonly ImGuiMonoGameRenderer renderer;
         private readonly EditorOverlayUi ui;
@@ -30,17 +32,23 @@ namespace _4thof4th
         private readonly HashSet<string> failedPreviewPaths = new HashSet<string>(StringComparer.Ordinal);
         private ContentManager previewContent;
         private int previewGeneration;
+        private bool mouseVisibilityApplied;
+        private bool mouseShown;
         private bool disposed;
 
         public ImGuiHostOverlay(
             GraphicsDevice graphicsDevice,
             GameWindow window,
             IServiceProvider services,
-            string contentRoot)
+            string contentRoot,
+            Game host)
         {
             if (graphicsDevice == null) throw new ArgumentNullException("graphicsDevice");
             if (window == null) throw new ArgumentNullException("window");
+            if (host == null) throw new ArgumentNullException("host");
             this.graphicsDevice = graphicsDevice;
+            this.host = host;
+            previousMouseVisible = host.IsMouseVisible;
             string resolvedContentRoot = ResolveContentRoot(contentRoot);
             controller = SceneEditorController.Create(resolvedContentRoot);
             ui = new EditorOverlayUi(controller);
@@ -50,6 +58,7 @@ namespace _4thof4th
             previewGeneration = renderer.Generation;
             previewContent = new ContentManager(services, resolvedContentRoot);
             input.Enabled = ui.Visible;
+            SyncMouseVisibility();
         }
 
         public bool IsOpen { get { return ui.Visible; } }
@@ -94,6 +103,7 @@ namespace _4thof4th
                 input.Snapshot();
                 input.Enabled = true;
             }
+            SyncMouseVisibility();
         }
 
         public void Update(float deltaSeconds)
@@ -101,10 +111,12 @@ namespace _4thof4th
             if (disposed || !ui.Visible)
             {
                 input.Enabled = false;
+                SyncMouseVisibility();
                 return;
             }
             EnsurePreviewGeneration();
             input.Enabled = true;
+            SyncMouseVisibility();
             renderer.BeginFrame(deltaSeconds, delegate(ImGuiIOPtr io)
             {
                 input.Poll(io, graphicsDevice, ui.Visible);
@@ -113,8 +125,13 @@ namespace _4thof4th
 
         public void Draw()
         {
-            if (disposed || !ui.Visible) return;
+            if (disposed || !ui.Visible)
+            {
+                SyncMouseVisibility();
+                return;
+            }
             ui.Draw();
+            SyncMouseVisibility();
             if (!ui.Visible)
             {
                 input.Enabled = false;
@@ -145,8 +162,23 @@ namespace _4thof4th
             }
             finally
             {
+                try
+                {
+                    if (host != null) host.IsMouseVisible = previousMouseVisible;
+                }
+                catch (Exception) { }
                 renderer.Dispose();
             }
+        }
+
+        private void SyncMouseVisibility()
+        {
+            if (disposed || host == null) return;
+            bool show = ui.Visible;
+            if (mouseVisibilityApplied && show == mouseShown) return;
+            host.IsMouseVisible = show || previousMouseVisible;
+            mouseShown = show;
+            mouseVisibilityApplied = true;
         }
 
         private IntPtr GetPreviewTexture(string logicalPath)

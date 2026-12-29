@@ -68,6 +68,14 @@ namespace CharacterizationTests
                 "host renderer saves and restores graphics state");
             Assert.True(legacyAdapter.IndexOf("savedViewport", StringComparison.Ordinal) >= 0,
                 "legacy host renderer saves and restores graphics state");
+            Assert.True(modernAdapter.IndexOf("IsMouseVisible", StringComparison.Ordinal) >= 0,
+                "modern host shows the cursor while the editor overlay is open");
+            Assert.True(legacyAdapter.IndexOf("IsMouseVisible", StringComparison.Ordinal) >= 0,
+                "legacy host shows the cursor while the editor overlay is open");
+            Assert.True(modernAdapter.IndexOf("previousMouseVisible", StringComparison.Ordinal) >= 0,
+                "modern host restores previous cursor visibility");
+            Assert.True(legacyAdapter.IndexOf("previousMouseVisible", StringComparison.Ordinal) >= 0,
+                "legacy host restores previous cursor visibility");
 
             string verifyScript = ReadRepoFile("tools/verify-output.sh");
             Assert.Contains("legacy-tools", verifyScript);
