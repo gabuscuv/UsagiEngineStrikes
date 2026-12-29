@@ -31,7 +31,7 @@
 | KI-14 | Several exposed feature flags/options have no implementation | Low | Resolved for Stage 2 features: inventory + explicit diagnostics/UI decisions; audio/enemy/FX placeholders disabled with diagnostics (113 tests); scheduling remains 4.4/4.5 |
 | KI-15 | Content and map packaging have drifted from the source inventory | Low | Resolved in Stage 2 headless validation: authoritative manifest, 9 runtime content +1 runtime map, output allowlist and smoke tests (115 total); real package smoke unverified |
 | KI-16 | There is no automated regression or CI safety net | High (maintenance) | Standalone 124-test suite and output allowlist exist; CI/release automation remains open |
-| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Inventory/notices drafted after content-manifest recheck; legal clearance, exact font terms and project root license remain open |
+| KI-17 | Third-party licensing/provenance is not release-ready | Medium (release) | Inventory/notices drafted; owner selected Apache-2.0 for Usagi code and LGPL-2.1-only dynamic-link rules for P4 Nuked (planned); root LICENSE file, legal clearance and exact font terms remain open |
 | KI-18 | Multi-color UI gradients use inconsistent axes | Low | Resolved in Stage 2 headless validation: normalized X/Y axes, documented corner mappings, validation and 4 pixel tests (110 total) |
 
 ---
@@ -602,6 +602,8 @@ First add characterization tests around current map DTOs and deterministic logic
 **Suggested investigation or fix**
 
 **Owner decision (2026-12-26):** prototype binaries may be distributed, with the required third-party notices. Inventory each redistributed asset, original source, author, license version, modifications, and redistribution obligations. Decide and add the project’s own license with the owner’s approval, generate third-party notices for the actual package, and obtain legal advice for GPL/asset compatibility if distributing the shader or derivatives.
+
+**Owner decision (2026-12-29 — P4 licensing posture, NOT STARTED):** Usagi's own code is intended to be released under **Apache-2.0** (root `LICENSE` file and legal clearance still to be completed). Future P4 archives on modern `net10.0` that enable `NukedOPL3Sharp` must treat it as **`LGPL-2.1-only`**: unmodified separate dynamically linked `NukedOPL3Sharp.dll` (no source copying into Core, no ILMerge/static merge), `LICENSES/LGPL-2.1.txt`, explicit `THIRD_PARTY_NOTICES.md` entry, exact corresponding source zip + build instructions and `RELINKING.md`. Legacy `net48` uses a silent FM stub and ships no Nuked DLL. P4 also adds MIT notices for `Hardware.Info` and ImGui.NET/cimgui/Dear ImGui notices for tools builds. Apache-2.0 licensing of Usagi code does not clear historical font/art terms; those stay open. Rules recorded in [p4-migration-plan.md](p4-migration-plan.md) section 6 and `THIRD_PARTY_NOTICES.md`.
 
 **How to validate**
 

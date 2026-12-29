@@ -33,6 +33,8 @@
 
 Supported scenes (`scenetest.ubm`) produce no diagnostics. The secondary fixture (`scenetest2.ubm`) is valid map data but declares `Enemy=true`, so loading it exposes an explicit unsupported-enemy diagnostic instead of silently pretending enemies exist.
 
+**Planned P4.5 change (owner decision 2026-12-29 — NOT implemented):** `FeatureSupport` will take host-capability context rather than one static global list. On the modern `net10.0` host, `synth_bgm` becomes supported once the `NukedOPL3Sharp` adapter and scheduler pass verification. On the time-boxed legacy `net48` host, FM uses a silent stub (`IsAvailable=false`, no-op rendering) and `synth_bgm` remains **unavailable with an explicit diagnostic** explaining the stub/silent state. Today's runtime behavior is unchanged and still follows the table above. See [p4-migration-plan.md](p4-migration-plan.md) and [audio-contract.md](audio-contract.md).
+
 ## 3. Gameplay and engine placeholders
 
 | Area | Decision | Notes |

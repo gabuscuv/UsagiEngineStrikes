@@ -39,6 +39,8 @@ This is a proposed sequence, not work performed. The central constraint is to av
 
 **P3.5 — prototype release candidate check (2026-12-29): HEADLESS BUILD/TEST GATE PASSES; NOT APPROVED FOR DISTRIBUTION.** From clean outputs, Linux/Mono Debug/Release builds succeed with 9/9 content assets, all 124 tests pass, and both outputs pass `tools/verify-output.sh` (26 files each; no ClickOnce/VHS/fixtures/unexpected files). Notices, signing/version identity, OS smoke matrix and distribution limitations are recorded in [release-candidate.md](release-candidate.md); Windows/macOS/current interactive smoke, legal clearance/root license, version/archive policy and audio/editor/WMI runtime validation remain open release gates. See KI-02, KI-16, KI-17.
 
+**P4 planning — owner decisions recorded (2026-12-29): PLANNED ONLY, NOT STARTED.** The owner approved a shared **`netstandard2.0` `UsagiEngine.Core` without MonoGame references**, a primary **`net10.0` + MonoGame 3.8.6.1 DesktopGL** host, and a **time-boxed legacy `net48` + MonoGame 3.6 DesktopGL parity/rollback host** (fallback `net472` if 4.8 breaks MonoGame 3.6; never `4.5`). Hardware.Info and the ImGui editor target both hosts; FM audio uses `NukedOPL3Sharp` via a dynamically linked adapter on modern only and a **silent stub** on legacy. Usagi's own code is intended to be Apache-2.0, with `NukedOPL3Sharp` kept `LGPL-2.1-only` via unmodified separate-DLL linking. The `IFmSynth` boundary is kept OPNA-forward compatible. No P4 implementation has begun; full plan, verified package TFMs, license rules, allowlist profiles and retirement gate are in [p4-migration-plan.md](p4-migration-plan.md).
+
 ## Priorities
 
 - **P0 — Baseline and containment:** required before substantive changes or distribution.
@@ -382,6 +384,8 @@ Include isolated spikes for the candidate libraries listed in [dependencies.md](
 
 Verify that every selected component works on each claimed OS/architecture and has acceptable package/transitive licenses. For audio components, verify embedding without a complete DOS VM, deterministic PCM, and real-time CPU/allocation budgets. For ImGui, additionally verify native `cimgui` loading per runtime identifier, renderer/MonoGame API compatibility, font/UTF-8 support, DPI scaling, and keyboard/mouse capture. Select one mutually compatible .NET/MonoGame/library version set; do not add packages to the legacy .NET Framework 4.5 projects merely because a NuGet restore appears possible.
 
+**Owner decision (2026-12-29 — refines the generic guidance above; NOT STARTED):** instead of one single MonoGame/.NET version set, select **two pinned host stacks sharing a `netstandard2.0` Core**: modern **`net10.0` + `MonoGame.Framework.DesktopGL` 3.8.6.1** and time-boxed legacy **`net48` + `MonoGame.Framework.DesktopGL` 3.6.0.1625** (fallback `net472` if 4.8 fails with MonoGame 3.6; never `4.5`). Candidate versions verified from NuGet metadata for the spikes: `Hardware.Info` 110.0.0.1 (MIT, `netstandard2.0`), `ImGui.NET` 1.91.6.1 (has `netstandard2.0` target), `NukedOPL3Sharp` 1.3.1 (`net10.0`/`net8.0`/`netstandard2.1`, `LGPL-2.1-only` — **modern host only**, never in `net48` or `netstandard2.0` Core). Full spike checklist in [p4-migration-plan.md](p4-migration-plan.md).
+
 ### 4.2 Migrate in small, reversible steps
 
 Suggested order:
@@ -395,6 +399,8 @@ Suggested order:
 7. Update content build and CI; compare generated assets and runtime behavior against the baseline.
 
 Each step should build and pass tests independently. Avoid mixing broad naming/style cleanup into migration commits.
+
+**Owner decision (2026-12-29 — PLANNED, NOT STARTED):** the Core target for step 1 is **`netstandard2.0`** in a new `UsagiEngine.Core` project with **zero MonoGame references**. Alongside migrating `Structures`/map/editor code first, extract pure gameplay simulation behind Core ports, then build **two separate executables**: time-boxed legacy **`net48`** (MonoGame 3.6.0.1625, `net472` fallback only if needed) and primary **`net10.0`** (MonoGame 3.8.6.1). Never load both MonoGame versions in one process. Content `.xnb` files are rebuilt per host pipeline and `tools/verify-output.sh` gains explicit per-host/per-configuration allowlists (normal player vs dev/tools builds). Ordered extraction steps and test strategy are in [p4-migration-plan.md](p4-migration-plan.md) (sections 3, 7 and 9).
 
 ### 4.3 Replace direct WMI queries with `Hardware.Info`
 
@@ -412,6 +418,8 @@ Each step should build and pass tests independently. Avoid mixing broad naming/s
 **Validation gate**
 
 Provider fixtures cover missing/null/short/nonnumeric and multi-device data, slow/failing discovery, and exact intro formatting. No direct `System.Management` usage remains in game source. The intro reaches gameplay with safe fallback values on every supported OS, and clean-package restore plus third-party notices pass in CI.
+
+**Owner decision (2026-12-29 — PLANNED, NOT STARTED):** `Hardware.Info` is delivered on **both** hosts (modern `net10.0` and time-boxed legacy `net48`) using pinned **`Hardware.Info` 110.0.0.1** (`MIT`, `netstandard2.0` verified) behind a shared adapter implementing `ISystemInfoProvider` with the existing timeout/fallback policy. P4.1 verifies `System.Management` 8.0.0 binding on Windows `net48` and non-WMI discovery on Linux Mono, and P4.2 records transitive DLLs in per-host allowlists/notices. See [p4-migration-plan.md](p4-migration-plan.md) (section 4.3).
 
 ### 4.4 Replace `Console.Beep` with software PC Speaker emulation
 
@@ -447,6 +455,8 @@ Automated PCM tests cover existing 32/80/98/130/146/155 Hz material, rests, inva
 
 Golden PCM/register-log tests prove deterministic note timing, patch changes, pitch, looping, voice stealing, reset, and stereo output against pinned references. Tests include malformed clips, missing banks, rapid scene transitions, simultaneous beeper/FM playback, and long-run underrun/allocation checks. Manual listening confirms the intended retro-FM character on every supported OS, all assets/notices are packaged, and no silent placeholder remains behind an enabled `synth_bgm` flag.
 
+**Owner decision (2026-12-29 — Option B, PLANNED, NOT STARTED):** FM uses `NukedOPL3Sharp` **1.3.1** only on the modern **`net10.0`** host behind Core's `IFmSynth` boundary, dynamically linking an **unmodified separate `NukedOPL3Sharp.dll`**. On the legacy **`net48`** time-boxed host, use a **simple silent `StubFmSynth` stub** — do **not** implement a second FM synthesizer there. Legacy `synth_bgm` remains unsupported/diagnosed via host-aware `FeatureSupport` (never silently claimed to play), which intentionally satisfies the feature-honesty rule on legacy through explicit unavailability rather than fake playback. `IFmSynth` (`netstandard2.0`, no MonoGame/Nuked types, plain `float[]` PCM buffers, 4-op `FmPatch`, `int` register address for OPNA `>= 0x100` banks, `SynthCapabilities`) must stay OPNA-forward compatible so a future OPNA backend can run on both hosts. Usagi code is Apache-2.0; Nuked stays `LGPL-2.1-only` (separate-DLL dynamic linking only, full license text, notices, exact corresponding source and relink docs in modern archives containing it; never in Core, never ILMerged/embedded, never modified-and-relicensed). `USAGIFM 1` v1 OPL3 register patches must not be blindly replayed into OPNA registers. Full contract and packaging checklist in [p4-migration-plan.md](p4-migration-plan.md) and [audio-contract.md](audio-contract.md) section 6.
+
 ### 4.6 Implement an ImGui Structures editor (in-game first, standalone optional)
 
 **Issues:** KI-03, KI-14, KI-15, KI-16.  
@@ -466,6 +476,8 @@ Golden PCM/register-log tests prove deterministic note timing, patch changes, pi
 
 Round-trip tests cover migrated versions of both existing maps, every supported field, Unicode/multiline text, empty/null collections, typed enemies, invalid asset paths, schema versions, undo/redo, dirty state, failed writes, and atomic backup recovery. Interactive tests cover input capture, gameplay pause/preview/reload, resize/fullscreen/DPI changes, repeated overlay/scene transitions, and resource cleanup. A normal release remains unchanged with the editor disabled; a tools build works on every claimed desktop OS, and standalone output—if shipped—produces byte-equivalent documents to the in-game host for the same edit sequence.
 
+**Owner decision (2026-12-29 — PLANNED, NOT STARTED):** the in-game ImGui overlay is wanted on **both** hosts during the legacy time-box (`net48` + MonoGame 3.6 and `net10.0` + MonoGame 3.8.6.1). Use a `netstandard2.0`-targeting `ImGui.NET` version on both (candidate `1.91.6.1`, verified `netstandard2.0` asset exists, native `cimgui` on Mono/`net48` to be proven in P4.1) with one shared editor UI layer over `SceneEditorSession` and **separate per-MonoGame-version renderer/input adapters** compiled into the host libraries (not a single prebuilt renderer NuGet tied to one MonoGame version). Normal player builds on both hosts exclude editor controls and `ImGui.NET`/`cimgui` binaries via per-host output allowlists. See [editor-scope.md](editor-scope.md) section 3 and [p4-migration-plan.md](p4-migration-plan.md) section 4.6.
+
 ### 4.7 Reduce architectural coupling after behavioral parity
 
 Once tests are green, consider:
@@ -477,6 +489,8 @@ Once tests are green, consider:
 - Removal of unused template references and dead placeholders only after feature decisions.
 
 These are maintainability improvements, not prerequisites for the correctness fixes.
+
+**Owner decision (2026-12-29 — PLANNED, NOT STARTED):** simulation-to-MonoGame decoupling starts earlier as part of extracting `UsagiEngine.Core` (`netstandard2.0`, no MonoGame reference) in 4.2b, because Core cannot reference `MonoGame.Framework`. Step 4.7 then finishes constructor injection, immutable DTO cleanup and dead-template removal across both hosts after parity is green (without extending the legacy host past its section-8 retirement gate in [p4-migration-plan.md](p4-migration-plan.md)).
 
 ---
 

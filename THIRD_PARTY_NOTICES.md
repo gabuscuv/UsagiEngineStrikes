@@ -1,6 +1,14 @@
 # Third-Party Notices and Provenance (Prototype)
 
-This file records the known provenance of assets in the prototype. It is an inventory, not legal advice. The project's own root license and final legal clearance of historical font terms remain release-review items (KI-17).
+This file records the known provenance of assets in the prototype. It is an inventory, not legal advice. The project's own root license file and final legal clearance of historical font terms remain release-review items (KI-17). Per the 2026-12-29 owner decision recorded in [docs/p4-migration-plan.md](docs/p4-migration-plan.md), Usagi's own code is intended to be licensed under **Apache-2.0** (third-party components remain under their own licenses); adding the root `LICENSE` file and completing font/asset clearance are still pending work.
+
+## Planned P4 dependencies (NOT currently shipped in P3 outputs)
+
+The packages below are **not** in current build outputs and must only appear in `THIRD_PARTY_NOTICES.md` shipping bundles once actually packaged in a P4 archive:
+
+- **`NukedOPL3Sharp` 1.3.1** (planned modern `net10.0` FM host only; copyright Stefan Hueg & nukeykt) — **`LGPL-2.1-only`**. Must ship as an unmodified, separately replaceable `NukedOPL3Sharp.dll` (never merged/embedded into Core or the executable and never source-compiled into `UsagiEngine.Core`). Any archive containing it must include full `LICENSES/LGPL-2.1.txt`, a prominent notice that it is used via dynamic linking and is not covered by Apache-2.0, exact corresponding source (`third_party/NukedOPL3Sharp-<commit>-source.zip` plus build instructions) and `RELINKING.md` instructions. No archive ships Nuked on the legacy `net48` host (which uses a silent stub).
+- **`Hardware.Info` 110.0.0.1** (planned both hosts, `MIT`) and its transitive packages (`Hardware.Info.Core`, `System.Management` 8.0.0, `System.CodeDom`, `Microsoft.Win32.Registry`, `System.Diagnostics.PerformanceCounter`, `Microsoft.Extensions.Logging.Abstractions`, as resolved) — include MIT/upstream license texts for the exact versions distributed.
+- **`ImGui.NET` 1.91.6.1** (candidate version to verify in P4.1 for both hosts, tools/dev configurations only), its native **`cimgui`** binaries and **Dear ImGui** — include the ImGui.NET and Dear ImGui/cimgui license notices in tools builds that package them.
 
 ## Runtime content
 

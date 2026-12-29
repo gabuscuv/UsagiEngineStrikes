@@ -36,6 +36,8 @@ Namespace `Structures` (no MonoGame/ImGui dependency):
 
 ## 3. In-game host and preview design (for roadmap 4.6)
 
+**Owner decision (2026-12-29 — PLANNED, NOT IMPLEMENTED):** the ImGui editor overlay is wanted on **both** hosts during the legacy time-box: modern `net10.0` + MonoGame 3.8.6.1 and legacy `net48` + MonoGame 3.6. Use one `ImGui.NET` version that supplies a `netstandard2.0` target (candidate `1.91.6.1`, pending native `cimgui` verification on Mono/`net48` and .NET 10) and a **single shared editor UI/panel codebase** over `SceneEditorSession`, with **separate MonoGame renderers/input adapters compiled per host** (no prebuilt renderer tied to only one MonoGame version). Normal player builds exclude the editor on both hosts; only dev/tools configurations ship `ImGui.NET`/`cimgui` files, governed by per-host output allowlists. Details in [p4-migration-plan.md](p4-migration-plan.md) (section 4.6).
+
 - **First host:** an in-game development overlay. A standalone desktop host is optional and only considered after the shared document/session API and ImGui panels work in-game; it must reuse the same API, not reimplement persistence.
 - **Mode/model:** explicit edit/preview mode toggle; editing cannot mutate a collection while gameplay updates it (pause or edit a cloned snapshot).
 - **Asset picking:** content-root-relative browsing only, restricted to approved content roots and supported asset types; no arbitrary filesystem paths.
