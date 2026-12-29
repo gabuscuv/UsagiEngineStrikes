@@ -1,7 +1,7 @@
-# P4 Dual-Runtime Migration Plan and Owner Decisions (Planned — Not Started)
+# P4 Dual-Runtime Migration Plan and Owner Decisions (In Progress — P4.1 Spikes)
 
 **Decision date:** 2026-12-29  
-**Status:** **PLANNED / NOT IMPLEMENTED.** This document records architecture and product decisions made by the owner plus NuGet target-framework metadata checked on 2026-12-29. No P4 branch, project file, package reference, source move or spike has been started by this change. Current code still builds as the P3 `v4.5` + MonoGame 3.x legacy layout described in [architecture.md](architecture.md) and [roadmap.md](roadmap.md).
+**Status:** **IN PROGRESS — `Stage2-P4` branch created; P4.1 compatibility/license spikes completed, production migration not started.** The legacy production projects still build as the P3 `v4.5` + MonoGame 3.x layout described in [architecture.md](architecture.md) and [roadmap.md](roadmap.md); no production package reference or source move has been made yet. Verified spike evidence is in [p4-spikes.md](p4-spikes.md).
 
 ---
 
@@ -209,19 +209,19 @@ Legacy `net48` + MonoGame 3.6 is maintained **only until the retirement criteria
 
 ---
 
-## 9. Planned execution sequence (NOT STARTED)
+## 9. Execution sequence (P4 branch started)
 
-When implementation is authorized (outside this documentation-only change):
+**Status 2026-12-29:** `Stage2-P4` was created from `main` (`3b15194`, `v0.2.0-rc.2`). P4.1 spikes ran in isolation on Linux with .NET SDK 10.0.405/Mono 6.8: MonoGame 3.8.6.1 `net10.0` build/reflection and 9-asset `.mgcb` rebuild passed; MonoGame 3.6.0.1625 `net48` compile/reflection passed (NuGet has no native libs; keep SDK natives); Hardware.Info 110.0.0.1 live Linux CPU/memory worked on `net48`/Mono and `net10.0`; ImGui.NET 1.91.6.1 native context worked on both; NukedOPL3Sharp 1.3.1 rendered non-zero PCM on `net10.0`. Exact evidence/limitations: [p4-spikes.md](p4-spikes.md). Windows/macOS interactive runtime, Windows WMI binding and device audio output remain follow-ups; production projects are unchanged until P4.2.
 
-1. Create branch **`Stage2-P4`** from `Stage2-P3` at `00ec5e1` (or its then-current documented tip if a later docs commit is included).
-2. **P4.1 spikes (small commits, isolated from production runtime until proven):**
+1. **Branch created:** `Stage2-P4` from `main` (`3b15194`, `v0.2.0-rc.2`).
+2. **P4.1 spikes (completed 2026-12-29, isolated from production runtime):**
    - Spike `net48` + `MonoGame.Framework.DesktopGL 3.6.0.1625` (SDK-style or PackageReference conversion without `MonoGameInstallDirectory` HintPaths): build on Mono 6.8 and Windows .NET 4.8; verify startup/graphics init, SDL2/OpenAL native loading, loading of the 9 content `.xnb` assets, and `DynamicSoundEffectInstance`. If `net48` fails specifically due to 4.8-vs-MonoGame-3.6 behavior, test `net472` (never `4.5`).
    - Spike `net10.0` + `MonoGame.Framework.DesktopGL 3.8.6.1`: window/graphics init, content build (`.mgcb` task vs code-first Content Builder), rebuilt SpriteFont rendering and `DynamicSoundEffectInstance` PCM output.
    - Spike `Hardware.Info 110.0.0.1` on `net48` and `net10.0` (Windows `System.Management` resolution and Linux Mono `/proc`/`/sys` paths).
    - Spike `ImGui.NET 1.91.6.1` on `net48`/Mono and `net10.0`, including native `cimgui` RID loading and a minimal custom MonoGame renderer compiled separately against 3.6 and 3.8.6.1.
    - Spike `NukedOPL3Sharp 1.3.1` on `net10.0` only: `USAGIFM 1` register/note drive, deterministic PCM render, `DynamicSoundEffectInstance` streaming, exact dependency/output file inventory and corresponding-source packaging format. Record all licenses and verify archive contents.
    - Commit verified P4.1 version matrix and update `docs/dependencies.md`/`THIRD_PARTY_NOTICES.md` with actual resolved graphs.
-3. **P4.2 in reversible steps (each independently buildable and test-green):**
+3. **P4.2 in reversible steps (NOT STARTED; each independently buildable and test-green):**
    - **P4.2a:** create `UsagiEngine.Core` (`netstandard2.0`, SDK-style) and move MonoGame-free code first: map format/reader/writer/loader, `SceneDocument`/`SceneEditorSession`/`SceneEnemyEntry`, `DialogueParser`, `CollisionGeometry`, `FeatureSupport` rules and `RetroAudioContract`. Update `Structures` to a compatible facade or fold cleanly while preserving the 128-test behavior contract. Raise legacy target to `net48` (or `net472` fallback from spike) and verify MonoGame 3.6.
    - **P4.2b:** extract pure simulation/state machines (intro, scene lifecycle rules, player/projectiles, battle phases) behind Core ports (`IRenderer2D`/draw commands, input snapshots, `IAudioOutput`, `ISystemInfoProvider`, paths). Keep the existing legacy executable working at every commit.
    - **P4.2c:** stand up both executables (`net48` + MG 3.6 and `net10.0` + MG 3.8.6.1) with per-host content outputs, explicit per-host allowlist profiles (`verify-output.sh`), `System.Management`/WMI behind `Hardware.Info` adapter, and automated CI build/test matrix. Remove machine-wide MonoGame install assumptions from migrated projects.

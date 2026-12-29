@@ -105,7 +105,7 @@ Current implementation highlights:
 - Central `Version.props` (`0.2.0-rc.2`) with generated assembly/file/informational versions and unsigned per-OS archive packaging (`tools/package-release.sh`).
 - A dependency-free headless test suite with **128 passing tests** (including lifecycle/error-cleanup regression coverage).
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and 128/128 tests pass; Windows Debug/Release builds and 124/124 tests passed before the four lifecycle-cleanup regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.2-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **in progress on `Stage2-P4`** with P4.1 compatibility/license spikes completed and production migration not started (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md) and [docs/p4-spikes.md](docs/p4-spikes.md)). Linux Debug/Release builds and 128/128 tests pass; Windows Debug/Release builds and 124/124 tests passed before the four lifecycle-cleanup regression tests (Windows not re-run here), and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. KI-17 owner licensing/notice decisions are recorded and applied (including removal of the GPL VHS shader; KTEGAKI retained for P1–P3 historical fidelity with documented limitation), and KI-02 version/archive policy produces verified unsigned Windows/Linux archives (`4thof4th-0.2.0-rc.2-*`). GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs tests, Debug/Release builds, output allowlists and unsigned archive packaging (including Windows archives built from Linux). Remaining open items are P4-scoped runtime audio/editor/native validation; Windows/macOS interactive runtime smoke is not automated. See [docs/release-candidate.md](docs/release-candidate.md) and [docs/releasing.md](docs/releasing.md).
 
 ---
 
@@ -157,9 +157,9 @@ The roadmap progresses from understanding and stabilising the legacy codebase to
 - [x] Host-independent Structures editor document/session API.
 - [x] Clean build/test/output allowlist validation recorded as P3.5 release candidate (explicitly **not approved for distribution**).
 
-### P4 — Modernisation (planned only, not started)
+### P4 — Modernisation (started on `Stage2-P4`)
 
-Owner decisions are recorded in [docs/p4-migration-plan.md](docs/p4-migration-plan.md):
+Owner decisions are recorded in [docs/p4-migration-plan.md](docs/p4-migration-plan.md); P4.1 spike evidence is in [docs/p4-spikes.md](docs/p4-spikes.md):
 
 - Primary modern target **`net10.0` + MonoGame 3.8.6.1 DesktopGL**; time-boxed legacy **`net48` + MonoGame 3.6.0.1625 DesktopGL** parity/rollback reference.
 - Shared **`netstandard2.0` `UsagiEngine.Core`** with no MonoGame references.
@@ -187,7 +187,7 @@ Technology choices remain subject to compatibility, licensing, architectural fit
 
 The following stacks and roles were selected for P4 (recorded 2026-12-29, **planned only — not implemented**; see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)):
 
-- **Modern .NET and MonoGame** — primary `net10.0` + MonoGame `3.8.6.1` DesktopGL, plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL sharing a `netstandard2.0` `UsagiEngine.Core` (no MonoGame reference).
+- **Modern .NET and MonoGame** — primary `net10.0` + MonoGame `3.8.6.1` DesktopGL, plus time-boxed legacy `net48` + MonoGame `3.6.0.1625` DesktopGL sharing a `netstandard2.0` `UsagiEngine.Core` (no MonoGame reference). P4.1 verified compile/reflection on both; MonoGame 3.6 NuGet lacks native SDL2/OpenAL binaries.
 - **Hardware.Info** — selected system-information abstraction (`110.0.0.1` candidate, MIT, `netstandard2.0`) on both hosts behind `ISystemInfoProvider`.
 - **NukedOPL3Sharp** — selected OPL3-like FM chip (`1.3.1` candidate, `LGPL-2.1-only`) on the modern `net10.0` host via a separate dynamically linked adapter; legacy `net48` host uses a silent FM stub and reports `synth_bgm` unavailable. `IFmSynth` is designed to stay OPNA-compatible for a future backend on both runtimes.
 - **ImGui.NET** — selected editor binding (candidate `1.91.6.1` with `netstandard2.0` target) for dev/tools overlays on both hosts, with shared editor UI and separate per-MonoGame-version renderers.
@@ -252,7 +252,8 @@ The project is accompanied by documentation intended to keep the modernisation p
 - `audio-contract.md` — legacy note-sheet rules, `USAGIFM 1` clip format, channels and command policy.
 - `editor-scope.md` — Structures editor field scope, document/session API and in-game host workflow.
 - `release-candidate.md` — P3.5 release-candidate check results, limitations and open gates.
-- `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **Planned only, not implemented.**
+- `p4-migration-plan.md` — P4 owner decisions and dual-runtime migration plan (`netstandard2.0` Core, modern `net10.0` + MonoGame 3.8.6.1, time-boxed legacy `net48` + MonoGame 3.6). **P4 branch started; production migration not implemented.**
+- `p4-spikes.md` — P4.1 verified compatibility/license spike results and output-inventory notes.
 - `releasing.md` — version identity (`Version.props`), tag/signing policy and per-OS archive packaging.
 - `scene-loading.md` — scene-loading result contract, states and recovery.
 - Root `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/` — project and third-party licensing texts and owner KI-17 decisions.
