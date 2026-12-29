@@ -72,15 +72,23 @@ jobs:
       - name: Run headless test suite
         run: ./tests/run-tests.sh
 
+      - name: Run Hardware.Info adapter smoke (net10.0 and net48/Mono)
+        run: |
+          dotnet build tests/PlatformAdapterSmoke/PlatformAdapterSmoke.csproj -c Debug --nologo -v:q
+          dotnet tests/PlatformAdapterSmoke/bin/Debug/net10.0/PlatformAdapterSmoke.dll
+          mono tests/PlatformAdapterSmoke/bin/Debug/net48/PlatformAdapterSmoke.exe
+
       - name: Build Debug
         run: |
           dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Debug --nologo -v:q
+          dotnet build UsagiEngine.Platform/UsagiEngine.Platform.csproj -c Debug --nologo -v:q
           xbuild 4thof4th.sln /nologo /verbosity:minimal \
             /p:Configuration=Debug "/p:Platform=Any CPU"
 
       - name: Build Release
         run: |
           dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Release --nologo -v:q
+          dotnet build UsagiEngine.Platform/UsagiEngine.Platform.csproj -c Release --nologo -v:q
           xbuild 4thof4th.sln /nologo /verbosity:minimal \
             /p:Configuration=Release "/p:Platform=Any CPU"
 

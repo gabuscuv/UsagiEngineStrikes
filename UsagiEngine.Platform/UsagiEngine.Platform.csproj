@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Version.props" />
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net48</TargetFrameworks>
+    <AssemblyName>UsagiEngine.Platform</AssemblyName>
+    <RootNamespace>UsagiEngine.Platform</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <FrameworkPathOverride Condition="'$(FrameworkPathOverride)' == '' and Exists('/usr/lib/mono/4.8-api/mscorlib.dll')">/usr/lib/mono/4.8-api</FrameworkPathOverride>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\UsagiEngine.Core\UsagiEngine.Core.csproj" />
+    <PackageReference Include="Hardware.Info" Version="110.0.0.1" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48' and Exists('/usr/lib/mono/4.8-api/Facades/netstandard.dll')">
+    <Reference Include="netstandard">
+      <HintPath>/usr/lib/mono/4.8-api/Facades/netstandard.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

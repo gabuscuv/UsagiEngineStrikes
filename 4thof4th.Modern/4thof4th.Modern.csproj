@@ -20,9 +20,9 @@
     <Compile Include="..\4thof4th\**\*.cs"
              Exclude="..\4thof4th\Properties\AssemblyInfo.cs;..\4thof4th\bin\**;..\4thof4th\obj\**" />
     <ProjectReference Include="..\UsagiEngine.Core\UsagiEngine.Core.csproj" />
+    <ProjectReference Include="..\UsagiEngine.Platform\UsagiEngine.Platform.csproj" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
-    <PackageReference Include="System.Management" Version="8.0.0" />
     <MonoGameContentReference Include="Content\Content.mgcb" />
     <None Include="..\4thof4th\maps\scenetest.ubm" Link="maps\scenetest.ubm" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

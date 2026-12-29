@@ -75,6 +75,7 @@
     <Compile Include="../../4thof4th/6_Utils/InputEdges.cs" />
     <Compile Include="../../UsagiEngine.Core/CollisionGeometry.cs" />
     <Compile Include="../../UsagiEngine.Core/HostServices.cs" />
+    <Compile Include="../../UsagiEngine.Core/SystemInfoHardwareMapper.cs" />
     <Compile Include="../../UsagiEngine.Core/AudioContract.cs" />
     <Compile Include="../../UsagiEngine.Core/PlayerSimulation.cs" />
     <Compile Include="../../UsagiEngine.Core/ProjectileSimulation.cs" />

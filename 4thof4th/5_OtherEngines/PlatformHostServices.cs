@@ -5,8 +5,9 @@ namespace _4thof4th
 {
     /// <summary>
     /// Owns the single set of platform boundary services for the process.
-    /// Windows gets the legacy WMI/user32/Console.Beep implementations; other
-    /// DesktopGL targets get safe no-op/fallback implementations.
+    /// All platforms use the Hardware.Info system-info provider; Windows adds
+    /// user32/Console.Beep adapters while other DesktopGL targets get safe
+    /// no-op/fallback implementations.
     /// </summary>
     public sealed class PlatformHostServices
     {
@@ -47,7 +48,7 @@ namespace _4thof4th
             }
 
             return new PlatformHostServices(
-                new FallbackSystemInfoProvider(),
+                new HardwareInfoSystemInfoProvider(),
                 new UnsupportedKeyboardLedService(),
                 new DesktopFileService(),
                 new EnvironmentUserInfoProvider(),
@@ -55,12 +56,12 @@ namespace _4thof4th
         }
 
         // Kept out of line so non-Windows runtimes do not need to resolve the
-        // System.Management/user32-backed implementation types.
+        // Windows user32 adapter types.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static PlatformHostServices CreateWindows()
         {
             return new PlatformHostServices(
-                new LegacyWmiSystemInfoProvider(),
+                new HardwareInfoSystemInfoProvider(),
                 new WindowsKeyboardLedService(),
                 new DesktopFileService(),
                 new EnvironmentUserInfoProvider(),

@@ -10,7 +10,7 @@
 - **Release tag:** annotated Git tag `v<Version>`, e.g. `v0.2.0-rc.2`, placed on the commit that will be packaged.
 - **`AssemblyVersion`:** numeric core plus revision `0` — `0.2.0.0`.
 - **`FileVersion` and `AssemblyInformationalVersion`:** numeric four-part `0.2.0.0` and full SemVer `0.2.0-rc.2` respectively.
-- **`UsagiEngine.Core.dll`:** follows the product version (`AssemblyVersion`/`FileVersion` numeric core + `.0`, `AssemblyInformationalVersion` full SemVer).
+- **`UsagiEngine.Core.dll` / `UsagiEngine.Platform.dll`:** follow the product version (`AssemblyVersion`/`FileVersion` numeric core + `.0`, `AssemblyInformationalVersion` full SemVer).
 - **Legacy `Structures.dll` facade exception:** its `AssemblyVersion` stays **`1.0.0.0`** to keep the preserved legacy `.wiml` `BinaryFormatter` fixtures loadable in tests/tools; its `FileVersion` and `AssemblyInformationalVersion` follow `Version.props`. It is not included in runtime archives after P4.2a.
 - **Source commit:** recorded in each archive's `BUILD-INFO.txt`; `tools/package-release.sh` requires a clean tree and the `v<Version>` tag on `HEAD` (pass `--allow-untagged` only for local verification, which marks `SourceTag: untagged`).
 - **Historical tags:** `baseline-windows` is retained as historical Stage 1 evidence; it is not a SemVer release tag and is not changed by this policy.
@@ -35,7 +35,7 @@ Built output remains under `4thof4th/bin/DesktopGL/AnyCPU/Release/` and is valid
 
 Each archive extracts into a top-level folder `4thof4th-<version>-<os>/` containing:
 
-- `4thof4th.exe`, `UsagiEngine.Core.dll`, `MonoGame.Framework.dll`, `MonoGame.Framework.dll.config` and available symbol files (`.mdb`/`.pdb`);
+- `4thof4th.exe`, `UsagiEngine.Core.dll`, `UsagiEngine.Platform.dll`, `MonoGame.Framework.dll`, `MonoGame.Framework.dll.config`, Hardware.Info and its resolved `net48` transitive dependency DLLs (see `tools/verify-output.sh`/`tools/package-release.sh`), plus available symbol files (`.mdb`/`.pdb`);
 - `Content/**/*.xnb` and `maps/scenetest.ubm` (the 9 runtime content assets + demo map);
 - the OS-specific native libraries listed above;
 - `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` and `README.md`;
@@ -60,7 +60,7 @@ tools/package-release.sh --allow-untagged    # local verification only (SourceTa
 
 The script verifies:
 
-1. `Version.props` values are internally consistent (`AssemblyVersion`/`FileVersion` = SemVer core + `.0`); the script builds `UsagiEngine.Core` with `dotnet` before the legacy host project.
+1. `Version.props` values are internally consistent (`AssemblyVersion`/`FileVersion` = SemVer core + `.0`); the script builds `UsagiEngine.Core` and `UsagiEngine.Platform` with `dotnet` before the legacy host project.
 2. Working tree is clean (unless explicitly allowed for local iteration) and the release tag matches `HEAD` unless `--allow-untagged` is given.
 3. `tools/verify-output.sh` passes for the Release output.
 4. `4thof4th.exe` and `UsagiEngine.Core.dll` have the expected assembly, file and informational versions (via `monodis`). `4thof4th.Modern` (`net10.0` + MonoGame 3.8.6.1) is built and verified by the `tools/verify-output.sh ... modern` profile in CI; modern archive packaging remains to be added after its runtime smoke/allowlist profiles settle.
@@ -71,4 +71,4 @@ The script verifies:
 - The historical Windows baseline remains tagged `baseline-windows` and can be rebuilt from its original notes; new release archives are built from the `v<version>` tag recorded in `BUILD-INFO.txt`.
 - `tools/verify-output.sh` rejects unexpected build files before packaging.
 - Archive checksums are recorded in `dist/SHA256SUMS`; archive assembly metadata must match `Version.props` and the tag.
-- GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs the test suite, Debug/Release builds, output allowlists and this packaging script (strict on `v*` tags, `--allow-untagged` for non-tag verification), uploading archives as workflow artifacts.
+- GitHub Actions Linux CI (`.github/workflows/ci.yml`) runs the test suite, Hardware.Info adapter smoke, Debug/Release builds, per-host output allowlists and this packaging script (strict on `v*` tags, `--allow-untagged` for non-tag verification), uploading archives as workflow artifacts.

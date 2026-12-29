@@ -88,6 +88,7 @@ fi
 
 if [ "$skip_build" -eq 0 ]; then
   dotnet build UsagiEngine.Core/UsagiEngine.Core.csproj -c Release --nologo -v:q >/dev/null
+  dotnet build UsagiEngine.Platform/UsagiEngine.Platform.csproj -c Release --nologo -v:q >/dev/null
   xbuild 4thof4th.sln /nologo /verbosity:minimal /p:Configuration=Release "/p:Platform=Any CPU" >/dev/null
 fi
 
@@ -150,13 +151,34 @@ package_os() {
   stage="$stage_root/$folder"
   mkdir -p "$stage"
 
-  for f in 4thof4th.exe UsagiEngine.Core.dll MonoGame.Framework.dll MonoGame.Framework.dll.config; do
+  for f in \
+    4thof4th.exe \
+    UsagiEngine.Core.dll \
+    UsagiEngine.Platform.dll \
+    Hardware.Info.dll \
+    Hardware.Info.Core.dll \
+    Microsoft.Bcl.AsyncInterfaces.dll \
+    Microsoft.Extensions.DependencyInjection.Abstractions.dll \
+    Microsoft.Extensions.Logging.Abstractions.dll \
+    Microsoft.Win32.Registry.dll \
+    System.Buffers.dll \
+    System.CodeDom.dll \
+    System.Diagnostics.PerformanceCounter.dll \
+    System.Memory.dll \
+    System.Numerics.Vectors.dll \
+    System.Runtime.CompilerServices.Unsafe.dll \
+    System.Security.AccessControl.dll \
+    System.Security.Principal.Windows.dll \
+    System.Threading.Tasks.Extensions.dll \
+    MonoGame.Framework.dll \
+    MonoGame.Framework.dll.config; do
     cp "$out/$f" "$stage/$f"
   done
   copy_optional "$out/4thof4th.exe.mdb" "$stage/4thof4th.exe.mdb"
   copy_optional "$out/UsagiEngine.Core.dll.mdb" "$stage/UsagiEngine.Core.dll.mdb"
   copy_optional "$out/4thof4th.exe.pdb" "$stage/4thof4th.exe.pdb"
   copy_optional "$out/UsagiEngine.Core.pdb" "$stage/UsagiEngine.Core.pdb"
+  copy_optional "$out/UsagiEngine.Platform.pdb" "$stage/UsagiEngine.Platform.pdb"
   cp -R "$out/Content" "$stage/Content"
   cp -R "$out/maps" "$stage/maps"
 

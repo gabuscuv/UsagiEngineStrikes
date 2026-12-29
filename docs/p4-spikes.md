@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29  
 **Branch:** `Stage2-P4`  
-**Scope:** isolated `/tmp/opencode/p4-spikes` spikes; no production project or package reference has been changed yet. Results below are evidence for the P4.2 migration; running a headless build/reflection/native-context smoke is not an interactive window/GPU/audio-device smoke.
+**Scope:** isolated `/tmp/opencode/p4-spikes` spikes; results below are evidence for the P4.2+ migration. Production status is tracked in [p4-migration-plan.md](p4-migration-plan.md) and [roadmap.md](roadmap.md): P4.2 hosts and the P4.3 Hardware.Info adapter (`UsagiEngine.Platform`, `net10.0` + `net48`) are now implemented and smoke-tested on Linux, while Windows/macOS runtime remains unverified. Running a headless build/reflection/native-context smoke is not an interactive window/GPU/audio-device smoke.
 
 Toolchain used: **.NET SDK 10.0.405**, **Mono 6.8.0.105**, Ubuntu 24.04 x64. NuGet restore emitted `NU1900` warnings because `/home/ubuntu/.local/share/NuGet` is read-only in this container, but all listed builds/restores succeeded from the local package cache. Windows/macOS runtime execution was not available here.
 
@@ -28,7 +28,7 @@ Toolchain used: **.NET SDK 10.0.405**, **Mono 6.8.0.105**, Ubuntu 24.04 x64. NuG
 
 ## Follow-up before/migration notes
 
-- P4.2 can proceed with the pinned matrix above; keep `UsagiEngine.Core` free of all these references as planned.
-- Verify a real Window/GPU/audio-device launch of both MG 3.6 `net48` and MG 3.8.6.1 `net10.0` hosts on an interactive Linux/Windows machine when P4.2 hosts exist (not possible in this headless environment).
-- Windows `net48` `Hardware.Info`/WMI binding and macOS runtime remain unverified; `net472` fallback was not needed in the Linux net48 compile/reflection spike.
-- P4.5/P4.6 must add the actual pinned package tags/license texts/source/relink materials to `LICENSES/`, `THIRD_PARTY_NOTICES.md` and per-host archive allowlists; no P4 dependency is shipped in the current legacy build/archives.
+- P4.2 can proceed with the pinned matrix above; keep `UsagiEngine.Core` free of all these references as planned. (P4.2/P4.3 now keep Hardware.Info/MonoGame dependencies out of Core via `UsagiEngine.Platform` and host references.)
+- Verify a real Window/GPU/audio-device launch of both MG 3.6 `net48` and MG 3.8.6.1 `net10.0` hosts on an interactive Linux/Windows machine (not possible in this headless environment).
+- Windows `net48` `Hardware.Info`/WMI binding and macOS runtime remain unverified; `net472` fallback was not needed in the Linux net48 compile/reflection spike. P4.3's `PlatformAdapterSmoke` passes live Linux discovery on both `net10.0` and `net48`/Mono production graphs.
+- P4.5/P4.6 must add the actual pinned package tags/license texts/source/relink materials to `LICENSES/`, `THIRD_PARTY_NOTICES.md` and per-host archive allowlists. Hardware.Info 110.0.0.1 MIT notices/license texts were added in P4.3; Nuked/ImGui remain future dependencies.

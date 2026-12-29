@@ -24,6 +24,9 @@ namespace CharacterizationTests
             tests.AddTest("Platform_SystemInfoLoader_falls_back_on_provider_exception", LoaderFallsBackOnException);
             tests.AddTest("Platform_SystemInfoLoader_falls_back_on_timeout", LoaderFallsBackOnTimeout);
             tests.AddTest("Platform_SystemInfoLoader_falls_back_on_null_result", LoaderFallsBackOnNull);
+            tests.AddTest("Platform_SystemInfoHardwareMapper_selects_multi_device_records_deterministically", HardwareMapperSelectsMultiDeviceRecords);
+            tests.AddTest("Platform_SystemInfoHardwareMapper_handles_missing_null_and_malformed_records", HardwareMapperHandlesMissingAndMalformedRecords);
+            tests.AddTest("Platform_GameSource_has_no_direct_SystemManagement_or_RefreshAll", GameSourceHasNoDirectWmiOrRefreshAll);
             tests.AddTest("Platform_DesktopFileService_handles_desktops_counts_and_unicode", DesktopServiceHandlesFiles);
             tests.AddTest("Platform_LegacyConsoleBeepAudioService_validates_and_contains_failures", AudioServiceValidatesAndContainsFailures);
             tests.AddTest("Platform_UnsupportedKeyboardLedService_is_safe_noop", UnsupportedKeyboardServiceIsSafe);
@@ -184,6 +187,147 @@ namespace CharacterizationTests
             Assert.False(result.Succeeded);
             Assert.NotNull(result.Diagnostic);
             Assert.Contains("no data", result.Diagnostic);
+        }
+
+        private static void HardwareMapperSelectsMultiDeviceRecords()
+        {
+            SystemInfoBiosRecord[] bios =
+            {
+                new SystemInfoBiosRecord { Version = "2.0", Manufacturer = "Zeta", ReleaseDate = "2030" },
+                new SystemInfoBiosRecord { Version = "1.0", Manufacturer = "Alpha", ReleaseDate = "2019" }
+            };
+            SystemInfoProcessorRecord[] cpus =
+            {
+                new SystemInfoProcessorRecord
+                {
+                    DeviceId = "CPU1", Name = "Slow CPU", NumberOfCores = "8", MaxClockSpeedMHz = "3200"
+                },
+                new SystemInfoProcessorRecord
+                {
+                    DeviceId = "CPU0", Name = "Fast CPU", NumberOfCores = "4", MaxClockSpeedMHz = "2400"
+                }
+            };
+            SystemInfoComputerSystemRecord[] systems =
+            {
+                new SystemInfoComputerSystemRecord { Manufacturer = "Zeta", Model = "Model Z" },
+                new SystemInfoComputerSystemRecord { Manufacturer = "Alpha", Model = "Model A" }
+            };
+
+            SystemInfoSnapshot snapshot = SystemInfoHardwareMapper.Map(
+                bios, cpus, systems, "8589934592");
+
+            Assert.Equal("1.0", snapshot.BiosVersion);
+            Assert.Equal("Alpha", snapshot.BiosManufacturer);
+            Assert.Equal("2019", snapshot.BiosReleaseDate);
+            Assert.Equal("Fast CPU", snapshot.ProcessorName);
+            Assert.Equal(4, snapshot.ProcessorCores);
+            Assert.Equal(2400, snapshot.ProcessorMaxClockMHz);
+            Assert.Equal(8589934592L, snapshot.TotalMemoryBytes);
+            Assert.Equal("Alpha", snapshot.SystemManufacturer);
+            Assert.Equal("Model A", snapshot.SystemModel);
+
+            // Reversing enumeration order must not change selection.
+            List<SystemInfoProcessorRecord> reversedCpus = new List<SystemInfoProcessorRecord>(cpus);
+            reversedCpus.Reverse();
+            SystemInfoSnapshot reversed = SystemInfoHardwareMapper.Map(
+                null, reversedCpus, null, "8589934592");
+            Assert.Equal("Fast CPU", reversed.ProcessorName);
+            Assert.Equal(4, reversed.ProcessorCores);
+        }
+
+        private static void HardwareMapperHandlesMissingAndMalformedRecords()
+        {
+            SystemInfoBiosRecord[] bios =
+            {
+                null,
+                new SystemInfoBiosRecord { Version = null, Manufacturer = "  ", ReleaseDate = "20" }
+            };
+            SystemInfoProcessorRecord[] cpus =
+            {
+                null,
+                new SystemInfoProcessorRecord
+                {
+                    DeviceId = "CPU0", Name = null, NumberOfCores = "not-a-number", MaxClockSpeedMHz = "-5"
+                }
+            };
+            SystemInfoComputerSystemRecord[] systems =
+            {
+                null,
+                new SystemInfoComputerSystemRecord { Manufacturer = "", Model = "  " }
+            };
+
+            SystemInfoSnapshot snapshot = SystemInfoHardwareMapper.Map(
+                bios, cpus, systems, "not-bytes");
+
+            Assert.Equal(SystemInfoSnapshot.UnknownText, snapshot.BiosVersion);
+            Assert.Equal(SystemInfoSnapshot.UnknownText, snapshot.BiosManufacturer);
+            Assert.Equal("20", snapshot.BiosReleaseDate);
+            Assert.Equal("(C)Unknown Unknown\n",
+                IntroSystemInfoFormatter.Format(snapshot).BootLines[0]);
+            Assert.Equal(SystemInfoSnapshot.UnknownText, snapshot.ProcessorName);
+            Assert.Equal(0, snapshot.ProcessorCores);
+            Assert.Equal(0, snapshot.ProcessorMaxClockMHz);
+            Assert.Equal(0L, snapshot.TotalMemoryBytes);
+            Assert.Equal(SystemInfoSnapshot.UnknownText, snapshot.SystemManufacturer);
+            Assert.Equal(SystemInfoSnapshot.UnknownText, snapshot.SystemModel);
+
+            SystemInfoSnapshot empty = SystemInfoHardwareMapper.Map(null, null, null, null);
+            Assert.Equal(SystemInfoSnapshot.UnknownText, empty.BiosVersion);
+            Assert.Equal(0, empty.ProcessorCores);
+            Assert.Equal(0L, empty.TotalMemoryBytes);
+            Assert.Equal("(C)Unknown Unknown\n",
+                IntroSystemInfoFormatter.Format(empty).BootLines[0]);
+        }
+
+        private static void GameSourceHasNoDirectWmiOrRefreshAll()
+        {
+            string root = RepositoryFixtures.FindRepoRoot();
+            string[] sourceRoots =
+            {
+                Path.Combine(root, "4thof4th"),
+                Path.Combine(root, "UsagiEngine.Core"),
+                Path.Combine(root, "UsagiEngine.Platform")
+            };
+            string[] bannedTokens = { "System.Management", "ManagementObject", "RefreshAll" };
+            foreach (string sourceRoot in sourceRoots)
+            {
+                foreach (string file in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+                {
+                    string normalized = file.Replace('\\', '/');
+                    if (normalized.IndexOf("/bin/", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        normalized.IndexOf("/obj/", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        continue;
+                    }
+                    string text = File.ReadAllText(file);
+                    for (int i = 0; i < bannedTokens.Length; i++)
+                    {
+                        Assert.False(
+                            text.IndexOf(bannedTokens[i], StringComparison.OrdinalIgnoreCase) >= 0,
+                            "Unexpected token '" + bannedTokens[i] + "' in " + normalized);
+                    }
+                }
+            }
+
+            string legacyProject = File.ReadAllText(Path.Combine(root, "4thof4th", "4thof4th.csproj"));
+            string modernProject = File.ReadAllText(
+                Path.Combine(root, "4thof4th.Modern", "4thof4th.Modern.csproj"));
+            string platformProject = File.ReadAllText(
+                Path.Combine(root, "UsagiEngine.Platform", "UsagiEngine.Platform.csproj"));
+            Assert.False(legacyProject.IndexOf("System.Management", StringComparison.OrdinalIgnoreCase) >= 0);
+            Assert.False(modernProject.IndexOf("System.Management", StringComparison.OrdinalIgnoreCase) >= 0);
+            Assert.Contains("UsagiEngine.Platform", legacyProject);
+            Assert.Contains("UsagiEngine.Platform", modernProject);
+            Assert.Contains("Hardware.Info", platformProject);
+            Assert.Contains("110.0.0.1", platformProject);
+
+            string provider = File.ReadAllText(
+                Path.Combine(root, "UsagiEngine.Platform", "HardwareInfoSystemInfoProvider.cs"));
+            Assert.Contains("RefreshBIOSList", provider);
+            Assert.Contains("RefreshCPUList", provider);
+            Assert.Contains("RefreshComputerSystemList", provider);
+            Assert.Contains("RefreshMemoryStatus", provider);
+            Assert.False(provider.IndexOf("RefreshAll", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private static void DesktopServiceHandlesFiles()

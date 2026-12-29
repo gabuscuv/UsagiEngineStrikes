@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net48</TargetFrameworks>
+    <AssemblyName>PlatformAdapterSmoke</AssemblyName>
+    <RootNamespace>PlatformAdapterSmoke</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <FrameworkPathOverride Condition="'$(FrameworkPathOverride)' == '' and Exists('/usr/lib/mono/4.8-api/mscorlib.dll')">/usr/lib/mono/4.8-api</FrameworkPathOverride>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\UsagiEngine.Platform\UsagiEngine.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48' and Exists('/usr/lib/mono/4.8-api/Facades/netstandard.dll')">
+    <Reference Include="netstandard">
+      <HintPath>/usr/lib/mono/4.8-api/Facades/netstandard.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
