@@ -41,11 +41,13 @@ namespace _4thof4th
             GameWindow window,
             IServiceProvider services,
             string contentRoot,
-            Game host)
+            Game host,
+            GraphicsDeviceManager graphics)
         {
             if (graphicsDevice == null) throw new ArgumentNullException("graphicsDevice");
             if (window == null) throw new ArgumentNullException("window");
             if (host == null) throw new ArgumentNullException("host");
+            if (graphics == null) throw new ArgumentNullException("graphics");
             this.graphicsDevice = graphicsDevice;
             this.host = host;
             previousMouseVisible = host.IsMouseVisible;
@@ -53,6 +55,7 @@ namespace _4thof4th
             controller = SceneEditorController.Create(resolvedContentRoot);
             ui = new EditorOverlayUi(controller);
             ui.PreviewTextureProvider = GetPreviewTexture;
+            ui.RuntimeHost = new EditorRuntimeHost(graphicsDevice, graphics, resolvedContentRoot);
             renderer = new ImGuiMonoGameRenderer(graphicsDevice);
             input = new ImGuiInputAdapter(window);
             previewGeneration = renderer.Generation;
@@ -148,6 +151,7 @@ namespace _4thof4th
             {
                 input.Dispose();
                 ui.PreviewTextureProvider = null;
+                ui.RuntimeHost = null;
                 foreach (KeyValuePair<string, IntPtr> item in previewTextureIds)
                 {
                     renderer.UnregisterExternalTexture(item.Value);

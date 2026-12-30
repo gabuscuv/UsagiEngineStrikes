@@ -76,6 +76,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="6_Utils\utils.cs" />
     <Compile Include="..\UsagiEngine.MonoGame36\ImGuiHostAdapter.cs" Condition="'$(UsagiTools)' == 'true'" />
+    <Compile Include="5_OtherEngines\EditorRuntimeHost.cs" Condition="'$(UsagiTools)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="MonoGame.Framework">

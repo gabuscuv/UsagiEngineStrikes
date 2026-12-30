@@ -82,5 +82,11 @@ namespace _4thof4th.CharacterStructure
             simulation.UpdateViewport(frame.Width, posbase);
             pos = new Vector2(simulation.PosX, simulation.PosY);
         }
+
+        internal void SetPosition(Vector2 newPosition)
+        {
+            simulation.SetPosition(newPosition.X, newPosition.Y, posbase);
+            pos = new Vector2(simulation.PosX, simulation.PosY);
+        }
     }
 }

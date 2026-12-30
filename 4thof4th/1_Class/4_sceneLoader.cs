@@ -30,6 +30,55 @@ namespace _4thof4th{
         private SceneMapLoadResult lastLoadResult = null;
         private string[] featureDiagnostics = new string[0];
         public string[] FeatureDiagnostics { get { return featureDiagnostics; } }
+
+        internal string CurrentMapPath { get { return map ?? ""; } }
+        internal bool DebugEnabled
+        {
+            get { return debug; }
+            set { debug = value; }
+        }
+        internal string CurrentGameStatus { get { return inputmode.ToString(); } }
+        internal int PlayerLife
+        {
+            get { return player != null ? player.life : 0; }
+            set { if (player != null) player.life = Math.Max(0, value); }
+        }
+        internal float PlayerPositionX { get { return player != null ? player.getPos().X : 0f; } }
+        internal float PlayerPositionY { get { return player != null ? player.getPos().Y : 0f; } }
+        internal int EmitterCount { get { return bulletList != null ? bulletList.Count : 0; } }
+        internal int EnemyBulletCount
+        {
+            get
+            {
+                if (bulletList == null) return 0;
+                int total = 0;
+                for (int i = 0; i < bulletList.Count; i++)
+                {
+                    List<BulletGeneric> bullets = bulletList[i].bulletsonDisplay;
+                    if (bullets != null) total += bullets.Count;
+                }
+                return total;
+            }
+        }
+        internal string EmitterBulletCounts
+        {
+            get
+            {
+                if (bulletList == null || bulletList.Count == 0) return "";
+                StringBuilder counts = new StringBuilder();
+                for (int i = 0; i < bulletList.Count; i++)
+                {
+                    if (i > 0) counts.Append(", ");
+                    List<BulletGeneric> bullets = bulletList[i].bulletsonDisplay;
+                    counts.Append(bullets != null ? bullets.Count : 0);
+                }
+                return counts.ToString();
+            }
+        }
+        internal int PlayerBulletCount
+        {
+            get { return player != null && player.bullets != null ? player.bullets.Count : 0; }
+        }
         public sceneLoader(String map, bool debug, GraphicsDevice graphicsdevice, GraphicsDeviceManager graphics) : base(graphicsdevice, graphics) {
             this.map = map;
             this.debug = debug;
@@ -51,6 +100,78 @@ namespace _4thof4th{
                 featureDiagnostics = new string[0];
             }
             return result;
+        }
+
+        internal bool SetPlayerOverrides(int life, float x, float y, out string error)
+        {
+            error = null;
+            if (inputmode == inputmodes.Loading || player == null)
+            {
+                error = "No active player in the current scene.";
+                return false;
+            }
+            player.life = Math.Max(0, life);
+            player.SetPosition(new Vector2(x, y));
+            return true;
+        }
+
+        internal bool TryOverrideGameStatus(string status, out string error)
+        {
+            error = null;
+            if (inputmode == inputmodes.Loading || player == null)
+            {
+                error = "No active scene is ready for a status override.";
+                return false;
+            }
+            if (string.Equals(status, "Battle", StringComparison.OrdinalIgnoreCase))
+            {
+                inputmode = inputmodes.Battle;
+                return true;
+            }
+            if (string.Equals(status, "Talking", StringComparison.OrdinalIgnoreCase))
+            {
+                if (s == null)
+                {
+                    error = "The current scene has no dialogue to enter Talking state.";
+                    return false;
+                }
+                inputmode = inputmodes.Talking;
+                return true;
+            }
+            if (string.Equals(status, "GameOver", StringComparison.OrdinalIgnoreCase))
+            {
+                inputmode = inputmodes.GameOver;
+                return true;
+            }
+            error = "Unsupported game status override: " + (status ?? "(null)");
+            return false;
+        }
+
+        internal static bool TryReplaceScreenWithMap(
+            string mapPath,
+            bool debugEnabled,
+            GraphicsDevice graphicsDevice,
+            GraphicsDeviceManager graphics,
+            out string error)
+        {
+            error = null;
+            SceneMapLoadResult validation = SceneMapLoader.LoadFile(mapPath);
+            if (!validation.Succeeded)
+            {
+                error = validation.ErrorMessage ?? validation.Status.ToString();
+                return false;
+            }
+            try
+            {
+                GameStateManager.Instance.ChangeScreen(
+                    new sceneLoader(mapPath, debugEnabled, graphicsDevice, graphics));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = "Map load failed: " + ex.Message;
+                return false;
+            }
         }
 
         public override void Initialize() {
@@ -385,13 +506,16 @@ namespace _4thof4th{
                 bulletList.ForEach(delegate (BulletEmisor s)
                 {
                     s.Draw(spriteBatch);
+#if !USAGI_TOOLS
                     if (debug) spriteBatch.DrawString(font, s.bulletsonDisplay.Count.ToString(), new Vector2(s.getPos().X + 10, 120), Color.White);
+#endif
                     s.bulletsonDisplay.ForEach(delegate (BulletGeneric bulletg)
                     {
                         bulletg.Draw(spriteBatch);
                     });
                 });
 
+#if !USAGI_TOOLS
                 if (debug && player != null){
                     spriteBatch.DrawString(font,
                       "Life: "+player.life+
@@ -401,6 +525,7 @@ namespace _4thof4th{
                     "\nHeight:" + graphicsDevice.Viewport.Height +
                     "\nGamestate:" + inputmode.ToString(), new Vector2(50, 50), Color.White);
                 }
+#endif
                 if (featureDiagnostics.Length > 0 && fontDOS != null){
                     spriteBatch.DrawString(fontDOS, featureDiagnostics[0],
                         new Vector2(mainFrame.Left + 10, mainFrame.Bottom - 30), Color.Yellow);

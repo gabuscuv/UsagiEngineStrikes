@@ -35,6 +35,7 @@ namespace EditorToolsSmoke
 
                 SceneEditorController controller = SceneEditorController.Create(contentRoot);
                 EditorOverlayUi ui = new EditorOverlayUi(controller);
+                ui.RuntimeHost = new SmokeRuntimeHost();
                 ui.Show();
                 bool drawDataReady = false;
                 for (int frame = 0; frame < 3; frame++)
@@ -98,6 +99,76 @@ namespace EditorToolsSmoke
                 dir = dir.Parent;
             }
             return Directory.GetCurrentDirectory();
+        }
+
+        private sealed class SmokeRuntimeHost : ISceneRuntimeHost
+        {
+            private int life = 4;
+            private float x = 128f;
+            private float y = 320f;
+            private bool debug;
+            private string status = "Battle";
+
+            public SceneRuntimeDebugSnapshot GetRuntimeDebugSnapshot()
+            {
+                return new SceneRuntimeDebugSnapshot
+                {
+                    HasScene = true,
+                    CurrentScreen = "sceneLoader",
+                    MapPath = "maps/scenetest.ubm",
+                    DebugEnabled = debug,
+                    Life = life,
+                    PositionX = x,
+                    PositionY = y,
+                    ViewportWidth = 1280,
+                    ViewportHeight = 720,
+                    GameStatus = status,
+                    EmitterCount = 2,
+                    EnemyBulletCount = 3,
+                    EmitterBulletCounts = "2, 1",
+                    PlayerBulletCount = 1,
+                    FeatureDiagnostics = new string[] { "smoke diagnostic" }
+                };
+            }
+
+            public string[] ListAvailableMaps()
+            {
+                return new string[] { "maps/scenetest.ubm" };
+            }
+
+            public bool LoadMap(string path, out string error)
+            {
+                error = null;
+                return !string.IsNullOrEmpty(path);
+            }
+
+            public bool SetDebugEnabled(bool enabled, out string error)
+            {
+                debug = enabled;
+                error = null;
+                return true;
+            }
+
+            public bool OverridePlayer(int life, float newX, float newY, out string error)
+            {
+                this.life = Math.Max(0, life);
+                x = newX;
+                y = newY;
+                error = null;
+                return true;
+            }
+
+            public bool OverrideGameStatus(string newStatus, out string error)
+            {
+                if (newStatus != "Battle" && newStatus != "Talking" && newStatus != "GameOver")
+                {
+                    error = "unsupported";
+                    return false;
+                }
+                status = newStatus;
+                error = null;
+                return true;
+            }
         }
     }
 }

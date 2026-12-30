@@ -44,11 +44,11 @@ Namespace `Structures` (no MonoGame/ImGui dependency):
 - **Preview:** background preview renders the selected content-root image; dialogue preview parses/types text read-only without executing `_us_*` command side effects; validation/error panel displays `Validate()` results and blocks save until resolved.
 - **Reload:** transactional from disk via `Reload`; on failure the current document/preview remains and the error is shown.
 - **Input isolation:** while ImGui owns keyboard/mouse, gameplay/global shortcuts do not receive input; normal release builds exclude file-writing editor controls.
-- **Live gameplay inspection:** if added later, it is a separate read-only debug view, not part of `Structures` persistence.
+- **Runtime debug panel:** implemented as the separate ImGui `Runtime Debug (Tools)` panel over `ISceneRuntimeHost`/`sceneLoader` hooks (read-only diagnostics plus explicit debug/player/status overrides and validated map loading in tools builds only); it is not part of `Structures` persistence. Normal builds retain the legacy SpriteBatch debug HUD.
 
 ## 4. Validation
 
-`EditorSessionTests` retains 5 host-independent document/session tests and adds 1 controller/preview/reload test; `EditorToolingTests` adds 1 project/allowlist/notice wiring test (148 headless tests total). These run without MonoGame/ImGui linkage:
+`EditorSessionTests` retains 5 host-independent document/session tests and adds 1 controller/preview/reload test; `EditorToolingTests` adds 1 project/allowlist/notice wiring test; `EditorRuntimeDebugTests` adds 2 sceneLoader runtime-debug/map-replacement tests (150 headless tests total). These run without MonoGame/ImGui linkage:
 
 1. Typed enemy entries and all safe-schema fields round-trip through `SceneMapWriter`/`SceneMapReader`; null vs empty enemy list preserved; invalid entries rejected.
 2. New/edit/undo/redo/dirty/redo-branch behavior and no-path save status.
@@ -57,4 +57,4 @@ Namespace `Structures` (no MonoGame/ImGui dependency):
 5. Read-only target refused without changing existing bytes; directory-as-file write failure returns explicit `WriteFailed`.
 6. `SceneEditorController` preview mode is read-only over a cloned snapshot, lists only safe content-root assets, formats dialogue commands as side-effect-free `(not executed)` text, blocks validated saves, and preserves the current document on failed transactional reload.
 
-`tests/EditorToolsSmoke` additionally exercises the real shared `EditorOverlayUi` against `ImGui.NET 1.91.6.1` native contexts on both `net10.0` and `net48`/Mono (font atlas, draw data, dirty-close modal, dialogue preview) and verifies `imgui.ini` is not written. Per-host renderer/input/package wiring is verified by tools builds, allowlist checks and `tools/package-release.sh`; interactive GPU/input/window behavior remains an unverified manual gate.
+`tests/EditorToolsSmoke` additionally exercises the real shared `EditorOverlayUi` with a fake runtime debug host against `ImGui.NET 1.91.6.1` native contexts on both `net10.0` and `net48`/Mono (font atlas, draw data, dirty-close modal, dialogue preview) and verifies `imgui.ini` is not written. Per-host renderer/input/package wiring is verified by tools builds, allowlist checks and `tools/package-release.sh`; interactive GPU/input/window behavior remains an unverified manual gate.

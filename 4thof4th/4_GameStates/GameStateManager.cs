@@ -45,6 +45,11 @@ namespace _4thof4th.GameStates
             this.content = content;
         }
 
+        public IGameState CurrentScreen
+        {
+            get { return screens.Count > 0 ? screens.Peek().State : null; }
+        }
+
         public void AddScreen(IGameState screen)
         {
             if (screen == null) throw new ArgumentNullException("screen");

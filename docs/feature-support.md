@@ -11,7 +11,7 @@
 | Main → Ajustes | Implemented | Opens settings submenu. |
 | Main → Acerca de | Implemented | Displays static credits/about text. |
 | Main → Salir | Implemented | Sets `Startup.exit` and exits game loop. |
-| Settings → Debug Mode | Implemented | Toggles debug HUD/overlays and is passed to scene loading. |
+| Settings → Debug Mode | Implemented | Toggles debug HUD/overlays and is passed to scene loading; tools builds show the debug fields in the ImGui Runtime Debug panel instead of the old SpriteBatch `sceneLoader` HUD, while normal builds retain the legacy HUD. |
 | Settings → Pantalla Completa | Implemented | Toggles fullscreen with input lock (single action per press). |
 | Settings → vSync | Implemented | Toggles `SynchronizeWithVerticalRetrace` and applies graphics changes. |
 | Settings → Resolución | **Removed** | Had no action; removed from the settings menu/UI rather than pretending to work. Fixed 1280×720 initial buffer remains. |

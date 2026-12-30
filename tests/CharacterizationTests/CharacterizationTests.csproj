@@ -60,6 +60,7 @@
     <Compile Include="FmPlaybackTests.cs" />
     <Compile Include="EditorSessionTests.cs" />
     <Compile Include="EditorToolingTests.cs" />
+    <Compile Include="EditorRuntimeDebugTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Compile the actual production logic without the MonoGame game project/toolchain.

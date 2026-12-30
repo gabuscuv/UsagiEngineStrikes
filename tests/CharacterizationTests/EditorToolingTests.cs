@@ -76,6 +76,22 @@ namespace CharacterizationTests
                 "modern host restores previous cursor visibility");
             Assert.True(legacyAdapter.IndexOf("previousMouseVisible", StringComparison.Ordinal) >= 0,
                 "legacy host restores previous cursor visibility");
+            Assert.True(modernAdapter.IndexOf("RuntimeHost", StringComparison.Ordinal) >= 0,
+                "modern host wires the runtime debug host into the overlay");
+            Assert.True(legacyAdapter.IndexOf("RuntimeHost", StringComparison.Ordinal) >= 0,
+                "legacy host wires the runtime debug host into the overlay");
+            string overlayUi = ReadRepoFile("UsagiEngine.Tools/EditorOverlayUi.cs");
+            Assert.Contains("Runtime Debug (Tools)", overlayUi);
+            Assert.Contains("Load map in game", overlayUi);
+            Assert.Contains("Override game status", overlayUi);
+            string sceneLoaderSource = ReadRepoFile("4thof4th/1_Class/4_sceneLoader.cs");
+            Assert.Contains("#if !USAGI_TOOLS", sceneLoaderSource);
+            Assert.Contains("TryReplaceScreenWithMap", sceneLoaderSource);
+            Assert.Contains("TryOverrideGameStatus", sceneLoaderSource);
+            string runtimeHost = ReadRepoFile("4thof4th/5_OtherEngines/EditorRuntimeHost.cs");
+            Assert.Contains("ISceneRuntimeHost", runtimeHost);
+            Assert.Contains("LoadMap", runtimeHost);
+            Assert.Contains("ListAvailableMaps", runtimeHost);
 
             string verifyScript = ReadRepoFile("tools/verify-output.sh");
             Assert.Contains("legacy-tools", verifyScript);

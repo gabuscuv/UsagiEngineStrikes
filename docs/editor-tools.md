@@ -45,6 +45,9 @@ The overlay provides:
 - Validation error panel that blocks Save/Save As while errors exist, plus status/backup feedback.
 - Read-only preview of the cloned document, a content-root background texture preview when the host can load the compiled asset, and a side-effect-free dialogue preview that displays `_us_*` commands as `[command (not executed)]`.
 - Transactional Reload: a failed reload keeps the current in-memory document and shows the error.
+- **Runtime Debug (Tools)** panel showing the current screen, active map path, `sceneLoader` debug state, player life/X/Y, viewport size, game status, emitter/enemy-bullet/player-bullet counts, per-emitter bullet counts and feature diagnostics. In tools builds this replaces the old SpriteBatch `sceneLoader` debug fields (Life, X, Y, Width, Height, Gamestate and emitter counts); normal builds retain the legacy SpriteBatch HUD.
+- Runtime overrides while paused: toggle `sceneLoader` debug mode (persisted for subsequent map loads), override player life/X/Y (Y clamps to the floor; airborne values resume gravity on update), and override the active status among **Battle**, **Talking** (requires an existing dialogue) and **GameOver**. Unsupported statuses or missing scenes report an error without mutating state.
+- **Load map into game**: map path field, selectable list of available `maps/*.ubm` files plus the editor document path, and a `Load map in game` action. The host validates the `.ubm` with `SceneMapLoader.LoadFile` before `GameStateManager.ChangeScreen`; a failed load keeps the current screen intact, while success replaces the game screen with a fresh `sceneLoader` carrying the current debug flag.
 
 ## Resource and input ownership
 
@@ -57,7 +60,7 @@ The overlay provides:
 
 ## Known limits
 
-- Headless Linux CI verifies build/allowlist/package wiring, controller behavior and ImGui native context/frame construction on both target frameworks. Interactive window/GPU rendering, mouse/keyboard capture, resize/fullscreen/high-DPI behavior and cleanup smoke on Windows/macOS/Linux still require a human interactive run; they are not claimed as verified here.
+- Headless Linux CI verifies build/allowlist/package wiring, controller/runtime-override/map-replacement behavior and ImGui native context/frame construction (including a fake runtime host panel) on both target frameworks. Interactive window/GPU rendering, mouse/keyboard capture, runtime map hot-swapping during live gameplay, resize/fullscreen/high-DPI behavior and cleanup smoke on Windows/macOS/Linux still require a human interactive run; they are not claimed as verified here.
 - The default ImGui font atlas is used for panel glyphs. Document text is stored as UTF-8 and preserves Unicode/multiline data through the validated schema, but glyphs outside the default atlas range may not render in the overlay without adding a project font.
 - Background preview requires the selected logical path to resolve as a compiled texture in the runtime Content root; source-only PNGs are not loaded at runtime.
 - A standalone desktop tools host remains optional/post-MVP; the in-game overlay shares the same controller, document model and UI panels that a later host would reuse.

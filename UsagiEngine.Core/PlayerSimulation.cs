@@ -128,5 +128,19 @@ namespace _4thof4th.Simulation
                 Grounded = true;
             }
         }
+
+        /// <summary>
+        /// Moves the player to an explicit debug-override position. Positions
+        /// below the floor are clamped onto it; positions above the floor are
+        /// treated as airborne so normal gravity resumes on the next update.
+        /// </summary>
+        public void SetPosition(float x, float y, float posBase)
+        {
+            PosBase = posBase;
+            PosX = x;
+            PosY = y > posBase ? posBase : y;
+            VerticalVelocity = 0f;
+            Grounded = PosY >= PosBase;
+        }
     }
 }

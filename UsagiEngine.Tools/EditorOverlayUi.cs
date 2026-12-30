@@ -20,6 +20,19 @@ namespace UsagiEngine.Tools
         public bool Visible { get; private set; }
         public Func<string, IntPtr> PreviewTextureProvider { get; set; }
 
+        private ISceneRuntimeHost runtimeHost;
+        public ISceneRuntimeHost RuntimeHost
+        {
+            get { return runtimeHost; }
+            set
+            {
+                runtimeHost = value;
+                runtimeNeedsSync = true;
+                runtimeSyncMapPath = true;
+                runtimeMapsLoaded = false;
+            }
+        }
+
         private enum PendingAction
         {
             None,
@@ -43,6 +56,18 @@ namespace UsagiEngine.Tools
         private SceneDocument syncedDocument;
         private string[] assets = new string[0];
         private bool assetsLoaded;
+        private bool runtimeNeedsSync = true;
+        private bool runtimeSyncMapPath = true;
+        private bool runtimeMapsLoaded;
+        private string[] runtimeMaps = new string[0];
+        private string runtimeMapPath = "";
+        private string runtimeMapMessage = "";
+        private string runtimeOverrideMessage = "";
+        private int runtimeLife;
+        private float runtimePositionX;
+        private float runtimePositionY;
+        private bool runtimeDebugEnabled;
+        private string runtimeGameStatus = "";
 
         public EditorOverlayUi(SceneEditorController controller)
         {
@@ -76,6 +101,9 @@ namespace UsagiEngine.Tools
         public void Show()
         {
             Visible = true;
+            runtimeNeedsSync = true;
+            runtimeSyncMapPath = true;
+            runtimeMapsLoaded = false;
         }
 
         public bool RequestClose()
@@ -118,11 +146,212 @@ namespace UsagiEngine.Tools
                 popupRequested = false;
             }
             ImGui.End();
+            DrawRuntimePanel();
 
             if (pendingAction != PendingAction.None)
             {
                 DrawUnsavedConfirmation();
             }
+        }
+
+        private void DrawRuntimePanel()
+        {
+            if (RuntimeHost == null) return;
+            if (!ImGui.Begin("Runtime Debug (Tools)"))
+            {
+                ImGui.End();
+                return;
+            }
+            SceneRuntimeDebugSnapshot snapshot;
+            try
+            {
+                snapshot = RuntimeHost.GetRuntimeDebugSnapshot();
+            }
+            catch (Exception ex)
+            {
+                ImGui.TextWrapped("Runtime debug snapshot failed: " + ex.Message);
+                ImGui.End();
+                return;
+            }
+            if (snapshot == null) snapshot = new SceneRuntimeDebugSnapshot();
+            if (runtimeNeedsSync)
+            {
+                SyncRuntimeFields(snapshot);
+                runtimeNeedsSync = false;
+            }
+            if (!runtimeMapsLoaded) RefreshRuntimeMaps();
+
+            ImGui.Text("Screen: " + (string.IsNullOrEmpty(snapshot.CurrentScreen) ? "(none)" : snapshot.CurrentScreen));
+            if (snapshot.HasScene)
+            {
+                ImGui.Text("Map: " + (string.IsNullOrEmpty(snapshot.MapPath) ? "(none)" : snapshot.MapPath));
+                ImGui.Text("Game status: " + (string.IsNullOrEmpty(snapshot.GameStatus) ? "(none)" : snapshot.GameStatus));
+                ImGui.Text("Life: " + snapshot.Life);
+                ImGui.Text("Position: " + snapshot.PositionX.ToString("0.##") + ", " + snapshot.PositionY.ToString("0.##"));
+                ImGui.Text("Viewport: " + snapshot.ViewportWidth + " x " + snapshot.ViewportHeight);
+                ImGui.Text("Emitters: " + snapshot.EmitterCount + "  Enemy bullets: " + snapshot.EnemyBulletCount
+                    + "  Player bullets: " + snapshot.PlayerBulletCount);
+                if (!string.IsNullOrEmpty(snapshot.EmitterBulletCounts))
+                {
+                    ImGui.Text("Emitter bullet counts: " + snapshot.EmitterBulletCounts);
+                }
+                if (snapshot.FeatureDiagnostics != null && snapshot.FeatureDiagnostics.Length > 0)
+                {
+                    ImGui.TextColored(new Vector4(1f, 0.85f, 0.3f, 1f), "Feature diagnostics:");
+                    for (int i = 0; i < snapshot.FeatureDiagnostics.Length; i++)
+                    {
+                        ImGui.TextWrapped("- " + snapshot.FeatureDiagnostics[i]);
+                    }
+                }
+            }
+            else
+            {
+                ImGui.TextDisabled("No active sceneLoader screen. Load a map to enter gameplay.");
+            }
+
+            ImGui.Separator();
+            ImGui.Text("Runtime overrides (pause applies while this overlay is open)");
+            ImGui.Checkbox("sceneLoader debug mode", ref runtimeDebugEnabled);
+            ImGui.SameLine();
+            if (ImGui.Button("Apply debug"))
+            {
+                string error;
+                bool ok = RuntimeHost.SetDebugEnabled(runtimeDebugEnabled, out error);
+                runtimeOverrideMessage = ok ? "Debug mode updated." : "Debug update failed: " + error;
+                runtimeNeedsSync = true;
+            }
+
+            ImGui.BeginDisabled(!snapshot.HasScene);
+            ImGui.InputInt("Player life", ref runtimeLife);
+            ImGui.InputFloat("Player X", ref runtimePositionX);
+            ImGui.InputFloat("Player Y", ref runtimePositionY);
+            if (ImGui.Button("Apply player override"))
+            {
+                string error;
+                bool ok = RuntimeHost.OverridePlayer(runtimeLife, runtimePositionX, runtimePositionY, out error);
+                runtimeOverrideMessage = ok
+                    ? "Player override applied."
+                    : "Player override failed: " + error;
+                runtimeNeedsSync = true;
+            }
+
+            string[] statuses = { "Battle", "Talking", "GameOver" };
+            if (ImGui.BeginCombo("Game status", string.IsNullOrEmpty(runtimeGameStatus) ? "(current)" : runtimeGameStatus))
+            {
+                for (int i = 0; i < statuses.Length; i++)
+                {
+                    bool selected = string.Equals(runtimeGameStatus, statuses[i], StringComparison.OrdinalIgnoreCase);
+                    if (ImGui.Selectable(statuses[i], selected))
+                    {
+                        runtimeGameStatus = statuses[i];
+                    }
+                }
+                ImGui.EndCombo();
+            }
+            if (ImGui.Button("Override game status"))
+            {
+                string error;
+                bool ok = RuntimeHost.OverrideGameStatus(runtimeGameStatus, out error);
+                runtimeOverrideMessage = ok
+                    ? "Game status overridden to " + runtimeGameStatus + "."
+                    : "Status override failed: " + error;
+                runtimeNeedsSync = true;
+            }
+            ImGui.EndDisabled();
+            if (!string.IsNullOrEmpty(runtimeOverrideMessage))
+            {
+                ImGui.TextWrapped(runtimeOverrideMessage);
+            }
+
+            ImGui.Separator();
+            ImGui.Text("Load map into game (validated, replaces current screen)");
+            ImGui.InputText("Map path (.ubm)", ref runtimeMapPath, MaxPathBytes);
+            if (!string.IsNullOrEmpty(Controller.CurrentPath))
+            {
+                ImGui.SameLine();
+                if (ImGui.SmallButton("Use editor map"))
+                {
+                    runtimeMapPath = Controller.CurrentPath;
+                }
+            }
+            if (ImGui.BeginCombo("Available maps", string.IsNullOrEmpty(runtimeMapPath) ? "(select)" : runtimeMapPath))
+            {
+                for (int i = 0; i < runtimeMaps.Length; i++)
+                {
+                    if (ImGui.Selectable(runtimeMaps[i], runtimeMaps[i] == runtimeMapPath))
+                    {
+                        runtimeMapPath = runtimeMaps[i];
+                    }
+                }
+                ImGui.EndCombo();
+            }
+            ImGui.SameLine();
+            if (ImGui.Button("Refresh maps"))
+            {
+                runtimeMapsLoaded = false;
+                RefreshRuntimeMaps();
+            }
+            if (ImGui.Button("Load map in game"))
+            {
+                string error;
+                bool ok = RuntimeHost.LoadMap(runtimeMapPath, out error);
+                if (ok)
+                {
+                    runtimeMapMessage = "Loaded map: " + runtimeMapPath;
+                    runtimeNeedsSync = true;
+                    runtimeSyncMapPath = true;
+                    runtimeMapsLoaded = false;
+                }
+                else
+                {
+                    runtimeMapMessage = "Map load failed (current game state kept): " + error;
+                }
+            }
+            if (!string.IsNullOrEmpty(runtimeMapMessage))
+            {
+                ImGui.TextWrapped(runtimeMapMessage);
+            }
+            ImGui.End();
+        }
+
+        private void SyncRuntimeFields(SceneRuntimeDebugSnapshot snapshot)
+        {
+            runtimeLife = snapshot.Life;
+            runtimePositionX = snapshot.PositionX;
+            runtimePositionY = snapshot.PositionY;
+            runtimeDebugEnabled = snapshot.DebugEnabled;
+            runtimeGameStatus = snapshot.GameStatus ?? "";
+            if (runtimeSyncMapPath)
+            {
+                runtimeMapPath = string.IsNullOrEmpty(snapshot.MapPath) ? "maps/scenetest.ubm" : snapshot.MapPath;
+                runtimeSyncMapPath = false;
+            }
+        }
+
+        private void RefreshRuntimeMaps()
+        {
+            List<string> maps = new List<string>();
+            if (RuntimeHost != null)
+            {
+                string[] hostMaps = RuntimeHost.ListAvailableMaps();
+                if (hostMaps != null) maps.AddRange(hostMaps);
+            }
+            if (!string.IsNullOrEmpty(Controller.CurrentPath))
+            {
+                bool found = false;
+                for (int i = 0; i < maps.Count; i++)
+                {
+                    if (string.Equals(maps[i], Controller.CurrentPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) maps.Add(Controller.CurrentPath);
+            }
+            maps.Sort(StringComparer.OrdinalIgnoreCase);
+            runtimeMaps = maps.ToArray();
+            runtimeMapsLoaded = true;
         }
 
         private void DrawUnsavedConfirmation()
