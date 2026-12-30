@@ -104,7 +104,7 @@ Current implementation highlights:
 - Authoritative content manifest, release output allowlist and draft third-party notices.
 - A dependency-free headless test suite with **124 passing tests**.
 
-**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux/Mono Debug/Release builds and tests pass, but the current release candidate is **not approved for distribution**: human Windows/Linux/macOS interactive smoke, legal/notice clearance, release version/archive policy, real audio playback and the in-game ImGui editor overlay remain open. See [docs/release-candidate.md](docs/release-candidate.md).
+**Stage 2 status (2026-12-29):** P0–P3 are merged into `main` (Stage 2 Parts 1–3); P4 is **planned only, not started** (see [docs/p4-migration-plan.md](docs/p4-migration-plan.md)). Linux Debug/Release builds and tests pass; Windows Debug/Release builds and 124/124 tests pass, and the owner verified the Windows Release executable works in parity with Linux; macOS is explicitly skipped. The current release candidate is **not approved for distribution**: legal/notice clearance, release version/archive policy, real audio playback and the in-game ImGui editor overlay remain open. See [docs/release-candidate.md](docs/release-candidate.md).
 
 ---
 
@@ -115,13 +115,13 @@ Current implementation highlights:
 | Build system | Legacy solution with `xbuild`/MSBuild and MonoGame content pipeline; SDK-style dual-host migration planned for P4.2 |
 | Persistence | Validated `USAGIMAP` v1 `.ubm` format and explicit load-result/error contracts |
 | Runtime/gameplay | Deterministic screen lifecycle, intro phases, bounds-safe dialogue, time/edge-based player/projectiles and staged battle updates |
-| Platform integration | DesktopGL Windows/Linux/macOS policy with `PlatformHostServices`; Windows WMI/`user32`/`Console.Beep` adapters plus safe non-Windows fallbacks |
+| Platform integration | DesktopGL Windows/Linux policy with `PlatformHostServices` (macOS skipped); Windows WMI/`user32`/`Console.Beep` adapters plus safe non-Windows fallbacks |
 | Collision/tooling | Scaled circle hitboxes by default with a legacy per-pixel toggle; host-independent editor session API |
 | Audio | Windows `Console.Beep` remains the temporary playback adapter; note-sheet/`USAGIFM 1` contracts are defined, but PC Speaker/FM engines are planned for P4.4/P4.5 |
 | Testing/CI | 124 headless tests and output allowlist verification; CI/release automation still absent (KI-16) |
-| Release readiness | ClickOnce metadata removed; notices drafted, but root license/legal clearance, version identity/archives and OS smoke matrix remain open (KI-02, KI-17) |
+| Release readiness | ClickOnce metadata removed; notices drafted, but root license/legal clearance, version identity/archives and packaging remain open (KI-02, KI-17). Human smoke passes on Linux and Windows; macOS skipped |
 
-The executable has not yet been interactively smoke-tested in this environment; runtime behaviour on Windows, Linux and macOS remains a release gate.
+The executable has been interactively smoke-tested on Linux and Windows (owner-verified Release parity); macOS is explicitly skipped and no macOS support claim is made.
 
 ---
 
@@ -137,7 +137,7 @@ The roadmap progresses from understanding and stabilising the legacy codebase to
 - [x] Safe versioned `.ubm` maps, explicit scene-loading/error recovery, transactional screen lifecycle and deterministic battle updates.
 - [x] Bounds-safe dialogue parser and platform-path/service boundaries.
 - [x] ClickOnce metadata removed; safe runtime output rules and content manifest established.
-- [ ] Remaining release gates: clean-environment reproduction, root license/legal clearance, release version/archive policy and human OS smoke matrix.
+- [ ] Remaining release gates: clean-environment reproduction, root license/legal clearance, release version/archive policy (macOS explicitly out of scope).
 
 ### P2 — Gameplay consistency (merged)
 
@@ -210,7 +210,7 @@ bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Debug
 bash tools/verify-output.sh 4thof4th/bin/DesktopGL/AnyCPU/Release
 ```
 
-Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Interactive smoke runs and package archives are not yet produced by these commands.
+Platform build prerequisites and test architecture are documented in [docs/dependencies.md](docs/dependencies.md) and [docs/testing.md](docs/testing.md). Windows builds/tests use the same legacy solution with VS 2017 MSBuild and .NET Framework 4.8 (124/124 tests pass); package archives are not yet produced.
 
 ---
 

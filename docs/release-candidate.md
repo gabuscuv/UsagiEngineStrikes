@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29  
 **Branch:** `Stage2-P3` (source commit `d50ff3a` plus this check record)  
-**Disposition:** **Headless Linux/Mono build and test gate passes; not approved as a distributable release archive yet.** Remaining release gates are listed below.
+**Disposition:** **Headless Linux/Mono build/test gate and human interactive smoke on Linux and Windows (Release, parity confirmed) pass; macOS explicitly skipped. Not yet approved as a distributable release archive** because legal/notices and release-version/archive gates remain open.
 
 ## 1. Clean build, tests and content checks
 
@@ -23,11 +23,11 @@ Both output directories contain `4thof4th.exe`, `Structures.dll`, `MonoGame.Fram
 
 | Platform | Build/test status | Interactive executable smoke |
 |---|---|---|
-| Linux (Mono 6.8, xbuild) | **PASS** (Debug/Release builds, 124 tests, content/output allowlist) | **NOT RUN** in this headless environment (no display/audio session) |
-| Windows | Historical Stage 1 baseline human smoke recorded in [baseline.md](baseline.md) | **NOT RE-RUN** against current Stage 2/P3 tree |
-| macOS | No toolchain/runtime available on this host | **NOT VERIFIED** |
+| Linux (Mono 6.8, xbuild) | **PASS** (Debug/Release builds, 124 tests, content/output allowlist) | **PASS** — human-verified working |
+| Windows (VS Build Tools 2017/MSBuild 15.9, .NET Framework 4.8) | **PASS** (Debug/Release builds, 0 errors, 124/124 tests) | **PASS** — human-verified Release build working in parity with Linux |
+| macOS | No toolchain/runtime available on this host | **SKIPPED** — explicitly out of scope for this smoke matrix |
 
-The claimed DesktopGL Windows/Linux/macOS support therefore still requires the human OS smoke matrix before release; this candidate does not silently treat Linux headless validation or historical Stage 1 Windows smoke as current three-platform validation.
+The human interactive smoke matrix is therefore green for the supported smoke targets (Linux and Windows); macOS is explicitly skipped and no macOS support claim is made. Packaging, legal/notices and version/archive policy remain separate release gates.
 
 ## 3. Output, notices, signing and version identity review
 
@@ -41,14 +41,15 @@ The claimed DesktopGL Windows/Linux/macOS support therefore still requires the h
 - Unsupported scene flags (`FX`, `enemy`, `enemylist`, `beep_bgm`, `synth_bgm`, `pcm_bgm`) are accepted for schema compatibility but diagnosed/disabled; their runtime implementations remain roadmap 4.4/4.5 or undefined.
 - Audio playback is the temporary Windows-only contained `Console.Beep` adapter; the audio contract/FM validator and fixtures are defined, but real beeper/FM/PCM engines remain roadmap 4.4/4.5. Audio listening is unverified.
 - The Structures editor document/session API is implemented and headless-tested; the in-game ImGui overlay/presentation/input capture remains roadmap 4.6.
-- WMI, `user32` keyboard LEDs and `Console.Beep` Windows adapters were not runtime-exercised on Windows; Linux/macOS fallbacks/builds are not interactive smoke-tested.
-- Fullscreen/aspect-ratio visual checks, live GPU-memory profiling, real GamePad input, windowed intro/dialogue/battle/exit smoke and packaging per OS archive remain unperformed.
+- WMI, `user32` keyboard LEDs and `Console.Beep` Windows adapters were exercised only as part of the human Windows smoke run, not individually instrumented/asserted; macOS is skipped and its fallbacks/builds are not smoke-tested.
+- Live GPU-memory profiling, real GamePad input, extreme aspect-ratio checks and packaging per OS archive remain unperformed; normal gameplay, fullscreen and exit smoke are covered by the human Linux/Windows sessions above.
 - Automated tests are extensive but there is no CI workflow/release automation yet (KI-16).
 
 ## 5. Release gate checklist
 
 - [x] Clean Debug/Release Linux/Mono builds, content build, 124 automated tests, output allowlist.
-- [ ] Human Windows, Linux and macOS interactive smoke runs on the current candidate.
+- [x] Human Windows and Linux interactive smoke runs on the current candidate (Windows Release verified in parity with Linux).
+- [x] macOS explicitly skipped / excluded from the current smoke matrix and support claims.
 - [ ] Complete third-party license texts/root license and legal clearance (KI-17).
 - [ ] Define release version identity and per-OS archive packaging/notices (KI-02, roadmap 4.2/3.5).
 - [ ] Resolve or explicitly ship-with-limitations list above for the intended prototype audience.
